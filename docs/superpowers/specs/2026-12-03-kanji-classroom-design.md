@@ -61,13 +61,13 @@ The fantasy: you sit in a classroom after school while Sensei writes questions o
 | Static site plus Supabase | Two services to wire up, and the answer checks would live in database functions. |
 | Static site only | Cannot keep answers secret and cannot run an honest leaderboard. Rejected. |
 
-**Question source** (asked on a decision card; this draft assumes the recommended hybrid)
+**Question source** (Nicola chose on 2026-12-03: **fully hand-written bank**)
 
 | Option | Trade-off |
 |---|---|
-| **Hybrid (recommended)** | A generator builds word questions from open data, and a smaller hand-checked bank supplies the sentence-context questions. It never runs out, and sentences stay good. |
-| Fully generated | Endless, but sentence questions are weak and some picks feel odd. |
-| Hand-written only | Best quality, but runs out unless someone keeps writing. |
+| Hybrid | Never runs out; sentence questions stay good. Not chosen. |
+| Fully generated | Endless, but weaker and odd picks. Not chosen. |
+| **Hand-written bank (chosen)** | Best quality per question. It runs out unless someone keeps writing, so the bank needs a refill workflow and a visible "days left" count. |
 
 **Anti-lookup rendering**
 
@@ -93,7 +93,7 @@ The fantasy: you sit in a classroom after school while Sensei writes questions o
 4. Sensei's step moves +1 on a correct answer. On a miss she shows a gloat frame, then drops back one step (never below 0). Her form is driven by her step, so the form you reach is your result.
 5. After question 20: the results screen, the share card and the leaderboard.
 
-**Per-question timer** (my call): a countdown (のこり) of 30 to 60 seconds depending on type. It scores speed and makes lookups through other channels, such as a phone camera, costly. When time runs out it counts as a miss, and the run continues.
+**Per-question timer** (Nicola asked for a lenient one, 2026-12-03): a countdown (のこり) of 90 seconds for the easier bands (1–4) and 120 seconds for bands 5–8, plus 30 extra seconds for 文の読み. The speed bonus applies only within the first third of the time, so nobody feels rushed to score well. When time runs out it counts as a miss, and the run continues.
 
 ### Difficulty curve (my call)
 
@@ -112,10 +112,10 @@ The fantasy: you sit in a classroom after school while Sensei writes questions o
 
 | Type | Shown | Input | Source |
 |---|---|---|---|
-| 読み (reading) | a word in kanji | kana tiles: the answer kana plus decoys, entered in order | generator |
-| 文の読み (reading in context) | a sentence with the target underlined | kana tiles | curated bank |
-| 書き (writing) | a reading in kana | 4 choices: the correct spelling plus homophones and lookalikes | generator |
-| 熟語パズル (hub) | 4 compounds around a blank centre kanji | kanji tiles (1 correct, 7 decoys) | generator |
+| 読み (reading) | a word in kanji | kana tiles: the answer kana plus decoys, entered in order | bank |
+| 文の読み (reading in context) | a sentence with the target underlined | kana tiles | bank |
+| 書き (writing) | a reading in kana | 4 choices: the correct spelling plus homophones and lookalikes | bank |
+| 熟語パズル (hub) | 4 compounds around a blank centre kanji | kanji tiles (1 correct, 7 decoys) | bank |
 
 Each daily set mixes the types. There are no two of the same type in a row, and the hardest band leans on 読み and 文の読み.
 
@@ -182,22 +182,32 @@ Each daily set mixes the types. There are no two of the same type in a row, and 
 - A text share, Wordle style: an emoji row for the 20 answers plus the form reached, the score and top x%. It contains no question content.
 - An optional PNG card rendered from the canvas.
 
-### Content pipeline
+### Content pipeline (hand-written bank)
 
-- **Generator:** a Node script in `tools/` builds day sets from the seed data, plus the curated bank in `content/sentences.json`.
-- **Delivery (my call):** one year of days is pre-generated and loaded into D1 by the deploy script. Questions are stored as characters on the server, and glyphs come from the atlas at request time. A monthly GitHub Action (optional, needs a Cloudflare token) tops it up. `/api/health` reports how many days are left.
-- **Determinism:** generation is deterministic per date, avoids reusing a target word within 60 days, and validates every item (single correct answer, decoys never valid alternatives).
-- **Curated bank:** Claude writes and checks the sentence items for each band, starting with enough for several weeks. When the bank runs low, the generator falls back to 読み for that slot.
+- **The bank:** every question is hand-written, in `content/bank/*.json` (one file per band). Each item holds:
+  - its type, prompt, answer and decoys
+  - its band and an approximate level
+  - for 文の読み, the sentence and the target span
+
+  Claude writes the launch bank: **30 days × 20 questions = 600 items**, with each band filled in proportion to the curve.
+- **The checker:** `tools/check-bank` validates every item mechanically before it can ship:
+  - readings match IPADIC (words missing from IPADIC are flagged for a human look)
+  - the answer is unique, and decoys are not valid alternatives (for example, no homophone choice that also fits the reading)
+  - every glyph exists in the font atlas
+  - the band matches the hardest kanji's approximate level
+- **The assembler:** `tools/assemble` turns the bank into dated sets. It keeps the band curve, mixes types and never reuses an item. It outputs the D1 seed.
+- **Refill:** adding items means dropping JSON into the bank and re-running check and assemble. `/api/health` and a warning in the deploy output report how many days are left, so the bank never silently runs dry.
+- **Honest risk:** 600 hand-written items, especially at 準1級 and 1級, will contain some mistakes even after the mechanical checks. A native-speaker skim of the hardest bands before launch is strongly recommended. The checker produces a review sheet to make that quick.
 
 ### Testing
 
-- Unit tests for generator rules, scoring, the band curve and glyph packing.
+- Unit tests for the bank checker, the assembler rules, scoring, the band curve and glyph packing.
 - Worker endpoint tests on local D1.
 - A Playwright smoke run through all 20 questions on desktop and mobile.
 
 ## Left to the builder
 
-- Exact decoy selection heuristics and timer values per type.
+- Exact decoy selection heuristics.
 - Sensei's speech-bubble lines per step and per miss (bilingual).
 - Layout fine-tuning between the mockup and the live canvas.
 - The about page with data attributions.

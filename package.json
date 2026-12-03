@@ -1,0 +1,34 @@
+{
+  "name": "kanji-classroom",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run && vitest run -c vitest.workers.config.ts",
+    "check-bank": "tsx tools/check-bank.ts",
+    "assemble": "tsx tools/assemble.ts",
+    "atlas": "tsx tools/build-atlas.ts",
+    "test:unit": "vitest run",
+    "test:worker": "vitest run -c vitest.workers.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p client",
+    "dev:worker": "wrangler dev --port 8787 --local",
+    "e2e:seed": "ASSEMBLE_SECRET=e2e tsx tools/assemble.ts && wrangler d1 migrations apply kanji-classroom --local && wrangler d1 execute kanji-classroom --local --command \"DELETE FROM runs; DELETE FROM answers; DELETE FROM qstats; DELETE FROM leaderboard;\" && wrangler d1 execute kanji-classroom --local --file seed/days.sql",
+    "e2e": "playwright test --trace off",
+    "deploy": "npm run check-bank && npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.7",
+    "@types/opentype.js": "^1.3.10",
+    "opentype.js": "^1.3.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.170.0"
+  }
+}

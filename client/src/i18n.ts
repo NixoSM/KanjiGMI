@@ -1,0 +1,125 @@
+import type { Form, QType } from '../../shared/types';
+
+const DIGITS = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+/** 1–99 in kanji numerals: 12 → 十二. */
+export function kanjiNum(n: number): string {
+  if (n < 10) return DIGITS[n];
+  const t = Math.floor(n / 10), o = n % 10;
+  return (t > 1 ? DIGITS[t] : '') + '十' + (o ? DIGITS[o] : '');
+}
+export const qTitle = (index: number) => `第${kanjiNum(index + 1)}問`;
+
+const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+/** 2026-12-03 → 十二月三日（木） */
+export function boardDate(day: string): string {
+  const d = new Date(day + 'T00:00:00Z');
+  return `${kanjiNum(d.getUTCMonth() + 1)}月${kanjiNum(d.getUTCDate())}日（${WEEK[d.getUTCDay()]}）`;
+}
+
+export const ASK: Record<QType, { ja: string; en: string }> = {
+  yomi: { ja: '読みを書け', en: 'write the reading' },
+  bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
+  kaki: { ja: '漢字を選べ', en: 'choose the kanji' },
+  hub: { ja: '□に入る漢字は', en: 'find the shared kanji' },
+};
+
+const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const EN_COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const kanaHint = (n: number) => `${COUNT[n] ?? n}文字 · ${EN_COUNT[n] ?? n} kana`;
+
+export const FORM_NAME: Record<Form, { ja: string; en: string }> = {
+  kind: { ja: '優しい', en: 'kind' },
+  smug: { ja: 'ドヤ顔', en: 'smug' },
+  angry: { ja: '激怒', en: 'angry' },
+  scary: { ja: '恐怖', en: 'scary' },
+  ascended: { ja: '昇天', en: 'ascended' },
+  void: { ja: '？？？', en: '???' },
+};
+
+export const FORM_COLOR: Record<Form, string> = {
+  kind: '#ed8099', smug: '#905ea9', angry: '#e83b3b', scary: '#c7dcd0', ascended: '#fbff86', void: '#e83b3b',
+};
+
+/* ---------------- one language at a time ---------------- */
+
+export type Lang = 'ja' | 'en';
+export interface Pair { ja: string; en: string }
+const KEY = 'kanji-lang';
+
+function initialLang(): Lang {
+  try { const s = localStorage.getItem(KEY); if (s === 'ja' || s === 'en') return s; } catch { /* storage blocked */ }
+  return typeof navigator !== 'undefined' && /^ja\b/i.test(navigator.language) ? 'ja' : 'en';
+}
+let current: Lang = typeof window === 'undefined' ? 'ja' : initialLang();
+
+export const getLang = () => current;
+export function setLang(l: Lang) {
+  current = l;
+  try { localStorage.setItem(KEY, l); } catch { /* storage blocked */ }
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+}
+export const tr = (p: Pair) => p[current];
+
+/** Question title: 第十二問 / Question 12 */
+export const qLabel = (index: number) => (current === 'ja' ? qTitle(index) : `Question ${index + 1}`);
+/** Board date: 十二月三日（木） / Thu 3 Dec */
+export function dateLabel(day: string): string {
+  if (current === 'ja') return boardDate(day);
+  const d = new Date(day + 'T00:00:00Z');
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+}
+export const hintFor = (type: QType, n: number) =>
+  type === 'kaki' ? tr({ ja: '正しい書き方を選べ', en: 'pick the right spelling' })
+  : type === 'hub' ? tr({ ja: '一字', en: 'one kanji completes all four words' })
+  : current === 'ja' ? `${COUNT[n] ?? n}文字` : `${EN_COUNT[n] ?? n} kana`;
+
+export const T = {
+  title: { ja: '放課後の漢字テスト', en: 'After-school Kanji Test' },
+  score: { ja: '得点', en: 'SCORE' },
+  left: { ja: 'のこり', en: 'TIME' },
+  duty: { ja: '日直　あなた', en: 'on duty: you' },
+  erase: { ja: 'けす', en: 'erase' },
+  answer: { ja: 'こたえる', en: 'answer' },
+  next: { ja: 'つぎへ', en: 'next' },
+  finish: { ja: '放課後へ', en: 'finish' },
+  start: { ja: 'はじめる', en: 'start' },
+  langSwitch: { ja: 'English', en: '日本語' },
+  langSwitchLabel: { ja: 'Switch to English', en: '日本語に切り替える' },
+  keysHelp: { ja: '数字キーでタイル、Enter でこたえる', en: 'Number keys pick tiles, Enter answers' },
+  about: { ja: 'あそびかた・クレジット', en: 'How to play and credits' },
+  intro1: { ja: '毎日、全員に同じ二十問。後半ほど難しくなります。間違えても最後まで続きます。', en: 'Twenty questions, the same for everyone, every day. They get harder. A miss never ends the run.' },
+  intro2: { ja: '正解するたび、先生は本気になっていきます。どこまで追い詰められるか。', en: 'Every right answer pushes Sensei further. How far can you push her?' },
+  afterSchool: { ja: '放課後', en: 'After school' },
+  pts: { ja: '点', en: ' pts' },
+  rankUnknown: { ja: '順位を集計中', en: 'ranking unavailable' },
+  todaysBoard: { ja: '今日の名簿', en: "Today's board" },
+  nobody: { ja: 'まだ誰もいません', en: 'Nobody yet' },
+  copy: { ja: '結果をコピー', en: 'Copy result' },
+  image: { ja: '画像を保存', en: 'save image' },
+  nick: { ja: '名前', en: 'Nickname' },
+  sign: { ja: '名簿に書く', en: 'Sign the board' },
+  copied: { ja: 'コピーしました', en: 'Copied' },
+  signed: { ja: '書きました', en: 'Signed' },
+  alreadyOn: { ja: '名簿に記入済み', en: 'Already on the board' },
+  alreadyToday: { ja: '今日はもう書いてあります', en: 'Already signed today' },
+  badNick: { ja: 'その名前は使えません', en: 'Pick another name' },
+  lineDropped: { ja: '…あら、通信が途切れたみたい。もう一度。', en: 'Hm, the line dropped. Try again.' },
+  noSet: { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." },
+  resume: { ja: 'さあ、続きよ。', en: 'Now then, where were we.' },
+  tile: { ja: 'タイル', en: 'tile' },
+  tiles: { ja: '文字タイル', en: 'tiles' },
+  choices: { ja: '選択肢', en: 'choices' },
+  blackboard: { ja: '黒板', en: 'blackboard' },
+  question: { ja: '問題（チョークで描かれています）', en: 'the question, drawn in chalk' },
+  notebook: { ja: 'ノート', en: 'your notebook' },
+  used: { ja: '（使用済み）', en: ', used' },
+  choice: { ja: '選択肢', en: 'choice' },
+} satisfies Record<string, Pair>;
+
+export const topLabel = (p: number) => (current === 'ja' ? `上位 ${p}%` : `top ${p}%`);
+export const senseiLabel = (f: Form) => (current === 'ja' ? `先生：${FORM_NAME[f].ja}` : `Sensei: ${FORM_NAME[f].en}`);
+export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} players today`);
+export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
+export const slipLabel = (index: number, pct: number) => current === 'ja'
+  ? { what: `${qTitle(index)}　正解率`, sub: `今日のクラスの${pct}%が正解` }
+  : { what: `Q${index + 1} · right`, sub: `${pct}% of today's class got it` };

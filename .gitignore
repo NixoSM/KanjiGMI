@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+tools/.cache/
+.superpowers/
+test-results/
+playwright-report/
+.dev.vars
+seed/
