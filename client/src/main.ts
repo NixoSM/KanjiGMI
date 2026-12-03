@@ -10,7 +10,7 @@ import { MatchInput } from './match';
 import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
-import { line, MISS, INTRO, CLOSING, type Line } from './lines';
+import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
 import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 
@@ -247,7 +247,7 @@ function questionText() {
   if (!q) return;
   $('#qno').textContent = qLabel(q.index);
   $('#qask').textContent = tr(ASK[q.type]);
-  $('#hint').textContent = hintFor(q.type, q.answerLen ?? 0);
+  $('#hint').textContent = hintFor(q.type, q.answerLen ?? 0, q.input === 'typed');
 }
 
 function showQuestion(next: QuestionView) {
@@ -333,11 +333,12 @@ async function submit(expired: boolean) {
   if (r.correct) {
     run.step = r.step;
     stage.set(r.step, r.pct);
-    say(line(r.step, true));
+    say(line(r.step, true, daySeed(run.day)));
   } else {
     stage.set(before, r.pct);
-    const gloat = MISS[formOf(before)];
-    say(expired || r.timeout ? { ja: `時間切れ。${gloat.ja}`, en: `Time's up. ${gloat.en}` } : gloat);
+    // a different gloat for each miss in a run, the same for everyone on the day
+    const gloat = miss(formOf(before), daySeed(run.day) + q.index);
+    say(expired || r.timeout ? { ja: `${T.timeUp.ja}${gloat.ja}`, en: `${T.timeUp.en} ${gloat.en}` } : gloat);
     await wait(reducedMotion() ? 600 : 1100);
     run.step = r.step;
     stage.set(r.step, r.pct);
@@ -404,7 +405,7 @@ function enter(r: RunState) {
   stage.set(r.step, 0);
   if (r.done) return showResults();
   boardMode('question');
-  say(r.index === 0 ? line(0, true) : T.resume);
+  say(r.index === 0 ? line(0, true, daySeed(r.day)) : T.resume);
   showQuestion(r.question!);
 }
 
@@ -417,7 +418,7 @@ async function showResults() {
   setCount(19);
   const form = formOf(run.step);
   stage.set(run.step, 0);
-  say(CLOSING[form]);
+  say(closing(form, daySeed(run.day)));
   $('#title').textContent = tr(T.afterSchool);
   let stats: Stats | undefined, board: Board | undefined;
   try { [stats, board] = await Promise.all([api.stats(run.day), api.board(run.day)]); } catch { /* shown as empty */ }

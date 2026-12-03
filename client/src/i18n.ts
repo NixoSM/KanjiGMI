@@ -19,13 +19,13 @@ export function boardDate(day: string): string {
 export const ASK: Record<QType, { ja: string; en: string }> = {
   yomi: { ja: '読みを書け', en: 'write the reading' },
   bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
-  kaki: { ja: '漢字を選べ', en: 'choose the kanji' },
-  hub: { ja: '□に入る漢字は', en: 'find the shared kanji' },
-  slice: { ja: '読みを書け', en: 'write the reading' },
-  match: { ja: '読みを結べ', en: 'match the readings' },
-  fill: { ja: '□に入る漢字は', en: 'fill the box' },
-  radical: { ja: '共通の部首は', en: 'find the shared radical' },
-  explode: { ja: 'この漢字は', en: 'which kanji is this' },
+  slice: { ja: '崩れた漢字を読め', en: 'read the shattered word' },
+  match: { ja: '漢字と読みを線で結べ', en: 'match each word to its reading' },
+  kaki: { ja: '正しい漢字を選べ', en: 'pick the right spelling' },
+  fill: { ja: '□に入る漢字を選べ', en: 'fill in the box' },
+  hub: { ja: '□に共通して入る漢字は', en: 'one kanji fits every box' },
+  radical: { ja: '□に共通して入る部首は', en: 'one piece fits every box' },
+  explode: { ja: 'ばらばらの部品を組み立てよ', en: 'put the pieces back together' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -33,11 +33,11 @@ const EN_COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 export const kanaHint = (n: number) => `${COUNT[n] ?? n}文字 · ${EN_COUNT[n] ?? n} kana`;
 
 export const FORM_NAME: Record<Form, { ja: string; en: string }> = {
-  kind: { ja: '優しい', en: 'kind' },
+  kind: { ja: 'やさしい', en: 'kind' },
   smug: { ja: 'ドヤ顔', en: 'smug' },
   angry: { ja: '激怒', en: 'angry' },
-  scary: { ja: '恐怖', en: 'scary' },
-  ascended: { ja: '昇天', en: 'ascended' },
+  scary: { ja: '戦慄', en: 'scary' },
+  ascended: { ja: '覚醒', en: 'ascended' },
   void: { ja: '？？？', en: '???' },
 };
 
@@ -73,10 +73,21 @@ export function dateLabel(day: string): string {
   const d = new Date(day + 'T00:00:00Z');
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
 }
-export const hintFor = (type: QType, n: number) =>
-  type === 'kaki' ? tr({ ja: '正しい書き方を選べ', en: 'pick the right spelling' })
-  : type === 'hub' ? tr({ ja: '一字', en: 'one kanji completes all four words' })
-  : current === 'ja' ? `${COUNT[n] ?? n}文字` : `${EN_COUNT[n] ?? n} kana`;
+const HINT: Partial<Record<QType, Pair>> = {
+  kaki: { ja: '読みに合う書き方はひとつ', en: 'only one spelling fits the reading' },
+  hub: { ja: 'どの熟語にも入る一字', en: 'the same kanji completes every word' },
+  fill: { ja: '読みに合う一字', en: 'one kanji, to match the reading' },
+  radical: { ja: '四つの□に同じ部品が入る', en: 'the same piece goes in all four boxes' },
+  explode: { ja: 'この部品でできた一字', en: 'one kanji, built from these parts' },
+  match: { ja: 'ことばと読みをタップ（キー１〜３・４〜６）', en: 'tap a word, then its reading (keys 1-3, 4-6)' },
+};
+/** The line under the board. `typed`: the answer is typed (Q10 onwards). */
+export const hintFor = (type: QType, n: number, typed = false) => {
+  const h = HINT[type];
+  if (h) return tr(h);
+  const count = current === 'ja' ? `${COUNT[n] ?? n}文字` : `${EN_COUNT[n] ?? n} kana`;
+  return typed ? `${count}${current === 'ja' ? '　' : ', '}${tr(T.typeHint)}` : count;
+};
 
 export const T = {
   title: { ja: '放課後の漢字テスト', en: 'After-school Kanji Test' },
@@ -90,12 +101,13 @@ export const T = {
   start: { ja: 'はじめる', en: 'start' },
   langSwitch: { ja: 'English', en: '日本語' },
   langSwitchLabel: { ja: 'Switch to English', en: '日本語に切り替える' },
-  imeOff: { ja: '日本語入力をオフにして、ローマ字で打ってね（かなキーボードもOK）', en: 'Switch your IME off and type in romaji — the board does the kana.' },
+  imeOff: { ja: '日本語入力をオフにして、ローマ字で打ってね。かなは自動で出るから。', en: 'Your IME is on. Switch it off and type romaji; the sheet does the kana.' },
+  typeHint: { ja: 'ローマ字かかなで入力', en: 'typed in romaji or kana' },
   sheet: { ja: '解答用紙', en: 'answer sheet' },
   kanakb: { ja: 'かなキーボード', en: 'kana keyboard' },
-  keysHelp: { ja: '数字キーでタイル、Enter でこたえる', en: 'Number keys pick tiles, Enter answers' },
+  keysHelp: { ja: '数字キーで選んで Enter でこたえる。十問目からは読みをキーボードで入力', en: 'Number keys pick, Enter answers. From question 10 you type the readings' },
   about: { ja: 'あそびかた・クレジット', en: 'How to play and credits' },
-  intro1: { ja: '毎日、全員に同じ二十問。後半ほど難しくなります。間違えても最後まで続きます。', en: 'Twenty questions, the same for everyone, every day. They get harder. A miss never ends the run.' },
+  intro1: { ja: '毎日、全員に同じ二十問。後半ほど難しく、十問目からは読みを自分で入力します。間違えても最後まで続きます。', en: 'Twenty questions a day, the same for everyone. They get harder, and from question 10 you type the readings yourself. A miss never ends the run.' },
   intro2: { ja: '正解するたび、先生は本気になっていきます。どこまで追い詰められるか。', en: 'Every right answer pushes Sensei further. How far can you push her?' },
   afterSchool: { ja: '放課後', en: 'After school' },
   pts: { ja: '点', en: ' pts' },
@@ -117,6 +129,7 @@ export const T = {
   noSet: { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." },
   resume: { ja: 'さあ、続きよ。', en: 'Now then, where were we.' },
   tile: { ja: 'タイル', en: 'tile' },
+  timeUp: { ja: '時間切れ。', en: "Time's up." },
   tiles: { ja: '文字タイル', en: 'tiles' },
   choices: { ja: '選択肢', en: 'choices' },
   blackboard: { ja: '黒板', en: 'blackboard' },
