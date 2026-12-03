@@ -16,7 +16,7 @@ const match: Item = { id: 'm', band: 2, type: 'match', prompt: '', answer: '', p
 const slice: Item = { id: 's', band: 6, type: 'slice', prompt: '森林', answer: 'しんりん', decoys: KANA };
 const fill: Item = { id: 'f', band: 3, type: 'fill', prompt: '森□', reading: 'しんりん', answer: '林', decoys: ['子', '太', '山', '木', '空', '海', '女'] };
 const radical: Item = { id: 'r', band: 4, type: 'radical', prompt: '', slot: 'left', wholes: ['林', '林', '林', '林'], parts: ['木', '子', '太', '山'], answer: '木', decoys: ['子', '太', '山', '空', '海', '女', '心'] };
-const explode: Item = { id: 'x', band: 4, type: 'explode', prompt: '', answer: '森', parts: ['木', '木', '木'], decoys: ['子', '太', '山', '空', '海', '女', '心'] };
+const explode: Item = { id: 'x', band: 4, type: 'explode', prompt: '森林', answer: 'しんりん', parts: ['木', '木', '木', '木', '木'], decoys: KANA };
 const ALL = [yomi, kaki, hub8, match, slice, fill, radical, explode];
 
 const view = (it: Item, index: number) => { const st = makeState(it, index, makeRng(7)); return { st, v: render(it, index, st, 1000) }; };
@@ -74,22 +74,40 @@ describe('matching', () => {
 });
 
 describe('layouts', () => {
-  it('slices every kanji into four offset quarters', () => {
+  it('wipes half of every kanji in a sliced word, the same half for every player', () => {
     const v = view(slice, 3).v;
     expect(v.layout).toBe('slice');
     expect(v.slices).toHaveLength(2);
+    const sides = v.slices!.map((s) => s.side);
+    expect(new Set(sides).size).toBe(2);
     for (const s of v.slices!) {
-      expect(s.off).toHaveLength(4);
-      expect(s.off.flat().every((n) => n >= -3 && n <= 3)).toBe(true);
-      expect(s.off.flat().some((n) => n !== 0)).toBe(true);
+      expect(['top', 'bottom', 'left', 'right']).toContain(s.side);
+      expect(s.keep).toBeGreaterThan(10);
+      expect(s.keep).toBeLessThan(22);
+      // no bit survives in the wiped part (keep is in layout units: 2 bits each)
+      const b = Uint8Array.from(atob(s.g), (c) => c.charCodeAt(0));
+      const on = (r: number, c: number) => (b[r * 8 + (c >> 3)] >> (7 - (c & 7))) & 1;
+      const k = s.keep * 2;
+      let wiped = 0;
+      for (let r = 0; r < 64; r++) for (let c = 0; c < 64; c++) {
+        const gone = s.side === 'top' ? r >= k : s.side === 'bottom' ? r < 64 - k : s.side === 'left' ? c >= k : c < 64 - k;
+        if (gone) wiped += on(r, c);
+      }
+      expect(wiped).toBe(0);
     }
+    const other = render(slice, 3, makeState(slice, 3, makeRng(99)), 1000);
+    expect(other.slices!.map((s) => s.side)).toEqual(sides);
   });
-  it('scatters exploded pieces without overlap', () => {
-    const p = view(explode, 3).v.pieces!;
-    expect(p).toHaveLength(3);
+  it('asks for the reading of an exploded word, with its pieces apart on the field', () => {
+    const early = view(explode, 3).v, late = view(explode, 12).v;
+    expect(early).toMatchObject({ layout: 'explode', input: 'tiles', answerLen: 4 });
+    expect(late).toMatchObject({ layout: 'explode', input: 'typed' });
+    expect(early.choices).toBeUndefined();
+    const p = early.pieces!;
+    expect(p).toHaveLength(5);
     for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
-      const a = p[i], b = p[j], sa = 32 * a.s, sb = 32 * b.s;
-      expect(a.x + sa <= b.x || b.x + sb <= a.x || a.y + sa <= b.y || b.y + sb <= a.y).toBe(true);
+      const a = p[i], b = p[j];
+      expect(a.x + 32 <= b.x || b.x + 32 <= a.x || a.y + 32 <= b.y || b.y + 32 <= a.y).toBe(true);
     }
   });
   it('gives each format its layout and never sends characters', () => {

@@ -18,7 +18,7 @@ function bank(days: number): Item[] {
   }
   return out;
 }
-const READING = new Set(['yomi', 'bunyomi', 'slice']);
+const READING = new Set(['yomi', 'bunyomi', 'slice', 'explode']);
 
 describe('assemble', () => {
   // six days is the smallest synthetic bank whose early bands hold six formats

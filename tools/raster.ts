@@ -39,16 +39,6 @@ function polygons(font: opentype.Font, ch: string): Pt[][] {
   return out;
 }
 
-function inside(ps: Pt[][], x: number, y: number): boolean {
-  let w = 0;
-  for (const p of ps) for (let i = 0; i < p.length; i++) {
-    const [a, b] = p[i], [c, d] = p[(i + 1) % p.length];
-    const side = (c - a) * (y - b) - (x - a) * (d - b);
-    if (b <= y) { if (d > y && side > 0) w++; } else if (d <= y && side < 0) w--;
-  }
-  return w !== 0;
-}
-
 export function hasGlyph(font: opentype.Font, ch: string): boolean {
   return font.charToGlyph(ch).index !== 0;
 }

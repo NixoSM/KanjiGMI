@@ -58,10 +58,10 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b1-052 [radical] left 海 池 活 泳 → **氵** (decoys: 扌 糸 女 足 車 魚 疒)
 - b1-053 [radical] top 花 草 苦 薬 → **艹** (decoys: 魚 刂 土 心 广 足 目)
 - b1-054 [radical] left 村 林 校 板 → **木** (decoys: 弓 糸 冫 竹 刂 米 扌)
-- b1-055 [explode] 木+交 → **校** (decoys: 親 交 効 未 味 来 新)
-- b1-056 [explode] 田+力 → **男** (decoys: 宙 勉 東 略 筋 町 便)
-- b1-057 [explode] 日+月 → **明** (decoys: 種 消 申 者 日 静 重)
-- b1-058 [explode] 宀+子 → **字** (decoys: 宅 館 乳 孫 貯 額 院)
+- b1-055 [explode] 草花 = 艹+早+艹+化 → **くさばな** (decoys: き ぱ ぐ ち ざ ゃ)
+- b1-056 [explode] 星空 = 日+生+穴+工 → **ほしぞら** (decoys: ぽ は じ そ ぼ ぴ)
+- b1-057 [explode] 好物 = 女+子+牛+勿 → **こうぶつ** (decoys: に ご ぅ っ ぷ づ)
+- b1-058 [explode] 字体 = 宀+子+亻+本 → **じたい** (decoys: し ぃ り だ へ ぼ す)
 - b1-059 [match] 太刀=たち 早速=さっそく 春雨=はるさめ → **** (decoys: )
 - b1-060 [match] 外道=げどう 作物=さくもつ 有無=うむ → **** (decoys: )
 
@@ -121,10 +121,10 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b2-052 [radical] left 時 晴 明 暗 → **日** (decoys: 辶 子 石 礻 阝 冫 雨)
 - b2-053 [radical] right 顔 頭 題 願 → **頁** (decoys: 貝 女 忄 門 言 米 金)
 - b2-054 [radical] top 笛 答 箱 節 → **竹** (decoys: 彳 言 糸 金 足 攵 疒)
-- b2-055 [explode] 木+目+心 → **想** (decoys: 相 息 頼 懸 瀬 査 箱)
-- b2-056 [explode] 山+石 → **岩** (decoys: 破 研 石 確 崎 硬 礎)
-- b2-057 [explode] 口+鳥 → **鳴** (decoys: 驚 点 鳥 照 験 熟 裕)
-- b2-058 [explode] 金+失 → **鉄** (decoys: 矢 失 籍 覧 勧 舞 無)
+- b2-055 [explode] 想像 = 木+目+心+亻+象 → **そうぞう** (decoys: つ ん ゅ ょ ぅ よ)
+- b2-056 [explode] 鉄柱 = 金+失+木+主 → **てっちゅう** (decoys: ょ ぅ ん つ づ)
+- b2-057 [explode] 休校 = 亻+木+木+交 → **きゅうこう** (decoys: ぅ つ ご ょ ん)
+- b2-058 [explode] 明暗 = 日+月+日+立+日 → **めいあん** (decoys: う ぬ ぃ り ぁ せ)
 - b2-059 [match] 供養=くよう 祝詞=のりと 留守=るす → **** (decoys: )
 - b2-060 [match] 久遠=くおん 反故=ほご 建立=こんりゅう → **** (decoys: )
 
@@ -185,10 +185,10 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-053 [radical] left 銅 鉄 鏡 鉱 → **金** (decoys: 雨 糸 禾 攵 手 言 竹)
 - b3-054 [radical] top 安 字 室 宇 → **宀** (decoys: 手 衤 馬 艹 月 弓 雨)
 - b3-055 [radical] left 腸 胸 肺 腹 → **月** (decoys: 攵 貝 竹 糸 米 冫 石) ⚠ WARN no components for part 复
-- b3-056 [explode] 言+身+寸 → **謝** (decoys: 詩 討 射 腐 議 譲 獄)
-- b3-057 [explode] 日+刀+口+灬 → **照** (decoys: 昭 験 紹 招 拐 景 踏)
-- b3-058 [explode] 角+刀+牛 → **解** (decoys: 召 物 粉 牧 朱 招 分)
-- b3-059 [explode] 予+頁 → **預** (decoys: 頂 領 貯 顧 財 瀬 頑)
+- b3-056 [explode] 感謝 = 咸+心+言+身+寸 → **かんしゃ** (decoys: じ う が や せ ぷ)
+- b3-057 [explode] 照明 = 日+刀+口+灬+日+月 → **しょうめい** (decoys: り ん じ ぃ ぬ)
+- b3-058 [explode] 解明 = 角+刀+牛+日+月 → **かいめい** (decoys: り ぃ が ぬ ょ ぶ)
+- b3-059 [explode] 銀河 = 金+艮+氵+可 → **ぎんが** (decoys: き か う つ ど ら ほ)
 - b3-060 [match] 寄席=よせ 言質=げんち 法度=はっと → **** (decoys: )
 
 ## Band 4
@@ -248,10 +248,10 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b4-053 [radical] left 祈 祝 神 福 → **礻** (decoys: 目 攵 言 火 心 山 鳥) ⚠ WARN no components for part 畐
 - b4-054 [radical] right 刻 利 判 刊 → **刂** (decoys: 竹 阝 糸 扌 辶 米 王)
 - b4-055 [radical] left 弾 張 弦 引 → **弓** (decoys: 貝 攵 灬 馬 手 木 土) ⚠ WARN no components for part 丨
-- b4-056 [explode] 日+月+皿 → **盟** (decoys: 臆 晴 腹 腸 胆 潮 明)
-- b4-057 [explode] 禾+高 → **稿** (decoys: 高 摘 適 滴 嫡 敵 商)
-- b4-058 [explode] 扌+斤+言 → **誓** (decoys: 哲 訴 逝 折 諸 調 盾)
-- b4-059 [explode] 彳+山+王+攵+心 → **懲** (decoys: 徴 微 悠 徹 放 緻 敢)
+- b4-056 [explode] 同盟 = 冂+一+口+日+月+皿 → **どうめい** (decoys: ぅ ぃ ぬ つ ん り)
+- b4-057 [explode] 原稿 = 厂+白+小+禾+高 → **げんこう** (decoys: ょ ゅ に ぅ け ご)
+- b4-058 [explode] 誓約 = 扌+斤+言+糸+勺 → **せいやく** (decoys: ぐ ぜ ぃ り ゃ え)
+- b4-059 [explode] 結婚 = 糸+吉+女+昏 → **けっこん** (decoys: つ づ げ う に ご)
 - b4-060 [match] 成就=じょうじゅ 精進=しょうじん 功徳=くどく → **** (decoys: )
 
 ## Band 5
@@ -343,9 +343,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-085 [hub] □水 □在 □入 □伏 沈□ □行 □航 □熱 → **潜** (decoys: 飢 乙 棋 締 拐 嚇 覆)
 - b5-086 [radical] left 眺 睡 瞳 瞬 → **目** (decoys: 王 艹 衤 犭 火 石 禾)
 - b5-087 [radical] right 頒 頑 頻 項 → **頁** (decoys: 火 忄 門 疒 馬 石 鳥)
-- b5-088 [explode] 舌+自+心 → **憩** (decoys: 嗅 息 賂 員 憾 噴 悪)
-- b5-089 [explode] 雨+矛+攵+力 → **霧** (decoys: 務 驚 力 勤 啓 液 放)
-- b5-090 [explode] 金+臣+皿 → **鑑** (decoys: 艦 濫 監 藍 鉄 覧 傲)
+- b5-088 [explode] 休憩 = 亻+木+舌+自+心 → **きゅうけい** (decoys: さ ぃ ぅ ん り)
+- b5-089 [explode] 濃霧 = 氵+農+雨+矛+攵+力 → **のうむ** (decoys: ぅ ん ょ ゅ つ い る)
+- b5-090 [explode] 鑑賞 = 金+監+尚+貝 → **かんしょう** (decoys: つ ゅ じ よ ぅ)
 
 ## Band 6
 
@@ -436,9 +436,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b6-085 [hub] □性 □眠 怠□ 遊□ □弱 □気 □力 勤□ → **惰** (decoys: 拐 桐 酎 叡 嬢 巖 鑄)
 - b6-086 [radical] left 紡 紛 紋 絞 → **糸** (decoys: 石 刂 貝 弓 忄 足 攵)
 - b6-087 [radical] top 窃 窒 突 窮 → **穴** (decoys: 攵 阝 刂 石 鳥 日 貝)
-- b6-088 [explode] 林+鹿 → **麓** (decoys: 麗 鹿 麟 麒 麻 魔 歴)
-- b6-089 [explode] 苟+攵+馬 → **驚** (decoys: 警 敬 駒 悠 敦 蕪 験)
-- b6-090 [explode] 口+朝 → **嘲** (decoys: 廟 糊 韓 胡 瑚 潮 膨)
+- b6-088 [explode] 嘲笑 = 口+朝+竹+夭 → **ちょうしょう** (decoys: じ ん つ ゅ)
+- b6-089 [explode] 醜態 = 酉+鬼+能+心 → **しゅうたい** (decoys: じ ょ ゆ つ ぃ)
+- b6-090 [explode] 硫酸 = 石+㐬+酉+夋 → **りゅうさん** (decoys: ざ ち い き ぅ)
 
 ## Band 7
 
@@ -529,9 +529,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-085 [hub] □声 □倒 嘲□ 冷□ 面□ 悪□ 痛□ 漫□ → **罵** (decoys: 汀 朕 漣 寬 忽 獸 悠)
 - b7-086 [radical] left 咽 喉 唾 嗅 → **口** (decoys: 弓 糸 鳥 貝 手 禾 冫)
 - b7-087 [radical] left 腺 脇 膳 腫 → **月** (decoys: 門 石 竹 山 雨 米 疒) ⚠ WARN no components for part 劦
-- b7-088 [explode] 林+缶+冖+鬯+彡 → **鬱** (decoys: 魔 彬 榮 滯 杉 搖 嘗)
-- b7-089 [explode] 春+虫+虫 → **蠢** (decoys: 春 替 椿 蚕 潜 昊 膜)
-- b7-090 [explode] 車+車+車 → **轟** (decoys: 康 劉 悌 磨 崎 穫 宅)
+- b7-088 [explode] 蠱惑 = 虫+虫+虫+皿+或+心 → **こわく** (decoys: れ に ぐ ね ご ら ぽ)
+- b7-089 [explode] 霹靂 = 雨+辟+雨+歴 → **へきれき** (decoys: ぎ ぺ さ ね べ わ) ⚠ WARN missing 霹靂 (reading not dictionary-checked)
+- b7-090 [explode] 轟音 = 車+車+車+立+日 → **ごうおん** (decoys: ぉ こ ょ つ ゅ ぅ)
 
 ## Band 8
 
@@ -622,6 +622,6 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-085 [hub] □符 □文 □術 □法 □物 □力 神□ □縛 → **呪** (decoys: 幌 應 琳 紬 鰯 縱 叶)
 - b8-086 [radical] left 蹉 跌 蹴 踪 → **足** (decoys: 冫 日 門 虫 刂 馬 灬)
 - b8-087 [radical] left 憬 憧 慄 惧 → **忄** (decoys: 田 礻 心 言 彳 子 魚)
-- b8-088 [explode] 馬+馬+馬 → **驫** (decoys: 蒸 点 煮 勲 偽 窯 焦)
-- b8-089 [explode] 牛+牛+牛 → **犇** (decoys: 問 淚 肘 絵 考 働 臓)
-- b8-090 [explode] 口+口+頁+口+口 → **囂** (decoys: 頼 瀬 顎 顧 頭 頂 貴)
+- b8-088 [explode] 喧囂 = 口+宣+口+口+頁+口+口 → **けんごう** (decoys: げ こ ゅ ぅ ょ つ) ⚠ WARN missing 喧囂 (reading not dictionary-checked)
+- b8-089 [explode] 鬱蒼 = 林+缶+冖+鬯+彡+艹+倉 → **うっそう** (decoys: ぞ づ ゅ ょ つ ぅ)
+- b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ)

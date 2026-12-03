@@ -1,5 +1,5 @@
 import { GLYPH_RES, type Glyph, type QuestionView } from '../../shared/types';
-import { layoutBoxes, extent, type Box } from './layouts';
+import { layoutBoxes, extent, SLOTS_BELOW, BELOW, type Box } from './layouts';
 
 export const CHALK = '#f3f1e7';
 export const YELLOW = '#fbff86';
@@ -106,7 +106,7 @@ function glyphAt(q: QuestionView, ref: string): Glyph | null {
 export function boxFrame(q: QuestionView, W: number, H: number, gp: number): { boxes: Box[]; ox: number; oy: number } {
   const boxes = layoutBoxes(q, W / gp);
   const ext = extent(boxes);
-  const below = q.layout === 'slice' ? 44 : 0;
+  const below = SLOTS_BELOW.has(q.layout) ? BELOW : 0;
   const oy = Math.max(0, Math.round((H / gp - ext.h - below) / 2)) * gp;
   return { boxes, ox: 0, oy };
 }
@@ -246,11 +246,7 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
   for (const b of boxes) {
     const ref = b.ref ?? '';
     if (b.kind === 'glyph') { const g = glyphAt(q, ref); if (g) paintGlyph(ctx, g, X(b.x), Y(b.y), gp * (b.w / 32), CHALK); continue; }
-    if (b.kind === 'quarter') {
-      const q4 = Number(ref.slice(ref.lastIndexOf('q') + 1));
-      paintGlyphPart(ctx, glyphAt(q, ref)!, X(b.x), Y(b.y), gp, CHALK, Math.floor(q4 / 2) * 16, (q4 % 2) * 16, 16);
-      continue;
-    }
+    if (b.kind === 'smear') { paintSmear(ctx, X(b.x), Y(b.y), b.w * gp, b.h * gp, gp, Number(ref.slice(6))); continue; }
     if (b.kind === 'arrow') {
       // chevron pointing into the centre (X□ reads arm → centre) or out of it
       const c = boxes.find((x) => x.ref === 'answer')!;
@@ -299,12 +295,25 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
     if (!a || !b) continue;
     chalkLine(ctx, X(a.x + a.w), Y(a.y + a.h / 2), X(b.x), Y(b.y + b.h / 2), gp);
   }
-  if (q.layout === 'slice') {
+  if (SLOTS_BELOW.has(q.layout)) {
     const ext = extent(boxes);
     const r = slots(q.answerLen ?? 0, Y(ext.h + 4));
     mark = { x: r.x0, y: Y(ext.h + 4), w: r.w, h: r.h };
   }
   return mark;
+}
+
+/** Where the eraser went: a pale wash with a few streaks along the stroke of the wipe. */
+function paintSmear(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gp: number, k: number) {
+  ctx.fillStyle = 'rgba(243,241,231,0.08)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(243,241,231,0.07)';
+  const along = w >= h, len = along ? w : h, across = along ? h : w;
+  for (let i = 0; i < 4; i++) {
+    const o = Math.floor(((i * 7 + k * 3) % 11) / 11 * across);
+    const s = Math.floor(((i * 5 + k) % 7) / 7 * len * 0.3);
+    if (along) ctx.fillRect(x + s, y + o, len - s, gp); else ctx.fillRect(x + o, y + s, gp, len - s);
+  }
 }
 
 /** A hand-drawn chalk line: blocks stepped from one point to another. */

@@ -1,7 +1,7 @@
-import type { Item, QuestionView, Glyph, Submission } from '../../shared/types';
+import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
 import { limitSec, isTyped, kanaExtra, choiceCount, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
-import { glyph, lineGlyphs, makeRng, type Rng } from './glyphs';
+import { glyph, lineGlyphs, makeRng, wipe, type Rng } from './glyphs';
 
 /** The private part of a question: which tile id is which character, which choice is right. */
 export interface QState {
@@ -22,7 +22,7 @@ function shuffle<T>(a: T[], rnd: Rng): T[] {
   return a;
 }
 
-const PICKS = new Set(['kaki', 'fill', 'hub', 'radical', 'explode']);
+const PICKS = new Set(['kaki', 'fill', 'hub', 'radical']);
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 export function makeState(item: Item, index: number, rnd: Rng): QState {
@@ -57,31 +57,20 @@ export function splitSentence(text: string, target: [number, number]): { lines: 
   return { lines, underline };
 }
 
-/** Four quarter offsets in −3..3 glyph px, never all zero. */
-function offsets(rnd: Rng): [number, number][] {
-  for (;;) {
-    const o = range(4).map(() => [Math.floor(rnd() * 7) - 3, Math.floor(rnd() * 7) - 3] as [number, number]);
-    if (o.some(([x, y]) => x !== 0 || y !== 0)) return o;
-  }
+const SIDES: Side[] = ['top', 'right', 'bottom', 'left'];
+/** Which half of each kanji survives: fixed per item, so every player gets the same puzzle; neighbours differ. */
+function wipes(item: Item): { side: Side; keep: number }[] {
+  let h = 0;
+  for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const keep = item.band <= 4 ? 18 : 15;
+  return [...item.prompt].map((_, k) => ({ side: SIDES[(h + k) % 4], keep }));
 }
 
-/** Places pieces on a 96×64 field without overlapping boxes; the first piece may be drawn double size. */
-function scatter(n: number, rnd: Rng): { x: number; y: number; s: 1 | 2 }[] {
-  const W = 96, H = 64;
-  for (let attempt = 0; ; attempt++) {
-    const out: { x: number; y: number; s: 1 | 2 }[] = [];
-    for (let i = 0; i < n; i++) {
-      const s: 1 | 2 = i === 0 && n <= 4 && attempt < 30 && rnd() < 0.5 ? 2 : 1, size = 32 * s;
-      let placed = false;
-      for (let t = 0; t < 50 && !placed; t++) {
-        const x = Math.floor(rnd() * (W - size + 1)), y = Math.floor(rnd() * (H - size + 1));
-        if (out.every((p) => x + size <= p.x || p.x + 32 * p.s <= x || y + size <= p.y || p.y + 32 * p.s <= y)) { out.push({ x, y, s }); placed = true; }
-      }
-      if (!placed) break;
-    }
-    if (out.length === n) return out;
-    if (attempt > 200) return range(n).map((i) => ({ x: (i % 3) * 32, y: Math.floor(i / 3) * 32, s: 1 }));
-  }
+/** Pieces in a jittered two-row grid, shuffled so the two kanji's parts mix; boxes never overlap. */
+function scatter(n: number, rnd: Rng): { x: number; y: number; s: 1 }[] {
+  const cols = Math.ceil(n / 2), cells = shuffle(range(2 * cols), rnd).slice(0, n);
+  // 52×46 cells around 32-unit pieces: up to 20 units of sideways and 14 of vertical jitter, never touching
+  return cells.map((c) => ({ x: (c % cols) * 52 + Math.floor(rnd() * 21), y: Math.floor(c / cols) * 46 + Math.floor(rnd() * 15), s: 1 as const }));
 }
 
 /** What the player sees: glyph bitmaps and opaque ids only. */
@@ -100,8 +89,10 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
       const { lines, underline } = splitSentence(item.prompt, item.target!);
       return { ...base, ...reading, layout: 'sentence', lines: lines.map((l) => lineGlyphs(l, rnd)), underline };
     }
-    case 'slice':
-      return { ...base, ...reading, layout: 'slice', lines: [], slices: [...item.prompt].map((ch) => ({ g: glyph(ch, rnd), off: offsets(rnd) })) };
+    case 'slice': {
+      const w = wipes(item);
+      return { ...base, ...reading, layout: 'slice', lines: [], slices: [...item.prompt].map((ch, k) => ({ g: wipe(glyph(ch, rnd), w[k].side, w[k].keep), ...w[k] })) };
+    }
     case 'match': {
       const pairs = item.pairs!;
       return {
@@ -119,7 +110,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
       return { ...base, input: 'choices', layout: 'radical', lines: [], parts: item.parts!.map((p) => ({ g: glyph(p, rnd), slot: item.slot! })), choices };
     case 'explode': {
       const at = scatter(item.parts!.length, rnd);
-      return { ...base, input: 'choices', layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })), choices };
+      return { ...base, ...reading, layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })) };
     }
   }
 }

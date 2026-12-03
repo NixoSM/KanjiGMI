@@ -19,13 +19,13 @@ export function boardDate(day: string): string {
 export const ASK: Record<QType, { ja: string; en: string }> = {
   yomi: { ja: '読みを書け', en: 'write the reading' },
   bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
-  slice: { ja: '崩れた漢字を読め', en: 'read the shattered word' },
+  slice: { ja: '半分消された言葉を読め', en: 'read the half-erased word' },
   match: { ja: '漢字と読みを線で結べ', en: 'match each word to its reading' },
   kaki: { ja: '正しい漢字を選べ', en: 'pick the right spelling' },
   fill: { ja: '□に入る漢字を選べ', en: 'fill in the box' },
   hub: { ja: '□に共通して入る漢字は', en: 'one kanji fits every box' },
   radical: { ja: '□に共通して入る部首は', en: 'one piece fits every box' },
-  explode: { ja: 'ばらばらの部品を組み立てよ', en: 'put the pieces back together' },
+  explode: { ja: '部品から熟語を組み立てて読め', en: 'rebuild the word, then read it' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -78,7 +78,6 @@ const HINT: Partial<Record<QType, Pair>> = {
   hub: { ja: 'どの熟語にも入る一字', en: 'the same kanji completes every word' },
   fill: { ja: '読みに合う一字', en: 'one kanji, to match the reading' },
   radical: { ja: '四つの□に同じ部品が入る', en: 'the same piece goes in all four boxes' },
-  explode: { ja: 'この部品でできた一字', en: 'one kanji, built from these parts' },
   match: { ja: 'ことばと読みをタップ（キー１〜３・４〜６）', en: 'tap a word, then its reading (keys 1-3, 4-6)' },
 };
 /** The line under the board. `typed`: the answer is typed (Q10 onwards). */

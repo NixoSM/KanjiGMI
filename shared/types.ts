@@ -17,13 +17,13 @@ export interface Item {
   target?: [number, number];
   /** hub: 4 compounds with □ for the blank */
   hub?: string[];
-  /** yomi/bunyomi/slice: hiragana reading; kaki: the word; fill/hub/explode: one kanji; radical: the radical */
+  /** yomi/bunyomi/slice/explode: hiragana reading; kaki: the word; fill/hub: one kanji; radical: the radical */
   answer: string;
-  /** yomi/bunyomi/slice: every accepted reading (answer is the first) */
+  /** yomi/bunyomi/slice/explode: every accepted reading (answer is the first) */
   answers?: string[];
   /** match: three word → reading pairs */
   pairs?: [string, string][];
-  /** radical: the four leftover parts; explode: the answer's components */
+  /** radical: the four leftover parts; explode: the pieces of both kanji of the word (prompt) */
   parts?: string[];
   /** radical: where the missing radical goes */
   slot?: Slot;
@@ -54,9 +54,9 @@ export interface QuestionView {
   answerLen?: number;
   input: InputMode;
   layout: Layout;
-  /** slice: one per kanji, four quarter offsets (glyph px), quarters in TL TR BL BR order */
-  slices?: { g: Glyph; off: [number, number][] }[];
-  /** explode: components on a 96×64 glyph-pixel field, scale 1 or 2 */
+  /** slice: one per kanji, already wiped on the server except the `keep` layout units on `side` */
+  slices?: { g: Glyph; side: Side; keep: number }[];
+  /** explode: the pieces of both kanji mixed on one field (layout units) */
   pieces?: { g: Glyph; x: number; y: number; s: 1 | 2 }[];
   /** radical: leftover parts and where the radical goes */
   parts?: { g: Glyph; slot: Slot }[];
@@ -69,6 +69,9 @@ export interface QuestionView {
   /** local end-to-end tests only (E2E=1): the correct submission */
   _e2e?: Submission;
 }
+
+/** Which part of a sliced kanji survives the eraser. */
+export type Side = 'top' | 'bottom' | 'left' | 'right';
 
 export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode';
 

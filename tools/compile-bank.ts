@@ -42,9 +42,9 @@ export function parseLine(line: string): Parsed {
     return { type: 'radical', prompt: '', slot: lhs[0] as Slot, wholes: pairs.map((p) => p[0]), parts: pairs.map((p) => p[1]), answer, decoys: decoys ?? [] };
   }
   if (tag === 'X') {
+    // X 同盟 = 冂 一 口 日 月 皿 / どうめい : the word, every piece of both kanji, the reading
     const eq = rest.indexOf('='), sl = rest.indexOf('/');
-    if (sl < 0) return { type: 'explode', prompt: '', answer: rest[0], parts: rest.slice(eq + 1), decoys: [] };
-    return { type: 'explode', prompt: '', answer: rest[0], parts: rest.slice(eq + 1, sl), decoys: rest.slice(sl + 1) };
+    return { type: 'explode', prompt: rest[0], parts: rest.slice(eq + 1, sl), ...reading(rest[sl + 1]) };
   }
   throw new Error('bad line: ' + line);
 }
@@ -106,19 +106,6 @@ export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, s
   return out;
 }
 
-/** 7 look-alikes for a taken-apart kanji: most shared pieces first, never one holding every piece. */
-export function explodeDecoys(answer: string, comps: Map<string, Set<string>>, pool: string[], seed: string): string[] {
-  const r = rng(seed), mine = comps.get(answer) ?? new Set<string>();
-  const scored = shuffle([...new Set(pool)], r).filter((k) => k !== answer).map((k) => {
-    const c = comps.get(k) ?? new Set<string>();
-    const shared = [...c].filter((x) => mine.has(x)).length;
-    return { k, shared, all: mine.size > 0 && [...mine].every((x) => c.has(x)) };
-  }).filter((x) => !x.all);
-  scored.sort((a, b) => b.shared - a.shared);
-  const out = scored.slice(0, 7).map((x) => x.k);
-  if (out.length < 7) throw new Error('not enough explode decoys for ' + answer);
-  return out;
-}
 
 /** Radicals offered against the right one. */
 export const RADICAL_POOL = [...'氵扌亻忄艹辶木口日月火土金糸言貝門雨竹宀广疒彳阝刂攵冫礻衤王石目田禾米女子山弓車馬魚鳥虫犭灬心手足'];
@@ -154,7 +141,7 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
     const p = parseLine(line);
     const id = `b${band}-${String(i + 1).padStart(3, '0')}`;
     let decoys = p.decoys ?? [];
-    if (p.type === 'yomi' || p.type === 'bunyomi' || p.type === 'slice') {
+    if (p.type === 'yomi' || p.type === 'bunyomi' || p.type === 'slice' || p.type === 'explode') {
       const word = p.type === 'bunyomi' ? [...p.prompt].slice(...p.target!).join('') : p.prompt;
       const known = new Set([...(readings.get(word) ?? []), ...(p.answers ?? [p.answer])]);
       for (const a of p.answers ?? []) known.delete(a);
@@ -165,7 +152,6 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
       // within reach of the band, so the decoys look as plausible as the answer
       const near = (k: string) => (levels.get(k) ?? 9) <= band + 2;
       if (p.type === 'fill') decoys = fillDecoys(p.prompt, p.answer, new Map([...extras.onyomi].filter(([k]) => near(k))), (w) => readings.has(w), id);
-      if (p.type === 'explode') decoys = explodeDecoys(p.answer, extras.components, [...levels.keys()].filter(near), id);
       if (p.type === 'radical') decoys = radicalDecoys(p.parts!, p.answer, extras.components, id);
     }
     items.push({ id, band, ...p, decoys } as Item);
