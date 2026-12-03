@@ -93,7 +93,7 @@ The fantasy: you sit in a classroom after school while Sensei writes questions o
 4. Sensei's step moves +1 on a correct answer. On a miss she shows a gloat frame, then drops back one step (never below 0). Her form is driven by her step, so the form you reach is your result.
 5. After question 20: the results screen, the share card and the leaderboard.
 
-**Per-question timer** (my call): a countdown (のこり) of 30 to 60 seconds depending on type. It scores speed and makes lookups through other channels, such as a phone camera, costly. When time runs out it counts as a miss, and the run continues.
+**Per-question timer** (Nicola asked for a lenient one, 2026-12-03): a countdown (のこり) of 90 seconds for the easier bands (1–4) and 120 seconds for bands 5–8, plus 30 extra seconds for 文の読み. The speed bonus applies only within the first third of the time, so nobody feels rushed to score well. When time runs out it counts as a miss, and the run continues.
 
 ### Difficulty curve (my call)
 
@@ -207,7 +207,7 @@ Each daily set mixes the types. There are no two of the same type in a row, and 
 
 ## Left to the builder
 
-- Exact decoy selection heuristics and timer values per type.
+- Exact decoy selection heuristics.
 - Sensei's speech-bubble lines per step and per miss (bilingual).
 - Layout fine-tuning between the mockup and the live canvas.
 - The about page with data attributions.
