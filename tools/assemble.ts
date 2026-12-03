@@ -43,10 +43,24 @@ function order(groups: Item[][]): Item[] | null {
     }
     return false;
   };
-  return fill(0, groups[0]) ? out : null;
+  return fill(0, groups[0]) && dayOk(out.map((i) => i.type)) ? out : null;
 }
 
-const TYPES: QType[] = ['yomi', 'kaki', 'hub', 'bunyomi'];
+const TYPES: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode'];
+const READING = new Set<QType>(['yomi', 'bunyomi', 'slice']);
+/** Bands from here on fill the typed half of the day. */
+const TYPED_BAND = 5;
+/** At most this many picks among the typed-half bands, so indices 9–19 hold ≥ 8 reading questions. */
+const LATE_PICKS = 3;
+const MIN_TYPES = 6;
+
+/** The day rules from the spec: variety, the typed tail, and matching only early. */
+export function dayOk(types: QType[]): boolean {
+  for (let i = 1; i < types.length; i++) if (types[i] === types[i - 1]) return false;
+  if (new Set(types).size < MIN_TYPES) return false;
+  if (types.slice(9).filter((t) => READING.has(t)).length < 8) return false;
+  return types.every((t, i) => t !== 'match' || i <= 7);
+}
 
 /** Every way to fill k slots with types, at most ⌈k/2⌉ of one type so the group can alternate. */
 function mixes(k: number): Record<QType, number>[] {
@@ -66,6 +80,17 @@ function mixes(k: number): Record<QType, number>[] {
  * two neighbours share a type.
  */
 export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = '', exclude: Set<string> = new Set()): Day[] {
+  // The day rules can strand the last days of a tight bank; a few reshuffles usually find a full fit.
+  let best: Day[] = [];
+  for (let r = 0; r < 12; r++) {
+    const { days, possible } = assembleOnce(bank, start, maxDays, secret + (r ? `#${r}` : ''), exclude);
+    if (days.length > best.length) best = days;
+    if (best.length >= possible) break;
+  }
+  return best;
+}
+
+function assembleOnce(bank: Item[], start: string, maxDays: number, secret: string, exclude: Set<string>): { days: Day[]; possible: number } {
   const rnd = rng(secret + '|' + start);
   bank = bank.filter((i) => !exclude.has(i.id));
   const slots = new Map<number, number>();
@@ -89,19 +114,23 @@ export function assemble(bank: Item[], start: string, maxDays = Infinity, secret
   for (let d = 0; d < days; d++) {
     let ordered: Item[] | null = null;
     // If a day can't be ordered, retry it with more randomness in the mix choice.
-    for (let attempt = 0; attempt < 40 && !ordered; attempt++) {
+    for (let attempt = 0; attempt < 60 && !ordered; attempt++) {
       const saved = snapshot();
       const noise = 0.05 + attempt * 0.5;
       const dayCount = Object.fromEntries(TYPES.map((t) => [t, 0])) as Record<QType, number>;
       const groups: Item[][] = [];
-      let used = 0, stuck = false;
+      let used = 0, stuck = false, latePicks = 0;
       for (const band of bands) {
         const k = slots.get(band)!, m = pool.get(band)!, tot = total.get(band)!;
         const bandTotal = Object.values(tot).reduce((a, b) => a + b, 0);
         let best: Record<QType, number> | undefined, bestScore = Infinity;
         for (const mx of mixes(k)) {
           if (TYPES.some((t) => mx[t] > m.get(t)!.length)) continue;
+          const picks = TYPES.filter((t) => !READING.has(t)).reduce((a, t) => a + mx[t], 0);
+          if (band >= TYPED_BAND && (mx.match > 0 || latePicks + picks > LATE_PICKS)) continue;
           let score = 0;
+          // favour types the day hasn't seen yet, so every day shows at least six formats
+          for (const t of TYPES) if (mx[t] > 0 && dayCount[t] === 0) score -= 1.5;
           for (const t of TYPES) {
             const usedBand = tot[t] - m.get(t)!.length + mx[t];
             score += (usedBand - (tot[t] / bandTotal) * k * (d + 1)) ** 2;
@@ -114,6 +143,7 @@ export function assemble(bank: Item[], start: string, maxDays = Infinity, secret
         const g: Item[] = [];
         for (const t of TYPES) for (let n = 0; n < best[t]; n++) g.push(m.get(t)!.shift()!);
         for (const t of TYPES) dayCount[t] += best[t];
+        if (band >= TYPED_BAND) latePicks += TYPES.filter((t) => !READING.has(t)).reduce((a, t) => a + best![t], 0);
         used += k;
         groups.push(shuffled(g, rnd));
       }
@@ -123,16 +153,30 @@ export function assemble(bank: Item[], start: string, maxDays = Infinity, secret
     if (!ordered) break;
     out.push({ day: addDays(start, d), items: ordered.map((i) => i.id) });
   }
-  return out;
+  return { days: out, possible: days };
 }
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-/** SQL for the days. A first load replaces everything; a refill (`append`) only adds. */
-export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean } = {}): string {
+/**
+ * SQL for the days. A first load replaces everything; a refill (`append`) only adds;
+ * `replaceFrom` deletes that day onwards (with its runs, answers and boards) and reloads it.
+ */
+export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean; replaceFrom?: string } = {}): string {
   const used = new Set(days.flatMap((d) => d.items));
-  const lines = opts.append ? [] : ['DELETE FROM days;', 'DELETE FROM items;'];
-  const ins = opts.append ? 'INSERT OR IGNORE INTO items' : 'INSERT INTO items';
+  let lines: string[], ins: string;
+  if (opts.replaceFrom) {
+    const X = q(opts.replaceFrom);
+    lines = [
+      `DELETE FROM leaderboard WHERE day >= ${X};`,
+      `DELETE FROM qstats WHERE day >= ${X};`,
+      `DELETE FROM answers WHERE run_id IN (SELECT id FROM runs WHERE day >= ${X});`,
+      `DELETE FROM runs WHERE day >= ${X};`,
+      `DELETE FROM days WHERE day >= ${X};`,
+    ];
+    ins = 'INSERT OR REPLACE INTO items';
+  } else if (opts.append) { lines = []; ins = 'INSERT OR IGNORE INTO items'; }
+  else { lines = ['DELETE FROM days;', 'DELETE FROM items;']; ins = 'INSERT INTO items'; }
   for (const it of bank) if (used.has(it.id)) lines.push(`${ins}(id, data) VALUES (${q(it.id)}, ${q(JSON.stringify(it))});`);
   for (const d of days) lines.push(`INSERT INTO days(day, items) VALUES (${q(d.day)}, ${q(JSON.stringify(d.items))});`);
   return lines.join('\n') + '\n';
@@ -149,7 +193,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
   const exclude = flag('--exclude');
-  const start = args[0] ?? dayKey(Date.now());
+  const replaceFrom = flag('--replace-from');
+  if (replaceFrom && exclude) throw new Error('--replace-from and --exclude do not mix');
+  const start = replaceFrom ?? args[0] ?? dayKey(Date.now());
   let secret = process.env.ASSEMBLE_SECRET ?? '';
   if (!secret) {
     secret = randomBytes(16).toString('hex');
@@ -159,6 +205,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const used = exclude ? readIds(exclude) : new Set<string>();
   const days = assemble(bank, start, Infinity, secret, used);
   mkdirSync(new URL('../seed/', import.meta.url).pathname, { recursive: true });
-  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days, { append: !!exclude }));
-  console.log(`${days.length} days assembled (last: ${days[days.length - 1]?.day ?? 'none'})${exclude ? `, skipping ${used.size} items already loaded (append-only seed)` : ''}`);
+  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days, { append: !!exclude, replaceFrom }));
+  console.log(`${days.length} days assembled (last: ${days[days.length - 1]?.day ?? 'none'})${exclude ? `, skipping ${used.size} items already loaded (append-only seed)` : ''}${replaceFrom ? `, replacing ${replaceFrom} onwards` : ''}`);
 }
