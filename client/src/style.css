@@ -155,13 +155,13 @@ body.mobile { min-height: 100dvh; }
 .mobile #results .score { font-size: 56px; }
 .mobile #slip { padding: 10px 16px 0; background: none; color: var(--sand); font-size: 15px; }
 .mobile #slip .row { justify-content: flex-start; } .mobile #slip .pct { color: var(--amber); font-weight: normal; }
-.mobile #slip .en { color: var(--sand); opacity: .8; font-size: 13px; }
+.mobile #slip .en { display: none; }
 .mobile #slip .pin { display: none; }
 .mobile #notebook { position: relative; padding: 12px 12px 12px 22px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 14px var(--wood); margin: auto 14px 14px; }
 .mobile #nbextra .row { flex-wrap: wrap; }
 .mobile #nbextra .pbtn { flex: 1 1 40%; }
 .mobile #tiles { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.mobile .tile { height: 56px; }
+.mobile .tile { height: 52px; }
 .mobile #choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mobile .choice { height: 56px; padding: 6px; justify-content: center; }
 .mobile #actions { margin-top: 10px; gap: 8px; }

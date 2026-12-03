@@ -103,8 +103,12 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
   if (q.type === 'hub') {
     const cx = Math.round(W / 2), cy = Math.round(H / 2);
     const arms: [number, number][] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
-    const d = Math.round(slotSize * 1.45);
-    q.lines.forEach((line, i) => {
+    const d = Math.min(Math.round(slotSize * 1.45), Math.floor(H / 2 - cell / 2 - 2 * gp), Math.floor(W / 2 - cell / 2 - 2 * gp));
+    // classic layout: X□ compounds on the top and left arms, □X on the right and bottom,
+    // so every arrow runs down or right through the blank
+    const lead = q.lines.filter((l) => l[1] === null), tail = q.lines.filter((l) => l[0] === null);
+    const placed = lead.length === 2 && tail.length === 2 ? [lead[0], lead[1], tail[0], tail[1]] : q.lines;
+    placed.forEach((line, i) => {
       const [dx, dy] = arms[i];
       const known = line.find((g) => g) as Glyph;
       const into = line[1] === null; // X□: reads from the arm into the centre

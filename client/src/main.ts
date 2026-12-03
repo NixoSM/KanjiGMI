@@ -32,7 +32,7 @@ function gpFor(): number {
   const dpr = window.devicePixelRatio || 1;
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
   if (layoutFor(innerWidth) === 'desktop') return Math.max(1, Math.round(2 * u * dpr));
-  return Math.max(1, Math.round((q?.type === 'bunyomi' ? 1 : 1.5) * dpr));
+  return Math.max(1, Math.round((q?.type === 'bunyomi' ? 1 : q?.type === 'hub' ? 1.25 : 1.5) * dpr));
 }
 
 function sizeBoard() {
@@ -40,7 +40,7 @@ function sizeBoard() {
   const desktop = layoutFor(innerWidth) === 'desktop';
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
   const cssW = desktop ? 806 * u : Math.min(innerWidth - 36, 420);
-  const cssH = desktop ? 272 * u : q?.type === 'hub' ? 240 : q?.type === 'bunyomi' ? 170 : 150;
+  const cssH = desktop ? 272 * u : q?.type === 'hub' ? 180 : q?.type === 'bunyomi' ? 160 : 140;
   boardcv.style.width = `${cssW}px`; boardcv.style.height = `${cssH}px`;
   boardcv.width = Math.round(cssW * dpr); boardcv.height = Math.round(cssH * dpr);
 }
