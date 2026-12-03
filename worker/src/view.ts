@@ -49,7 +49,7 @@ export function splitSentence(text: string, target: [number, number]): { lines: 
 /** What the player sees: glyph bitmaps and opaque ids only. */
 export function render(item: Item, index: number, st: QState, remainingMs: number): QuestionView {
   const rnd = makeRng(st.seed);
-  const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.band, item.type), remainingMs };
+  const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.band, item.type, index), remainingMs };
   const tiles = st.tiles?.map((ch, i) => ({ id: `t${i}`, g: glyph(ch, rnd) }));
   switch (item.type) {
     case 'yomi':
@@ -64,6 +64,8 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
       const words = [item.answer, ...item.decoys];
       return { ...base, lines: [lineGlyphs(item.prompt, rnd)], choices: st.choices!.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(words[w], rnd) })) };
     }
+    default:
+      throw new Error(`type ${item.type} not rendered yet`);
   }
 }
 

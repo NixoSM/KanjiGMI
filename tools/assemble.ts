@@ -92,7 +92,7 @@ export function assemble(bank: Item[], start: string, maxDays = Infinity, secret
     for (let attempt = 0; attempt < 40 && !ordered; attempt++) {
       const saved = snapshot();
       const noise = 0.05 + attempt * 0.5;
-      const dayCount: Record<QType, number> = { yomi: 0, kaki: 0, hub: 0, bunyomi: 0 };
+      const dayCount = Object.fromEntries(TYPES.map((t) => [t, 0])) as Record<QType, number>;
       const groups: Item[][] = [];
       let used = 0, stuck = false;
       for (const band of bands) {

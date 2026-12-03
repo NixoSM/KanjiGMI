@@ -21,6 +21,11 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
   bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
   kaki: { ja: '漢字を選べ', en: 'choose the kanji' },
   hub: { ja: '□に入る漢字は', en: 'find the shared kanji' },
+  slice: { ja: '読みを書け', en: 'write the reading' },
+  match: { ja: '読みを結べ', en: 'match the readings' },
+  fill: { ja: '□に入る漢字は', en: 'fill the box' },
+  radical: { ja: '共通の部首は', en: 'find the shared radical' },
+  explode: { ja: 'この漢字は', en: 'which kanji is this' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];

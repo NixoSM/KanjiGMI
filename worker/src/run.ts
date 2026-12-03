@@ -29,7 +29,7 @@ async function loadItem(db: D1Database, day: string, idx: number): Promise<Item>
   return JSON.parse(r.data);
 }
 
-const remaining = (item: Item, startedAt: number, now: number) => Math.max(0, limitSec(item.band, item.type) * 1000 - (now - startedAt));
+const remaining = (item: Item, index: number, startedAt: number, now: number) => Math.max(0, limitSec(item.band, item.type, index) * 1000 - (now - startedAt));
 
 let e2e = false;
 function render(item: Item, index: number, st: QState, remainingMs: number) {
@@ -46,7 +46,7 @@ async function state(db: D1Database, run: RunRow, now: number): Promise<RunState
   };
   if (!done) {
     const item = await loadItem(db, run.day, run.idx);
-    st.question = render(item, run.idx, JSON.parse(run.q_state), remaining(item, run.q_started_at, now));
+    st.question = render(item, run.idx, JSON.parse(run.q_state), remaining(item, run.idx, run.q_started_at, now));
   }
   return st;
 }
@@ -91,7 +91,7 @@ async function result(db: D1Database, run: RunRow, index: number, s: Stored, now
   };
   if (!s.done) {
     const next = await loadItem(db, run.day, index + 1);
-    out.next = render(next, index + 1, JSON.parse(run.q_state), remaining(next, run.q_started_at, now));
+    out.next = render(next, index + 1, JSON.parse(run.q_state), remaining(next, index + 1, run.q_started_at, now));
   }
   return out;
 }
@@ -114,7 +114,7 @@ export async function answer(req: Request, env: Env, now: number): Promise<Answe
 
   const item = await loadItem(env.DB, run.day, index);
   const st: QState = JSON.parse(run.q_state);
-  const limit = limitSec(item.band, item.type);
+  const limit = limitSec(item.band, item.type, index);
   const elapsed = now - run.q_started_at;
   const timeout = elapsed > limit * 1000 + GRACE_MS;
   const correct = !timeout && isCorrect(item, st, body.tiles, body.choice);
