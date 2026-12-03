@@ -189,6 +189,12 @@ body.mobile { min-height: 100dvh; }
 #actions.kbon { display: none; }
 .mobile #sheet { height: 56px; }
 
+/* title screen: one line with a chat-style emote at the end */
+#results p.intro { grid-column: 1 / -1; align-self: start; line-height: 1.5; }
+.desktop #results p.intro { font-size: calc(24 * var(--u)); }
+.mobile #results p.intro { font-size: 17px; }
+.emote { display: inline-block; height: 1.6em; width: auto; vertical-align: -0.45em; image-rendering: auto; user-select: none; }
+
 /* one language at a time */
 .langbtn { font: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
 .langbtn:focus-visible { outline: 3px solid #4d9be6; outline-offset: 2px; }

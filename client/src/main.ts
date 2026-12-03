@@ -14,6 +14,7 @@ import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
 import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 
+const MAYU_HAPPY = new URL('../assets/mayu-happy.png', import.meta.url).href;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const $$ = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -388,7 +389,12 @@ function showIntro() {
   $('#title').textContent = tr(T.title);
   const r = $('#results');
   r.innerHTML = '';
-  for (const t of [T.intro1, T.intro2]) { const d = document.createElement('div'); const p = document.createElement('p'); p.textContent = tr(t); d.append(p); r.append(d); }
+  const p = document.createElement('p');
+  p.className = 'intro';
+  const emote = document.createElement('img');
+  emote.className = 'emote'; emote.src = MAYU_HAPPY; emote.alt = ':MayuHappy:'; emote.title = ':MayuHappy:'; emote.draggable = false;
+  p.append(tr(T.intro), ' ', emote);
+  r.append(p);
   say(INTRO);
   const nb = $('#nbextra');
   nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>

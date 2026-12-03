@@ -107,8 +107,8 @@ export const T = {
   kanakb: { ja: 'かなキーボード', en: 'kana keyboard' },
   keysHelp: { ja: '数字キーで選んで Enter でこたえる。十問目からは読みをキーボードで入力', en: 'Number keys pick, Enter answers. From question 10 you type the readings' },
   about: { ja: 'あそびかた・クレジット', en: 'How to play and credits' },
-  intro1: { ja: '毎日、全員に同じ二十問。後半ほど難しく、十問目からは読みを自分で入力します。間違えても最後まで続きます。', en: 'Twenty questions a day, the same for everyone. They get harder, and from question 10 you type the readings yourself. A miss never ends the run.' },
-  intro2: { ja: '正解するたび、先生は本気になっていきます。どこまで追い詰められるか。', en: 'Every right answer pushes Sensei further. How far can you push her?' },
+  // the emote is drawn after this line, Discord-style
+  intro: { ja: 'あなたがどれだけGMIか、先生に証明する時が来た', en: "It's time to prove to your teacher how GMI you are" },
   afterSchool: { ja: '放課後', en: 'After school' },
   pts: { ja: '点', en: ' pts' },
   rankUnknown: { ja: '順位を集計中', en: 'ranking unavailable' },
