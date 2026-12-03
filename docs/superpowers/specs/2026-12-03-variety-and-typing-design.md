@@ -108,9 +108,10 @@ The question number sets the counts, not the format (my call). Every bank line h
 
 ### Typed answers
 
-- **Input:** a real text field, styled as your answer sheet on the desk. It has autocorrect, autocapitalise and spellcheck off, and autocomplete set to `off`.
-  - Desktop players usually type romaji with the IME off. The field shows the kana live, with any unfinished romaji in a dimmer colour after it (`かん` + dim `j`).
-  - Phone players type kana directly with the flick keyboard. Typing romaji works there too.
+- **Input: in-game typing only** (Nicola chose this on 2026-12-03). A normal text field would let the keyboard's own kanji suggestions confirm a guessed reading (type しゅんじゅん, see 逡巡 pop up), so there is no real editable field at all.
+  - **Desktop:** the page catches `keydown` events for romaji letters, `-`, `'`, Backspace and Enter while a typed question is open. Because no input element has focus, the system IME never engages. The answer sheet on the desk shows the kana live, with any unfinished romaji in a dimmer colour after it (`かん` + dim `j`). If an IME composition starts anyway (`compositionstart`), it is ignored and a hint says to switch the IME off.
+  - **Phones and tablets:** an in-game kana keyboard drawn in the game's style replaces the system keyboard. The layout is a 50音 grid with keys for ゛゜ and small kana, Backspace and Answer (my call; a flick layout is a possible later upgrade). Devices with a hardware keyboard can still type romaji.
+  - Typing kana directly through a system IME is therefore not supported. That is the price of blocking the suggestion leak.
 - **The conversion rule** (Nicola's spec, made precise): the input is accepted if converting it with standard Microsoft IME / Google IME romaji rules gives exactly the answer kana. Concretely:
   - Standard tables, including `shi/si`, `chi/ti`, `tsu/tu`, `fu/hu`, `ji/zi`, `ca cu co`→か く こ, `ci ce`→し せ, `qa`→くぁ, `x`/`l` small kana (`xtu`, `ltu`, `xya`), `wo`→を, `dhi`→でぃ and the other standard digraphs.
   - Doubled consonants give っ (`kitte` → きって). `nn` → ん. `n'` → ん. `n` before any consonant except `n` and `y` → ん (`kanji` → かんじ, `kannji` → かんじ, `onna` → おんあ ✗, `onnna` → おんな ✓).
@@ -134,7 +135,7 @@ The board keeps its chalk look. Each new format gets a layout. All of them are d
 - **The answer area:** today's notebook tray turns into three looks that match the input.
   - Kana tiles stay as tiles. The tray widens as the pool grows.
   - Kanji choices become cards.
-  - Typing becomes the answer sheet: ruled paper with your kana in a pencil-coloured font, and a blinking pencil caret.
+  - Typing becomes the answer sheet: ruled paper with your kana in a pencil-coloured font and a blinking pencil caret. On touch devices the in-game kana keyboard sits under it.
 - Desktop first, and every layout must still fit the 390×844 phone viewport, as the current e2e tests check.
 
 These are Claude's calls. Nicola gets screenshots of every layout before release and can push back.
