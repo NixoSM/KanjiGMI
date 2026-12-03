@@ -1,0 +1,25 @@
+{
+  "name": "kanji-classroom",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "check-bank": "tsx tools/check-bank.ts",
+    "assemble": "tsx tools/assemble.ts",
+    "atlas": "tsx tools/build-atlas.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@types/opentype.js": "^1.3.10",
+    "opentype.js": "^1.3.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.170.0"
+  }
+}
