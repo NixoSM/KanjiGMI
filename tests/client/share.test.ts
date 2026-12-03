@@ -28,9 +28,9 @@ describe('shareText', () => {
 describe('Sensei lines', () => {
   it('has a bilingual line for every step and a miss line for every form', () => {
     expect(LINES).toHaveLength(20);
-    for (const l of [...LINES, ...Object.values(MISS)]) { expect(l.ja.length).toBeGreaterThan(0); expect(l.en.length).toBeGreaterThan(0); }
+    for (const l of [...LINES.flat(), ...Object.values(MISS).flat()]) { expect(l.ja.length).toBeGreaterThan(0); expect(l.en.length).toBeGreaterThan(0); }
     expect(Object.keys(MISS).sort()).toEqual(['angry', 'ascended', 'kind', 'scary', 'smug', 'void']);
-    expect(line(3, true)).toBe(LINES[3]);
-    expect(line(3, false)).toBe(MISS.kind);
+    expect(line(3, true)).toBe(LINES[3][0]);
+    expect(line(3, false)).toBe(MISS.kind[0]);
   });
 });

@@ -58,6 +58,8 @@ npm run deploy                                                          # the ne
 
 With `--exclude`, `seed/days.sql` contains only inserts. Without it, it starts with `DELETE FROM days; DELETE FROM items;` and is only for the first load.
 
+After rewriting the bank, `npm run assemble -- --replace-from 2026-12-03` writes a seed that deletes that day and every later one (with their runs, answers, stats and leaderboard rows) before loading a fresh schedule from that day; earlier days are kept. In Actions, fill **replace_from** on **Load questions**. It cannot be undone. The date must be today or earlier (the loader refuses a future date), and it should run right after deploying a change to the item format, because runs started under the old format can't be continued.
+
 > `seed/days.sql` decides which questions fall on which day. The repository is public, so the file is git-ignored and the order is keyed by `ASSEMBLE_SECRET`. Keep the secret private, or anyone can work out tomorrow's set. `npm run e2e:seed` overwrites `seed/days.sql` with an order keyed by a public test secret: never upload that one.
 
 ## Deploy (your Cloudflare account)

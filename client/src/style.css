@@ -12,7 +12,7 @@ button { font-family: inherit; }
 canvas { image-rendering: pixelated; display: block; }
 .dim { color: var(--sand); }
 .chalk { color: var(--chalk); user-select: none; -webkit-user-select: none; }
-#boardcv, #tiles, #choices { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#boardcv, #tiles, #choices, #sheet, #kanakb { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [hidden] { display: none !important; }
 
 /* ---------- shared widgets ---------- */
@@ -165,6 +165,35 @@ body.mobile { min-height: 100dvh; }
 .mobile #choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mobile .choice { height: 56px; padding: 6px; justify-content: center; }
 .mobile #actions { margin-top: 10px; gap: 8px; }
+
+/* ---------- typed answers: an exam-paper strip and a chalk 50音 board ---------- */
+#sheet { display: block; width: 100%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 1px #c9bfa6; image-rendering: auto; }
+#sheet[hidden], #kanakb[hidden], #imehint[hidden] { display: none; }
+.imehint { margin-top: 6px; padding: 4px 8px; background: var(--ychalk); color: var(--ink); box-shadow: 0 0 0 3px var(--ink); font-size: 14px; }
+.kanakb { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; touch-action: manipulation; }
+.kana-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.kana-side { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr 2.4fr; gap: 3px; }
+.kanakb button { font: inherit; font-size: 17px; line-height: 1; height: 34px; padding: 0; border: 0; cursor: pointer;
+  background: var(--board); color: var(--chalk); box-shadow: inset 0 0 0 2px #0d3d33, inset 0 -3px 0 0 #0d3d33; touch-action: manipulation; }
+.kanakb button:active { background: var(--ychalk); color: var(--ink); }
+.kanakb button.gap { visibility: hidden; }
+.kanakb button.mod { background: #2c6e5f; }
+.kanakb button.erase { background: #9e4539; }
+.kanakb button.submit { background: var(--ychalk); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+.desktop #sheet { height: calc(64 * var(--u)); }
+.desktop #tiles.many { gap: calc(5 * var(--u)); }
+.desktop #tiles.many .tile { width: calc(36 * var(--u)); height: calc(48 * var(--u)); }
+.desktop #choices.many .choice { height: calc(42 * var(--u)); }
+.desktop #choices.many { gap: calc(4 * var(--u)); }
+.desktop #notebook:has(#choices.many:not([hidden])) #actions, .desktop #notebook:has(#tiles.many:not([hidden])) #actions { margin-top: calc(6 * var(--u)); }
+#actions.kbon { display: none; }
+.mobile #sheet { height: 56px; }
+
+/* title screen: one line with a chat-style emote at the end */
+#results p.intro { grid-column: 1 / -1; align-self: start; line-height: 1.5; }
+.desktop #results p.intro { font-size: calc(24 * var(--u)); }
+.mobile #results p.intro { font-size: 17px; }
+.emote { display: inline-block; height: 1.6em; width: auto; vertical-align: -0.45em; image-rendering: auto; user-select: none; }
 
 /* one language at a time */
 .langbtn { font: inherit; cursor: pointer; border: 0; touch-action: manipulation; }

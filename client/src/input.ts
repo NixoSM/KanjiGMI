@@ -1,7 +1,9 @@
+import type { InputMode } from '../../shared/types';
+
 /** What the player has picked so far. Tiles fill slots in order; choices hold a single pick. */
 export class InputModel {
   private picks: string[] = [];
-  constructor(readonly kind: 'tiles' | 'choices', readonly ids: string[], readonly answerLen: number) {}
+  constructor(readonly kind: InputMode, readonly ids: string[], readonly answerLen: number) {}
 
   pick(id: string) {
     if (!this.ids.includes(id)) return;

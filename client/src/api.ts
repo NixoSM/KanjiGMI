@@ -1,4 +1,4 @@
-import type { RunState, AnswerResult } from '../../shared/types';
+import type { RunState, AnswerResult, Submission } from '../../shared/types';
 
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
@@ -19,7 +19,7 @@ export interface Board { top: { nick: string; score: number }[]; me?: { rank: nu
 
 export const api = {
   start: () => req<RunState>('POST', '/api/run/start'),
-  answer: (runId: string, index: number, pick: { tiles?: string[]; choice?: string }) =>
+  answer: (runId: string, index: number, pick: Submission) =>
     req<AnswerResult>('POST', '/api/run/answer', { runId, index, ...pick }),
   stats: (day: string) => req<Stats>('GET', `/api/day/stats?day=${day}`),
   board: (day: string) => req<Board>('GET', `/api/leaderboard?day=${day}`),

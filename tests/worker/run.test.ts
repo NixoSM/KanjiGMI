@@ -16,7 +16,7 @@ describe('POST /api/run/start', () => {
     expect(c.pid).toMatch(/^[0-9a-f-]{36}$/);
     expect(r.json.index).toBe(0);
     expect(r.json.day).toBe(DAY);
-    expect(r.json.question.tiles.length).toBe(7);
+    expect(r.json.question.tiles.length).toBe(5);
     expect(r.json.question.answerLen).toBe(3);
     expect(r.json.question._e2e).toBeUndefined();
     const forbidden = new Set([...'心こころそあかま森林空海木子太山もりはしずかだ']);
@@ -176,5 +176,36 @@ describe('E2E hook', () => {
     const r = await call(c, 'POST', '/api/run/start', undefined, { E2E: '1' });
     const want = await rightAnswer(r.json.runId, ITEMS[0]);
     expect(r.json.question._e2e).toEqual(want);
+  });
+});
+
+describe('typed questions from Q10', () => {
+  async function atTen() {
+    const c: Client = { ip: '9.9.9.9', now: T0 };
+    const r = await call(c, 'POST', '/api/run/start');
+    const runId = r.json.runId as string;
+    for (let i = 0; i < 9; i++) { c.now += 1000; await call(c, 'POST', '/api/run/answer', { runId, index: i, ...(await rightAnswer(runId, ITEMS[i])) }); }
+    return { c, runId };
+  }
+  it('renders index 9 as typed and accepts IME-equivalent romaji', async () => {
+    const { c, runId } = await atTen();
+    c.now += 1000;
+    const s = await call(c, 'POST', '/api/run/start');
+    expect(s.json.question).toMatchObject({ index: 9, input: 'typed', answerLen: 3 });
+    expect(s.json.question.tiles).toBeUndefined();
+    expect(s.json.question.remainingMs).toBeLessThan(s.json.question.limitSec * 1000);
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 9, typed: 'kokoro' });
+    expect(r.json.correct).toBe(true);
+  });
+  it('scores unfinished romaji as wrong when time runs out', async () => {
+    const { c, runId } = await atTen();
+    c.now += 10 * 60_000;
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 9, typed: 'kokor' });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ correct: false, timeout: true });
+  });
+  it('rejects an over-long typed answer', async () => {
+    const { c, runId } = await atTen();
+    expect((await call(c, 'POST', '/api/run/answer', { runId, index: 9, typed: 'a'.repeat(41) })).status).toBe(400);
   });
 });

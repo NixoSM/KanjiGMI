@@ -1,4 +1,6 @@
-export type QType = 'yomi' | 'bunyomi' | 'kaki' | 'hub';
+export type QType = 'yomi' | 'bunyomi' | 'slice' | 'match' | 'kaki' | 'fill' | 'hub' | 'radical' | 'explode';
+export type InputMode = 'tiles' | 'choices' | 'typed' | 'match';
+export type Slot = 'left' | 'right' | 'top' | 'bottom' | 'enclose' | 'hang' | 'wrap';
 export type Band = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** One hand-written question. Characters never leave the server. */
@@ -12,9 +14,23 @@ export interface Item {
   target?: [number, number];
   /** hub: 4 compounds with □ for the blank */
   hub?: string[];
-  /** yomi/bunyomi: hiragana reading; kaki: the word; hub: one kanji */
+  /** yomi/bunyomi/slice: hiragana reading; kaki: the word; fill/hub/explode: one kanji; radical: the radical */
   answer: string;
-  /** yomi/bunyomi: decoy kana; kaki: 3 wrong spellings; hub: 7 wrong kanji */
+  /** yomi/bunyomi/slice: every accepted reading (answer is the first) */
+  answers?: string[];
+  /** match: three word → reading pairs */
+  pairs?: [string, string][];
+  /** radical: the four leftover parts; explode: the answer's components */
+  parts?: string[];
+  /** radical: where the missing radical goes */
+  slot?: Slot;
+  /** fill: the whole word's reading */
+  reading?: string;
+  /** radical: the four whole kanji (checker only; never sent) */
+  wholes?: string[];
+  /** kaki: context phrase, ― marks the word */
+  context?: string;
+  /** kana decoys (readings), or the maximum ranked list of wrong options (kaki 4, others 7) */
   decoys: string[];
   note?: string;
 }
@@ -33,9 +49,28 @@ export interface QuestionView {
   tiles?: { id: string; g: Glyph }[];
   choices?: { id: string; g: Glyph[] }[];
   answerLen?: number;
-  /** local end-to-end tests only (E2E=1): the correct pick */
-  _e2e?: { tiles?: string[]; choice?: string };
+  input: InputMode;
+  layout: Layout;
+  /** slice: one per kanji, four quarter offsets (glyph px), quarters in TL TR BL BR order */
+  slices?: { g: Glyph; off: [number, number][] }[];
+  /** explode: components on a 96×64 glyph-pixel field, scale 1 or 2 */
+  pieces?: { g: Glyph; x: number; y: number; s: 1 | 2 }[];
+  /** radical: leftover parts and where the radical goes */
+  parts?: { g: Glyph; slot: Slot }[];
+  /** match: words on the left, shuffled readings on the right */
+  pairs?: { left: { id: string; g: Glyph[] }[]; right: { id: string; g: Glyph[] }[] };
+  /** kaki: the context phrase, null where the word goes */
+  contextLine?: (Glyph | null)[];
+  /** fill: the word's reading */
+  readingLine?: Glyph[];
+  /** local end-to-end tests only (E2E=1): the correct submission */
+  _e2e?: Submission;
 }
+
+export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode';
+
+/** What the client posts as an answer (besides runId and index). */
+export interface Submission { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] }
 
 export interface AnswerResult {
   correct: boolean;

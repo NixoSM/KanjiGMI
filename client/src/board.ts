@@ -1,4 +1,5 @@
 import type { Glyph, QuestionView } from '../../shared/types';
+import { layoutBoxes, extent, type Box } from './layouts';
 
 export const CHALK = '#f3f1e7';
 export const YELLOW = '#fbff86';
@@ -22,6 +23,15 @@ export function paintGlyph(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y
   ctx.fillStyle = color;
   for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
     if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+  }
+}
+
+/** Paints the size×size square of a glyph whose top-left bit is (r0, c0). */
+export function paintGlyphPart(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y: number, scale: number, color: string, r0: number, c0: number, size: number) {
+  const b = bits(g);
+  ctx.fillStyle = color;
+  for (let r = r0; r < r0 + size; r++) for (let c = c0; c < c0 + size; c++) {
+    if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + (c - c0) * scale, y + (r - r0) * scale, scale, scale);
   }
 }
 
@@ -56,6 +66,37 @@ export interface BoardState {
   filled: Glyph[];
   /** after answering: the right answer and the teacher's red mark */
   reveal?: { answer: Glyph[]; mark: Mark };
+  /** matching: the lines drawn so far, and the dot picked up but not yet joined */
+  picks?: [string, string][];
+  held?: string;
+}
+
+/** Layouts painted from layoutBoxes rather than the classic line/hub painters. */
+export const boxed = (q: QuestionView) => !['line', 'sentence', 'hub4'].includes(q.layout) || !!q.contextLine;
+
+/** The glyph a box's ref points at. */
+function glyphAt(q: QuestionView, ref: string): Glyph | null {
+  const p = ref.split('.');
+  const n = (i: number) => Number(p[i]);
+  switch (p[0]) {
+    case 'lines': return q.lines[n(1)][n(2)];
+    case 'readingLine': return q.readingLine![n(1)];
+    case 'contextLine': return q.contextLine![n(1)];
+    case 'pieces': return q.pieces![n(1)].g;
+    case 'parts': return q.parts![n(1)].g;
+    case 'slices': return q.slices![n(1)].g;
+    case 'pairs': return q.pairs![p[1] as 'left' | 'right'][n(2)].g[n(3)];
+  }
+  return null;
+}
+
+/** Board origin (device px) and glyph pixel size for the boxed layouts; shared with hit-testing. */
+export function boxFrame(q: QuestionView, W: number, H: number, gp: number): { boxes: Box[]; ox: number; oy: number } {
+  const boxes = layoutBoxes(q, W / gp);
+  const ext = extent(boxes);
+  const below = q.layout === 'slice' ? 44 : 0;
+  const oy = Math.max(0, Math.round((H / gp - ext.h - below) / 2)) * gp;
+  return { boxes, ox: 0, oy };
 }
 
 /**
@@ -100,7 +141,19 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
   };
 
   let markBox: { x: number; y: number; w: number; h: number } | undefined;
-  if (q.type === 'hub') {
+  if (boxed(q) && !(q.layout === 'match' && s.reveal)) {
+    markBox = paintBoxed(ctx, s, W, H, gp, blinkOn, box, slots);
+  } else if (q.layout === 'match') {
+    // matching reveal: the right pairs written out, word then reading
+    const width = Math.max(4, Math.floor((W - 4 * gp) / adv));
+    const { lines } = wrap([s.reveal!.answer], undefined, width);
+    const lineH = cell + 8 * gp;
+    let y = Math.max(0, Math.round((H - lines.length * lineH) / 2));
+    const y0 = y;
+    let x0 = W, w = 0;
+    for (const l of lines) { const x = row(l, y, () => (s.reveal!.mark === 'right' ? CHALK : YELLOW)); x0 = Math.min(x0, x); w = Math.max(w, l.length * adv); y += lineH; }
+    markBox = { x: x0, y: y0, w, h: y - y0 - 8 * gp };
+  } else if (q.type === 'hub') {
     const cx = Math.round(W / 2), cy = Math.round(H / 2);
     const arms: [number, number][] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
     const d = Math.min(Math.round(slotSize * 1.45), Math.floor(H / 2 - cell / 2 - 2 * gp), Math.floor(W / 2 - cell / 2 - 2 * gp));
@@ -155,11 +208,102 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
       markBox = { x: x0 - 4 * gp, y, w: s.reveal.answer.length * adv + 6 * gp, h: slotSize };
     }
   }
-  if (s.reveal && s.reveal.mark !== 'none' && markBox) paintMark(ctx, s.reveal.mark, markBox, gp);
+  if (s.reveal && s.reveal.mark !== 'none' && markBox) paintMark(ctx, s.reveal.mark, markBox, gp, W);
+}
+
+type BoxFn = (x: number, y: number, size: number, style: 'solid' | 'dash' | 'dim') => void;
+type SlotsFn = (n: number, y: number) => { x0: number; w: number; h: number };
+
+function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: number, gp: number, blinkOn: boolean, box: BoxFn, slots: SlotsFn) {
+  const { q } = s;
+  const { boxes, ox, oy } = boxFrame(q, W, H, gp);
+  const X = (u: number) => ox + u * gp, Y = (u: number) => oy + u * gp;
+  const shown = s.reveal ? s.reveal.answer : s.filled;
+  const ink = s.reveal ? (s.reveal.mark === 'right' ? CHALK : YELLOW) : CHALK;
+  let mark: { x: number; y: number; w: number; h: number } | undefined;
+
+  if (q.layout === 'explode') {
+    // a faint smudge where the character was rubbed apart
+    const ps = boxes.filter((b) => b.ref?.startsWith('pieces.'));
+    const x0 = Math.min(...ps.map((b) => b.x)) - 4, y0 = Math.min(...ps.map((b) => b.y)) - 2;
+    const x1 = Math.max(...ps.map((b) => b.x + b.w)) + 4, y1 = Math.max(...ps.map((b) => b.y + b.h)) + 2;
+    ctx.fillStyle = 'rgba(243,241,231,0.07)';
+    ctx.fillRect(X(Math.max(0, x0)), Y(Math.max(0, y0)), (x1 - Math.max(0, x0)) * gp, (y1 - Math.max(0, y0)) * gp);
+  }
+  const dots = new Map<string, Box>();
+  for (const b of boxes) {
+    const ref = b.ref ?? '';
+    if (b.kind === 'glyph') { const g = glyphAt(q, ref); if (g) paintGlyph(ctx, g, X(b.x), Y(b.y), gp * (b.w / 32), CHALK); continue; }
+    if (b.kind === 'quarter') {
+      const q4 = Number(ref.slice(ref.lastIndexOf('q') + 1));
+      paintGlyphPart(ctx, glyphAt(q, ref)!, X(b.x), Y(b.y), gp, CHALK, Math.floor(q4 / 2) * 16, (q4 % 2) * 16, 16);
+      continue;
+    }
+    if (b.kind === 'arrow') {
+      // chevron pointing into the centre (X□ reads arm → centre) or out of it
+      const c = boxes.find((x) => x.ref === 'answer')!;
+      let dx = b.x + 4 - (c.x + c.w / 2), dy = b.y + 4 - (c.y + c.h / 2);
+      const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      if (ref.startsWith('arrow.in')) { dx = -dx; dy = -dy; }
+      ctx.fillStyle = CHALK;
+      const cx = b.x + 4, cy = b.y + 4;
+      for (let k = -3; k <= 3; k++) ctx.fillRect(X(cx + dx * k * 1.5) - gp, Y(cy + dy * k * 1.5) - gp, 2 * gp, 2 * gp);
+      for (let k = 1; k <= 3; k++) for (const side of [-1, 1]) {
+        const tx = cx + dx * (4.5 - k * 1.5) + -dy * side * k * 1.5, ty = cy + dy * (4.5 - k * 1.5) + dx * side * k * 1.5;
+        ctx.fillRect(X(tx) - gp, Y(ty) - gp, 2 * gp, 2 * gp);
+      }
+      continue;
+    }
+    if (b.kind === 'line') {
+      ctx.fillStyle = CHALK;
+      if (ref === 'equals') { ctx.fillRect(X(b.x), Y(b.y), b.w * gp, 2 * gp); ctx.fillRect(X(b.x), Y(b.y + b.h - 2), b.w * gp, 2 * gp); }
+      if (ref === 'underline') {
+        ctx.fillStyle = s.reveal ? ink : CHALK;
+        ctx.fillRect(X(b.x), Y(b.y), b.w * gp, 2 * gp);
+        shown.forEach((g, i) => paintGlyph(ctx, g, X(b.x + 2 + i * 34), Y(b.y - 34), gp, ink));
+        mark = { x: X(b.x), y: Y(b.y - 36), w: b.w * gp, h: 38 * gp };
+      }
+      continue;
+    }
+    // boxes: the answer gap, radical slots, matching dots
+    if (ref.startsWith('dot.')) {
+      dots.set(ref.slice(4), b);
+      ctx.fillStyle = s.held === ref.slice(4) ? YELLOW : CHALK;
+      ctx.fillRect(X(b.x), Y(b.y), b.w * gp, b.h * gp);
+      continue;
+    }
+    const g = shown[0];
+    if (!s.reveal) box(X(b.x), Y(b.y), b.w * gp, g ? 'solid' : blinkOn ? 'dash' : 'dim');
+    if (g) paintGlyph(ctx, g, X(b.x + 4), Y(b.y + 4), gp, ink);
+    if (ref === 'answer') mark = { x: X(b.x), y: Y(b.y), w: b.w * gp, h: b.h * gp };
+    if (ref.startsWith('slot.')) {
+      const r = { x: X(b.x), y: Y(b.y), w: b.w * gp, h: b.h * gp };
+      mark = mark ? { x: Math.min(mark.x, r.x), y: Math.min(mark.y, r.y), w: Math.max(mark.x + mark.w, r.x + r.w) - Math.min(mark.x, r.x), h: Math.max(mark.y + mark.h, r.y + r.h) - Math.min(mark.y, r.y) } : r;
+    }
+  }
+  // matching: chalk lines between joined dots
+  for (const [l, r] of s.picks ?? []) {
+    const a = dots.get(l), b = dots.get(r);
+    if (!a || !b) continue;
+    chalkLine(ctx, X(a.x + a.w), Y(a.y + a.h / 2), X(b.x), Y(b.y + b.h / 2), gp);
+  }
+  if (q.layout === 'slice') {
+    const ext = extent(boxes);
+    const r = slots(q.answerLen ?? 0, Y(ext.h + 4));
+    mark = { x: r.x0, y: Y(ext.h + 4), w: r.w, h: r.h };
+  }
+  return mark;
+}
+
+/** A hand-drawn chalk line: blocks stepped from one point to another. */
+function chalkLine(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, gp: number) {
+  ctx.fillStyle = CHALK;
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / gp));
+  for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n - gp), gp, 2 * gp);
 }
 
 /** The teacher's red pen: a ◯ around a right answer, a レ check across a wrong one. */
-function paintMark(ctx: CanvasRenderingContext2D, mark: Mark, b: { x: number; y: number; w: number; h: number }, gp: number) {
+function paintMark(ctx: CanvasRenderingContext2D, mark: Mark, b: { x: number; y: number; w: number; h: number }, gp: number, W: number) {
   ctx.fillStyle = RED;
   const t = 2 * gp;
   if (mark === 'right') {
@@ -168,7 +312,8 @@ function paintMark(ctx: CanvasRenderingContext2D, mark: Mark, b: { x: number; y:
       ctx.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), t, t);
     }
   } else {
-    const x = b.x + b.w + 4 * gp, y = b.y + b.h / 2;
+    // a check that would run off the board goes over the answer's right end instead
+    const x = Math.min(b.x + b.w + 4 * gp, W - 26 * gp), y = b.y + b.h / 2;
     for (let i = 0; i < 8; i++) ctx.fillRect(x + i * gp, y + i * gp * 1.2, t, t);
     for (let i = 0; i < 20; i++) ctx.fillRect(x + 8 * gp + i * gp * 0.8, y + 9.6 * gp - i * gp * 1.6, t, t);
   }

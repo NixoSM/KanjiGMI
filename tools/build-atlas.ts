@@ -4,7 +4,7 @@ import type { Item } from '../shared/types';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCharCode(a + i));
 export const BASE_CHARS = [
-  ...range(0x3041, 0x3096), ...range(0x30a1, 0x30fa), ...'ー々〆ヶ、。「」『』（）・…？！□〜',
+  ...range(0x3041, 0x3096), ...range(0x30a1, 0x30fa), ...'ー々〆ヶ、。「」『』（）・…？！□〜―',
 ];
 
 export function bankChars(dir = new URL('../content/bank/', import.meta.url).pathname): string[] {
@@ -12,7 +12,7 @@ export function bankChars(dir = new URL('../content/bank/', import.meta.url).pat
   const out = new Set<string>();
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
     for (const it of JSON.parse(readFileSync(dir + f, 'utf8')) as Item[]) {
-      for (const s of [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? [])]) for (const ch of s) out.add(ch);
+      for (const s of [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.pairs ?? []).flat(), it.context ?? '', it.reading ?? '']) for (const ch of s) out.add(ch);
     }
   }
   return [...out];

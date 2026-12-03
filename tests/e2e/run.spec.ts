@@ -1,18 +1,50 @@
 import { test, expect, type Page } from '@playwright/test';
+import { toKana } from '../../shared/romaji';
 
 /** Characters that must never reach the page or the network: kanji and kana. */
 const READABLE = /[぀-ヿ㐀-鿿]/;
 
-async function answerCurrent(page: Page) {
+const VOICED: Record<string, string> = {};
+const SEMI: Record<string, string> = {};
+const SMALL: Record<string, string> = {};
+[...'がぎぐげござじずぜぞだぢづでどばびぶべぼ'].forEach((c, i) => (VOICED[c] = 'かきくけこさしすせそたちつてとはひふへほ'[i]));
+[...'ぱぴぷぺぽ'].forEach((c, i) => (SEMI[c] = 'はひふへほ'[i]));
+[...'ぁぃぅぇぉっゃゅょゎ'].forEach((c, i) => (SMALL[c] = 'あいうえおつやゆよわ'[i]));
+/** Taps on the kana keyboard that spell `kana`: base kana, then ゛ ゜ or 小. */
+function taps(kana: string): string[] {
+  return [...kana].flatMap((c) => (VOICED[c] ? [VOICED[c], '゛'] : SEMI[c] ? [SEMI[c], '゜'] : SMALL[c] ? [SMALL[c], '小'] : [c]));
+}
+
+async function answerCurrent(page: Page, touch: boolean) {
   await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
-  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__ as { tiles?: string[]; choice?: string });
-  if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
-  else for (const t of a.tiles!) await page.locator('#tiles .tile').nth(Number(t.slice(1))).click();
+  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__ as { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] });
   await page.evaluate(() => ((window as any).__TEST_ANSWERS__ = undefined));
+  if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
+  else if (a.typed !== undefined) {
+    if (touch) {
+      await expect(page.locator('#kanakb')).toBeVisible();
+      for (const k of taps(toKana(a.typed, true).kana)) await page.locator(`#kanakb button[data-key="${k}"]`).click();
+      await page.locator('#kanakb button[data-key="こたえる"]').click();
+      return;
+    }
+    await page.keyboard.type(a.typed);
+    await page.keyboard.press('Enter');
+    return;
+  } else if (a.pairs) {
+    // tap each word, then its reading, on the board (dots sit between the columns)
+    for (const [l, r] of a.pairs) for (const id of [l, r]) await tapMatch(page, id);
+  } else for (const t of a.tiles!) await page.locator('#tiles .tile').nth(Number(t.slice(1))).click();
   await page.locator('#go').click();
 }
 
-test('plays all 20 questions without leaking question text', async ({ page, context }) => {
+/** Clicks a matching item by id using the same geometry the board paints with. */
+async function tapMatch(page: Page, id: string) {
+  const pt = await page.evaluate((id) => (window as any).__matchPoint?.(id), id);
+  expect(pt, `no point for ${id}`).toBeTruthy();
+  await page.mouse.click(pt.x, pt.y);
+}
+
+test('plays all 20 questions without leaking question text', async ({ page, context, isMobile }) => {
   await context.clearCookies();
   await page.addInitScript(() => { try { localStorage.setItem('kanji-lang', 'ja'); } catch {} });
   const bodies: string[] = [];
@@ -23,8 +55,25 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
   await page.locator('#begin').click();
   for (let i = 0; i < 20; i++) {
     await expect(page.locator('#qno')).toBeVisible();
-    texts.push(await page.locator('#board').innerText());
-    await answerCurrent(page);
+    // the board's own text, without the chrome (question number, prompt, hint, date)
+    texts.push(await page.evaluate(() => {
+      const b = document.querySelector('#board')!.cloneNode(true) as HTMLElement;
+      b.querySelectorAll('#qhead, #hint, #date, #duty, [hidden]').forEach((e) => e.remove());
+      return b.innerText;
+    }));
+    if (i === 9) {
+      await expect(page.locator('#sheet')).toBeVisible();
+      if (isMobile) expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      // a reload mid-question resumes the same question with an empty sheet
+      const qno = await page.locator('#qno').innerText();
+      await page.keyboard.type('a');
+      await page.reload();
+      await page.locator('#begin').click();
+      await expect(page.locator('#qno')).toHaveText(qno);
+      await expect(page.locator('#sheet')).toBeVisible();
+      await expect(page.locator('#go')).toBeDisabled();
+    }
+    await answerCurrent(page, isMobile);
     await expect(page.locator('#go')).toBeEnabled();
     await page.locator('#go').click();
   }
@@ -35,9 +84,8 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
   await expect(page.locator('#title')).toHaveText('放課後');
   await expect(page.locator('#results .score')).toContainText(/\d+/);
 
-  // the board only ever holds chrome text: question numbers, instructions, the date
-  const allowed = /第[一二三四五六七八九十]+問|読みを書け|傍線部の読みを書け|漢字を選べ|□に入る漢字は|[一二三四五六七八九十]文字|一字|正しい書き方を選べ|[一二三四五六七八九十]+月[一二三四五六七八九十]+日（.）|日直|あなた/g;
-  for (const t of texts) expect(t.replace(allowed, '')).not.toMatch(READABLE);
+  // the board holds no question text: everything readable on it is chrome
+  for (const t of texts) expect(t).not.toMatch(READABLE);
   for (const b of bodies) expect(b).not.toMatch(READABLE);
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});

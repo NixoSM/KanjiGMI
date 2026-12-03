@@ -1,6 +1,6 @@
 # Question variety, typed answers, and a text pass: design
 
-Date: 2026-12-03. Owner: Nicola. Status: draft for approval.
+Date: 2026-12-03. Owner: Nicola. Status: approved by Nicola on 2026-12-03.
 Builds on `2026-12-03-kanji-classroom-design.md` (the launch design). Anything not mentioned here stays as it is in that design.
 
 ## Intent and the why

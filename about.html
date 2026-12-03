@@ -42,10 +42,11 @@
     <h2>あそびかた</h2>
     <ul>
       <li>毎日、全員に同じ二十問。日付は朝4時（日本時間）に変わります。</li>
-      <li>問題は四種類：読み、文の読み、書き（四択）、熟語パズル（□に入る一字）。</li>
-      <li>制限時間は一問90秒から150秒。最初の三分の一で答えると速さのボーナス。</li>
+      <li>問題は九種類：読み、文の読み、崩れた漢字の読み、読みの線結び、書き、□埋め、熟語パズル、共通の部首、ばらばらの部品。</li>
+      <li>最初の九問はかなタイルで答え、タイルは問題ごとに増えます。十問目からは読みをローマ字かかなで入力します。ローマ字は、日本語入力で打ったときに正しいかなになる綴りだけが正解です（「おんな」は onnna。onna だと「おんあ」になります）。</li>
+      <li>制限時間は一問90秒から165秒（入力する問題は15秒長め）。最初の三分の一で答えると速さのボーナス。</li>
       <li>正解するたび先生は一段階本気に、間違えると一段階戻ります。間違えても最後まで続きます。</li>
-      <li>キーボード：数字キーでタイル（1〜9、0）、Backspace で消す、Enter でこたえる。</li>
+      <li>キーボード：数字キーでタイルや選択肢（1〜9、0）、線結びは 1〜3 が漢字で 4〜6 が読み、Backspace で消す、Enter でこたえる。入力する問題では日本語入力をオフにしてください。スマホでは画面のかなキーボードが使えます。</li>
     </ul>
     <h2>公正さについて</h2>
     <p>問題は画像として描かれ、文字データはページに含まれません。正解率と分布は、一日一回目の挑戦だけを数えます。</p>
@@ -56,10 +57,11 @@
     <h2>How to play</h2>
     <ul>
       <li>Twenty questions a day, the same for everyone. The day turns over at 04:00 Japan time.</li>
-      <li>Four kinds: readings, readings in a sentence, spelling (four choices), and the compound puzzle (find the one kanji that completes four words).</li>
-      <li>Each question allows 90 to 150 seconds. Answer within the first third for a speed bonus.</li>
+      <li>Nine kinds: readings, readings in a sentence, shattered words, matching words to readings, spelling, fill-the-box, the compound star, the shared radical, and kanji taken apart.</li>
+      <li>The first nine questions are answered with kana tiles, and the tray grows as you go. From question 10 you type the reading in romaji or kana. Romaji counts only if a Japanese keyboard would turn it into the right kana: おんな is <i>onnna</i>, because <i>onna</i> types おんあ.</li>
+      <li>Each question allows 90 to 165 seconds (typed ones get 15 extra). Answer within the first third for a speed bonus.</li>
       <li>Each right answer pushes Sensei one step further; a miss lets her step back. A miss never ends the run.</li>
-      <li>Keyboard: number keys pick tiles (1–9, 0), Backspace erases, Enter answers.</li>
+      <li>Keyboard: number keys pick tiles and choices (1–9, 0); when matching, 1–3 pick a word and 4–6 a reading; Backspace erases; Enter answers. Switch your IME off for typed questions. On a phone, an on-screen kana keyboard appears.</li>
     </ul>
     <h2>Fair play</h2>
     <p>Questions are drawn as pictures; the page holds no text to look up. The % correct and the score distribution count each player's first run of the day only.</p>
@@ -68,6 +70,7 @@
 
   <ul>
     <li>Kanji metadata: <a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a> (MIT), derived from <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC</a> by the Electronic Dictionary Research and Development Group, used under <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a>.</li>
+    <li>Kanji components: <a href="https://www.edrdg.org/krad/kradinf.html">RADKFILE/KRADFILE</a> by the Electronic Dictionary Research and Development Group, used under <a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a> (via <a href="https://www.npmjs.com/package/@johnmorrisdotca/bushu">bushu</a>).</li>
     <li>Readings checked against IPADIC (© Nara Institute of Science and Technology, permissive licence).</li>
     <li>Question glyphs rasterised from <a href="https://github.com/googlefonts/morisawa-biz-ud-gothic">BIZ UDGothic</a> by Morisawa (SIL Open Font License 1.1).</li>
     <li>Interface font: <a href="https://fonts.google.com/specimen/DotGothic16">DotGothic16</a> by Fontworks (SIL Open Font License 1.1).</li>
