@@ -1,17 +1,49 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import type { Item, Band } from '../shared/types';
+import type { Item, Band, Slot } from '../shared/types';
 
 type Parsed = Omit<Item, 'id' | 'band' | 'decoys'> & { decoys?: string[] };
 
 /** One hand-written item per line: Y/K/H/B; '#' starts a comment. */
+/** answer plus `answers` when the line lists alternatives (にほん|にっぽん). */
+function reading(field: string): { answer: string; answers?: string[] } {
+  const alts = field.split('|');
+  return alts.length > 1 ? { answer: alts[0], answers: alts } : { answer: alts[0] };
+}
+
+/** Splits `a b = c / d e` into [before =, after = up to /, after /]. */
+function eqSplit(rest: string[]): [string[], string, string[] | undefined] {
+  const eq = rest.indexOf('='), sl = rest.indexOf('/');
+  return [rest.slice(0, eq), rest[eq + 1], sl >= 0 ? rest.slice(sl + 1) : undefined];
+}
+
+/** One hand-written item per line: Y B S M K F H R X; '#' starts a comment. */
 export function parseLine(line: string): Parsed {
   const [tag, ...rest] = line.trim().split(/\s+/);
-  if (tag === 'Y') return { type: 'yomi', prompt: rest[0], answer: rest[1] };
-  if (tag === 'K') return { type: 'kaki', prompt: rest[0], answer: rest[1], decoys: rest.slice(2, 5) };
-  if (tag === 'H') { const eq = rest.indexOf('='); return { type: 'hub', prompt: '', hub: rest.slice(0, eq), answer: rest[eq + 1] }; }
+  if (tag === 'Y') return { type: 'yomi', prompt: rest[0], ...reading(rest[1]) };
+  if (tag === 'S') return { type: 'slice', prompt: rest[0], ...reading(rest[1]) };
   if (tag === 'B') {
     const s = rest[0], a = [...s].indexOf('【'), b = [...s].indexOf('】');
-    return { type: 'bunyomi', prompt: s.replace('【', '').replace('】', ''), target: [a, b - 1], answer: rest[1] };
+    return { type: 'bunyomi', prompt: s.replace('【', '').replace('】', ''), target: [a, b - 1], ...reading(rest[1]) };
+  }
+  if (tag === 'M') {
+    const pairs: [string, string][] = [];
+    for (let i = 0; i + 1 < rest.length; i += 2) pairs.push([rest[i], rest[i + 1]]);
+    return { type: 'match', prompt: '', answer: '', pairs };
+  }
+  if (tag === 'K') return { type: 'kaki', prompt: rest[0], context: rest[1], answer: rest[2], decoys: rest.slice(3) };
+  if (tag === 'F') return { type: 'fill', prompt: rest[0], reading: rest[1], answer: rest[2], decoys: rest.slice(3) };
+  if (tag === 'H') {
+    const [hub, answer, decoys] = eqSplit(rest);
+    return decoys ? { type: 'hub', prompt: '', hub, answer, decoys } : { type: 'hub', prompt: '', hub, answer };
+  }
+  if (tag === 'R') {
+    const [lhs, answer, decoys] = eqSplit(rest);
+    const pairs = lhs.slice(1).map((x) => x.split(':'));
+    return { type: 'radical', prompt: '', slot: lhs[0] as Slot, wholes: pairs.map((p) => p[0]), parts: pairs.map((p) => p[1]), answer, decoys: decoys ?? [] };
+  }
+  if (tag === 'X') {
+    const eq = rest.indexOf('='), sl = rest.indexOf('/');
+    return { type: 'explode', prompt: '', answer: rest[0], parts: rest.slice(eq + 1, sl), decoys: rest.slice(sl + 1) };
   }
   throw new Error('bad line: ' + line);
 }
@@ -65,10 +97,13 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
     const p = parseLine(line);
     const id = `b${band}-${String(i + 1).padStart(3, '0')}`;
     let decoys = p.decoys ?? [];
-    if (p.type === 'yomi' || p.type === 'bunyomi') {
-      const word = p.type === 'yomi' ? p.prompt : [...p.prompt].slice(...p.target!).join('');
-      decoys = kanaDecoys(p.answer, readings.get(word) ?? new Set([p.answer]), id);
-    } else if (p.type === 'hub') decoys = hubDecoys(p.hub!, p.answer, pool, (w) => readings.has(w), id);
+    if (p.type === 'yomi' || p.type === 'bunyomi' || p.type === 'slice') {
+      const word = p.type === 'bunyomi' ? [...p.prompt].slice(...p.target!).join('') : p.prompt;
+      const known = new Set([...(readings.get(word) ?? []), ...(p.answers ?? [p.answer])]);
+      for (const a of p.answers ?? []) known.delete(a);
+      known.add(p.answer);
+      decoys = kanaDecoys(p.answer, known, id);
+    } else if (p.type === 'hub' && !p.decoys) decoys = hubDecoys(p.hub!, p.answer, pool, (w) => readings.has(w), id);
     items.push({ id, band, ...p, decoys } as Item);
   });
   return items;

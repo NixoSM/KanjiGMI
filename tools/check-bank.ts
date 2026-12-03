@@ -6,6 +6,8 @@ export interface CheckCtx {
   /** approximate band 1..8 for a kanji; undefined for kana etc. */
   level: (ch: string) => number | undefined;
   hasGlyph: (ch: string) => boolean;
+  /** kanji → its components as shapes (from RADKFILE/KRADFILE) */
+  components: Map<string, Set<string>>;
 }
 
 export const TARGETS = { 1: 60, 2: 60, 3: 60, 4: 60, 5: 90, 6: 90, 7: 90, 8: 90 } as const;
@@ -19,43 +21,68 @@ function multisetHas(pool: string[], word: string): boolean {
   return true;
 }
 
-function checkReading(word: string, answer: string, decoys: string[], ctx: CheckCtx, errs: string[], warn: (s: string) => void) {
+function checkReading(word: string, answer: string, decoys: string[], ctx: CheckCtx, errs: string[], warn: (s: string) => void, answers: string[] = [answer]) {
   if (!HIRA.test(answer)) errs.push(`answer ${answer} must be hiragana`);
   const need = Math.max(10, answer.length + 4) - answer.length;
   if (decoys.length < need) errs.push(`needs ≥${need} kana decoys, has ${decoys.length}`);
   for (const d of decoys) if (!HIRA.test(d) || [...d].length !== 1) errs.push(`decoy ${d} must be one hiragana`);
   const known = ctx.readings.get(word);
   if (!known) { warn(`WARN missing ${word} (reading not dictionary-checked)`); return; }
-  if (!known.has(answer)) errs.push(`reading ${answer} is not a known reading of ${word} (${[...known].join('/')})`);
+  for (const a of answers) if (!known.has(a)) errs.push(`reading ${a} is not a known reading of ${word} (${[...known].join('/')})`);
   const pool = [...answer, ...decoys];
-  for (const r of known) if (r !== answer && [...r].length === [...answer].length && multisetHas(pool, r)) errs.push(`tiles also spell ${r}, another reading of ${word}`);
+  for (const r of known) if (!answers.includes(r) && [...r].length === [...answer].length && multisetHas(pool, r)) errs.push(`tiles also spell ${r}, another reading of ${word}`);
 }
+
+const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
 export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = () => {}): string[] {
   const errs: string[] = [];
   if (!/^b[1-8]-\d{3}$/.test(it.id)) errs.push(`bad id ${it.id}`);
-  const types: QType[] = ['yomi', 'bunyomi', 'kaki', 'hub'];
+  const types: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode'];
   if (!types.includes(it.type)) errs.push(`bad type ${it.type}`);
-  if (it.type === 'yomi') {
-    if (it.prompt.includes('□') || !KANJI.test(it.prompt)) errs.push('yomi prompt must contain kanji and no □');
-    checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn);
+  const answers = it.answers ?? [it.answer];
+  if (it.type === 'yomi' || it.type === 'slice') {
+    if (it.prompt.includes('□') || !KANJI.test(it.prompt)) errs.push(`${it.type} prompt must contain kanji and no □`);
+    if (it.type === 'slice' && ([...it.prompt].length < 2 || [...it.prompt].length > 3 || ![...it.prompt].every(isKanji))) errs.push('slice word must be 2–3 kanji');
+    checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
   } else if (it.type === 'bunyomi') {
     const t = it.target;
     if (!t || t[0] < 0 || t[1] > [...it.prompt].length || t[0] >= t[1]) errs.push('target out of range');
-    else checkReading([...it.prompt].slice(t[0], t[1]).join(''), it.answer, it.decoys, ctx, errs, warn);
+    else checkReading([...it.prompt].slice(t[0], t[1]).join(''), it.answer, it.decoys, ctx, errs, warn, answers);
+  } else if (it.type === 'match') {
+    const pairs = it.pairs ?? [];
+    if (it.band > 4) errs.push('match is only used in bands 1–4');
+    if (pairs.length !== 3) errs.push('match needs 3 pairs');
+    if (new Set(pairs.map((p) => p[0])).size !== pairs.length || new Set(pairs.map((p) => p[1])).size !== pairs.length) errs.push('match words and readings must be distinct');
+    for (const [w, r] of pairs) {
+      if (!HIRA.test(r)) errs.push(`match reading ${r} must be hiragana`);
+      const known = ctx.readings.get(w);
+      if (!known) warn(`WARN missing ${w}`);
+      else if (!known.has(r)) errs.push(`${w} does not read ${r}`);
+      for (const [w2, r2] of pairs) if (w2 !== w && ctx.readings.get(w)?.has(r2)) errs.push(`${w} also reads ${r2}`);
+    }
   } else if (it.type === 'kaki') {
     if (!HIRA.test(it.prompt)) errs.push('kaki prompt must be hiragana');
-    if (it.decoys.length !== 3) errs.push('kaki needs exactly 3 decoys');
+    if (!it.context || !it.context.includes('―')) errs.push('kaki needs a context phrase with ―');
+    if (it.decoys.length !== 4) errs.push('kaki needs exactly 4 decoys');
     const known = ctx.readings.get(it.answer);
     if (!known) warn(`WARN missing ${it.answer}`);
     else if (!known.has(it.prompt)) errs.push(`${it.answer} does not read ${it.prompt}`);
     for (const d of it.decoys) {
-      if (d === it.answer) errs.push(`decoy equals answer`);
-      if (ctx.readings.get(d)?.has(it.prompt)) errs.push(`decoy ${d} is also a valid spelling of ${it.prompt}`);
+      if (d === it.answer) errs.push('decoy equals answer');
+      const dk = ctx.readings.get(d);
+      if (dk && !dk.has(it.prompt)) errs.push(`decoy ${d} is a word that does not read ${it.prompt}`);
     }
+  } else if (it.type === 'fill') {
+    if (it.prompt.split('□').length !== 2) errs.push('fill needs exactly one □');
+    if (it.decoys.length !== 7) errs.push('fill needs 7 decoys');
+    const word = it.prompt.replace('□', it.answer), known = ctx.readings.get(word);
+    if (!known) warn(`WARN missing ${word}`);
+    else if (!it.reading || !known.has(it.reading)) errs.push(`${word} does not read ${it.reading}`);
+    for (const d of it.decoys) if (d === it.answer || ctx.readings.has(it.prompt.replace('□', d))) errs.push(`decoy ${d} also fills the box`);
   } else if (it.type === 'hub') {
     const hub = it.hub ?? [];
-    if (hub.length !== 4 || hub.some((h) => h.split('□').length !== 2)) errs.push('hub needs 4 compounds with one □ each');
+    if ((hub.length !== 4 && hub.length !== 8) || hub.some((h) => h.split('□').length !== 2)) errs.push('hub needs 4 or 8 compounds with one □ each');
     if ([...it.answer].length !== 1 || !isKanji(it.answer)) errs.push('hub answer must be one kanji');
     for (const h of hub) if (!ctx.readings.has(h.replace('□', it.answer))) errs.push(`${h.replace('□', it.answer)} is not a dictionary word`);
     if (it.decoys.length !== 7) errs.push('hub needs 7 decoys');
@@ -63,10 +90,38 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
       const n = hub.filter((h) => ctx.readings.has(h.replace('□', d))).length;
       if (d === it.answer || n > 1) errs.push(`decoy ${d} completes ${n} compounds`);
     }
+  } else if (it.type === 'radical') {
+    const parts = it.parts ?? [], wholes = it.wholes ?? [];
+    if (parts.length !== 4 || wholes.length !== 4) errs.push('radical needs 4 whole:part pairs');
+    if (it.decoys.length !== 7) errs.push('radical needs 7 decoys');
+    wholes.forEach((w) => {
+      const c = ctx.components.get(w);
+      if (!c) warn(`WARN no components for ${w}`);
+      else if (!c.has(it.answer)) errs.push(`${w} does not contain ${it.answer}`);
+    });
+    for (const p of new Set(parts)) {
+      const pc = ctx.components.get(p);
+      if (!pc) { warn(`WARN no components for part ${p}`); continue; }
+      for (const d of it.decoys) {
+        const want = new Set([...pc, d]);
+        for (const [k, kc] of ctx.components) if (sameSet(kc, want)) { errs.push(`decoy ${d} + ${p} makes ${k}`); break; }
+      }
+    }
+  } else if (it.type === 'explode') {
+    if (it.decoys.length !== 7) errs.push('explode needs 7 decoys');
+    if ((it.parts ?? []).length < 2) errs.push('explode needs at least 2 pieces');
+    const ac = ctx.components.get(it.answer);
+    if (!ac) warn(`WARN no components for ${it.answer}`);
+    else for (const d of it.decoys) {
+      const dc = ctx.components.get(d);
+      if (d === it.answer || (dc && [...ac].every((x) => dc.has(x)))) errs.push(`decoy ${d} holds every component of ${it.answer}`);
+    }
   }
-  const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? [])].join('');
+  const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
   for (const ch of new Set(all)) if (!ctx.hasGlyph(ch)) errs.push(`no glyph for ${ch}`);
-  const graded = it.type === 'bunyomi' && it.target ? [...it.prompt].slice(...it.target).join('') : [it.prompt, it.answer, ...(it.hub ?? [])].join('');
+  const graded = it.type === 'bunyomi' && it.target ? [...it.prompt].slice(...it.target).join('')
+    : it.type === 'radical' ? (it.wholes ?? []).join('')
+    : [it.prompt, it.answer, ...(it.hub ?? []), ...(it.pairs ?? []).map((p) => p[0])].join('');
   const kanji = [...new Set(graded)].filter(isKanji);
   const lv = Math.max(0, ...kanji.map((k) => ctx.level(k) ?? 8));
   if (lv > it.band + 1) errs.push(`hardest kanji level ${lv} is above band ${it.band}`);
@@ -84,6 +139,8 @@ export function checkBank(bands: Record<number, Item[]>, ctx: CheckCtx) {
       if (it.band !== +b || !it.id.startsWith(`b${b}-`)) errors.push(`${it.id}: band ${it.band} in band${b}.json`);
       for (const e of checkItem(it, ctx, (w) => warnings.push(`${it.id}: ${w}`))) errors.push(`${it.id}: ${e}`);
     }
+    const kinds = new Set(items.map((i) => i.type)).size;
+    if (kinds < 5) errors.push(`band ${b}: only ${kinds} types (needs at least 5)`);
   }
   return { errors, warnings, counts };
 }
@@ -93,7 +150,14 @@ export function reviewSheet(bands: Record<number, Item[]>, warnings: string[]): 
   for (const [b, items] of Object.entries(bands)) {
     lines.push(`## Band ${b}`, '');
     for (const it of items) {
-      const q = it.type === 'hub' ? it.hub!.join(' ') : it.type === 'bunyomi' ? it.prompt.slice(0, it.target![0]) + '【' + it.prompt.slice(...it.target!) + '】' + it.prompt.slice(it.target![1]) : it.prompt;
+      const q = it.type === 'hub' ? it.hub!.join(' ')
+        : it.type === 'bunyomi' ? it.prompt.slice(0, it.target![0]) + '【' + it.prompt.slice(...it.target!) + '】' + it.prompt.slice(it.target![1])
+        : it.type === 'match' ? it.pairs!.map((p) => p.join('=')).join(' ')
+        : it.type === 'kaki' ? `${it.prompt} 「${it.context}」 ⚑ check the phrase excludes every decoy`
+        : it.type === 'fill' ? `${it.prompt} (${it.reading})`
+        : it.type === 'radical' ? `${it.slot} ${it.wholes!.join(' ')}`
+        : it.type === 'explode' ? it.parts!.join('+')
+        : it.prompt;
       const w = warnings.filter((x) => x.startsWith(it.id + ':')).map((x) => x.slice(it.id.length + 2));
       lines.push(`- ${it.id} [${it.type}] ${q} → **${it.answer}** (decoys: ${it.decoys.join(' ')})${w.length ? ' ⚠ ' + w.join('; ') : ''}`);
     }
@@ -112,9 +176,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadReadings } = await import('./ipadic');
   const { loadLevels } = await import('./kanji-levels');
   const { loadFont, hasGlyph } = await import('./raster');
+  const { loadComponents } = await import('./kradfile');
   const font = loadFont(), levels = loadLevels();
   const bands = loadBank();
-  const r = checkBank(bands, { readings: loadReadings(), level: (c) => levels.get(c), hasGlyph: (c) => hasGlyph(font, c) });
+  const r = checkBank(bands, { readings: loadReadings(), level: (c) => levels.get(c), hasGlyph: (c) => hasGlyph(font, c), components: loadComponents() });
   writeFileSync(new URL('../content/review.md', import.meta.url).pathname, reviewSheet(bands, r.warnings));
   for (let b = 1; b <= 8; b++) console.log(`band ${b}: ${r.counts[b]}/${TARGETS[b as 1]}`);
   for (const e of r.errors) console.log('ERROR', e);

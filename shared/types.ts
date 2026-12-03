@@ -24,6 +24,10 @@ export interface Item {
   parts?: string[];
   /** radical: where the missing radical goes */
   slot?: Slot;
+  /** fill: the whole word's reading */
+  reading?: string;
+  /** radical: the four whole kanji (checker only; never sent) */
+  wholes?: string[];
   /** kaki: context phrase, ― marks the word */
   context?: string;
   /** kana decoys (readings), or the maximum ranked list of wrong options (kaki 4, others 7) */

@@ -8,7 +8,7 @@ const readings = new Map<string, Set<string>>([
   ['理論', new Set(['りろん'])], ['論決', new Set(['ろんけつ'])],
   ['人気', new Set(['にんき', 'ひとけ'])],
 ]);
-const ctx: CheckCtx = { readings, level: () => 3, hasGlyph: () => true };
+const ctx: CheckCtx = { readings, level: () => 3, hasGlyph: () => true, components: new Map() };
 const yomi = (over: Partial<Item> = {}): Item => ({ id: 'b3-001', band: 3, type: 'yomi', prompt: '詭弁', answer: 'きべん', decoys: ['ぎ', 'へ', 'ぺ', 'い', 'ぶ', 'び', 'け'], ...over });
 
 describe('checkItem', () => {
@@ -22,9 +22,13 @@ describe('checkItem', () => {
   it('allows repeated kana in a reading', () => {
     expect(checkItem(yomi({ id: 'b3-002', prompt: '此処', answer: 'ここ', decoys: ['ご', 'そ', 'こ', 'け', 'か', 'き', 'く', 'が'] }), ctx)).toEqual([]);
   });
-  it('flags a writing decoy that is also a valid spelling', () => {
-    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', answer: '詭弁', decoys: ['機弁', '危弁', '詭便'] };
-    expect(checkItem(k, ctx).join()).toMatch(/decoy .*valid/);
+  it('allows homophone words as writing decoys', () => {
+    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['機弁', '危弁', '詭便', '奇弁'] };
+    expect(checkItem(k, ctx)).toEqual([]);
+  });
+  it('rejects a writing decoy that is a word with another reading', () => {
+    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['理解', '危弁', '詭便', '奇弁'] };
+    expect(checkItem(k, ctx).join()).toMatch(/decoy 理解/);
   });
   it('flags a hub decoy that completes two compounds', () => {
     const h: Item = { id: 'b3-004', band: 3, type: 'hub', prompt: '', hub: ['理□', '□決', '分□', '見□'], answer: '解', decoys: ['論', '朝', '海', '空', '山', '川', '花'] };
@@ -44,5 +48,40 @@ describe('checkBank', () => {
     const r = checkBank({ 3: [yomi(), yomi()], 4: [yomi({ id: 'b4-001' })] }, ctx);
     expect(r.errors.join()).toMatch(/duplicate id b3-001/);
     expect(r.errors.join()).toMatch(/band/);
+  });
+});
+
+describe('checkItem: new formats', () => {
+  const r2 = new Map<string, Set<string>>([
+    ['晦', new Set(['つごもり'])], ['朔', new Set(['ついたち'])], ['十六夜', new Set(['いざよい'])],
+    ['待遇', new Set(['たいぐう'])], ['待偶', new Set(['たいぐう'])],
+  ]);
+  const comps = new Map<string, Set<string>>([
+    ['海', new Set(['氵', '毋', '乙'])], ['毎', new Set(['毋', '乙'])], ['侮', new Set(['亻', '毋', '乙'])],
+    ['樹', new Set(['木', '士', '口', '寸'])], ['檀', new Set(['木', '亠', '回', '旦'])], ['澍', new Set(['氵', '木', '士', '口', '寸'])],
+  ]);
+  const c2: CheckCtx = { readings: r2, level: () => 2, hasGlyph: () => true, components: comps };
+  const match = (band: 1 | 5): Item => ({ id: `b${band}-001`, band, type: 'match', prompt: '', answer: '', pairs: [['晦', 'つごもり'], ['朔', 'ついたち'], ['十六夜', 'いざよい']], decoys: [] });
+  it('accepts a matching set in band 1', () => expect(checkItem(match(1), c2)).toEqual([]));
+  it('rejects a matching set above band 4', () => expect(checkItem(match(5), c2).join()).toMatch(/band/));
+  it('rejects a fill decoy that also makes a word', () => {
+    const f: Item = { id: 'b3-001', band: 3, type: 'fill', prompt: '待□', reading: 'たいぐう', answer: '遇', decoys: ['偶', '隅', '寓', '宮', '愚', '遭', '禺'] };
+    expect(checkItem(f, c2).join()).toMatch(/decoy 偶/);
+  });
+  it('rejects a radical decoy that forms a kanji with a part', () => {
+    const r: Item = { id: 'b3-002', band: 3, type: 'radical', prompt: '', slot: 'left', wholes: ['海', '海', '海', '海'], parts: ['毎', '毎', '毎', '毎'], answer: '氵', decoys: ['亻', '扌', '木', '冫', '礻', '糸', '言'] };
+    expect(checkItem(r, c2).join()).toMatch(/decoy 亻/);
+  });
+  it('rejects an exploded decoy that holds every component', () => {
+    const x: Item = { id: 'b3-003', band: 3, type: 'explode', prompt: '', answer: '樹', parts: ['木', '士', '口', '寸'], decoys: ['澍', '檀', '檀', '檀', '檀', '檀', '檀'] };
+    expect(checkItem(x, c2).join()).toMatch(/decoy 澍/);
+  });
+});
+
+describe('checkBank: variety', () => {
+  it('rejects a band with fewer than 5 types', () => {
+    const ctx2: CheckCtx = { ...ctx, components: new Map() };
+    const r = checkBank({ 3: [yomi()] }, ctx2);
+    expect(r.errors.join()).toMatch(/types/);
   });
 });
