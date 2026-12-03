@@ -64,6 +64,14 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b1-058 [explode] 字体 = 宀+子+亻+本 → **じたい** (decoys: し り だ げ の れ ゅ)
 - b1-059 [match] 太刀=たち 早速=さっそく 春雨=はるさめ → **** (decoys: )
 - b1-060 [match] 外道=げどう 作物=さくもつ 有無=うむ → **** (decoys: )
+- b1-061 [yomi] 労う → **ねぎらう** (decoys: わ き つ れ ゅ ん)
+- b1-062 [yomi] 和む → **なごむ** (decoys: こ き ゃ ね う あ ん)
+- b1-063 [yomi] 速やか → **すみやか** (decoys: ず ゃ が さ ば ょ)
+- b1-064 [yomi] 強か → **したたか** (decoys: じ だ が に い ぷ)
+- b1-065 [bunyomi] 失敗を【省みる】ことも大切だ。 → **かえりみる** (decoys: が い ろ も の)
+- b1-066 [bunyomi] 新しい研究に十年を【費やし】た。 → **ついやし** (decoys: じ っ ゃ う り づ)
+- b1-067 [kaki] すこやか 「―に育つ」 ⚑ check the phrase excludes every decoy → **健やか** (decoys: 建すやか 健すやか 建やか 康やか)
+- b1-068 [kaki] あらためる 「心を―」 ⚑ check the phrase excludes every decoy → **改める** (decoys: 改る 改ためる 改らめる 故める)
 
 ## Band 2
 
@@ -127,6 +135,15 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b2-058 [explode] 明暗 = 日+月+日+立+日 → **めいあん** (decoys: ぬ う り つ し よ)
 - b2-059 [match] 供養=くよう 祝詞=のりと 留守=るす → **** (decoys: )
 - b2-060 [match] 久遠=くおん 反故=ほご 建立=こんりゅう → **** (decoys: )
+- b2-061 [yomi] 承る → **うけたまわる** (decoys: げ だ れ ょ)
+- b2-062 [yomi] 潔い → **いさぎよい** (decoys: ざ ち き り ょ)
+- b2-063 [yomi] 厳か → **おごそか** (decoys: が ぞ こ ぶ ま き)
+- b2-064 [yomi] 危うい → **あやうい** (decoys: ん ょ つ ゅ り ゃ)
+- b2-065 [bunyomi] 父は駅前で小さな店を【営ん】でいる。 → **いとなん** (decoys: う り ど ふ ぺ ぱ)
+- b2-066 [bunyomi] 医者を【志し】て勉強を続けた。 → **こころざし** (decoys: じ さ に る ご)
+- b2-067 [bunyomi] 大人なら場を【弁える】べきだ。 → **わきまえる** (decoys: ろ ね ぎ さ れ)
+- b2-068 [kaki] いちじるしい 「成長が―」 ⚑ check the phrase excludes every decoy → **著しい** (decoys: 著るしい 著じるしい 暑しい 箸しい)
+- b2-069 [kaki] こころよい 「―返事」 ⚑ check the phrase excludes every decoy → **快い** (decoys: 快よい 決い 怏い 快ろよい)
 
 ## Band 3
 
@@ -190,6 +207,15 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-058 [explode] 解明 = 角+刀+牛+日+月 → **かいめい** (decoys: り が ぬ ば ゅ た)
 - b3-059 [explode] 銀河 = 金+艮+氵+可 → **ぎんが** (decoys: き か う つ ど ら ほ)
 - b3-060 [match] 寄席=よせ 言質=げんち 法度=はっと → **** (decoys: )
+- b3-061 [yomi] 唆す → **そそのかす** (decoys: が ぞ ず ほ で)
+- b3-062 [yomi] 携わる → **たずさわる** (decoys: れ す ち き ね)
+- b3-063 [yomi] 賄う → **まかなう** (decoys: つ が ゅ ん ょ や)
+- b3-064 [yomi] 芳しい → **かんばしい** (decoys: じ が う は ぱ)
+- b3-065 [bunyomi] 家賃の支払いが三か月も【滞っ】ている。 → **とどこおっ** (decoys: つ ご に づ び)
+- b3-066 [bunyomi] 部下の失敗を人前で【詰っ】た。 → **なじっ** (decoys: し づ た す さ ひ ゃ)
+- b3-067 [bunyomi] 時代の流れに【抗う】のは難しい。 → **あらがう** (decoys: ん つ ゅ か ょ り)
+- b3-068 [kaki] うながす 「注意を―」 ⚑ check the phrase excludes every decoy → **促す** (decoys: 促がす 捉す 促る 足がす)
+- b3-069 [kaki] まぎらわしい 「―表現」 ⚑ check the phrase excludes every decoy → **紛らわしい** (decoys: 紛わしい 粉らわしい 紛らはしい 紛わらしい)
 
 ## Band 4
 
@@ -253,6 +279,15 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b4-058 [explode] 誓約 = 扌+斤+言+糸+勺 → **せいやく** (decoys: ぜ ぐ り ゃ み そ)
 - b4-059 [explode] 結婚 = 糸+吉+女+昏 → **けっこん** (decoys: つ づ げ う に ご)
 - b4-060 [match] 成就=じょうじゅ 精進=しょうじん 功徳=くどく → **** (decoys: )
+- b4-061 [yomi] 培う → **つちかう** (decoys: さ づ ん っ ぢ ょ)
+- b4-062 [yomi] 覆す → **くつがえす** (decoys: っ う づ ぐ ず)
+- b4-063 [yomi] 恭しい → **うやうやしい** (decoys: ゃ じ ょ り)
+- b4-064 [yomi] 忙しない → **せわしない** (decoys: り じ ぜ れ ね)
+- b4-065 [bunyomi] 記者として単身で戦地に【赴い】た。 → **おもむい** (decoys: り う ぺ と ふ の)
+- b4-066 [bunyomi] 敵を【欺く】には、まず味方から。 → **あざむく** (decoys: さ ぐ よ ぬ ゃ ば)
+- b4-067 [bunyomi] 父は静かに息子を【諭し】た。 → **さとし** (decoys: じ ど き ち ざ ぽ せ)
+- b4-068 [kaki] おこたる 「注意を―」 ⚑ check the phrase excludes every decoy → **怠る** (decoys: 怠たる 息る 怡る 殆る)
+- b4-069 [kaki] へりくだる 「―った態度」 ⚑ check the phrase excludes every decoy → **謙る** (decoys: 謙だる 嫌る 兼る 謙くだる)
 
 ## Band 5
 
@@ -346,6 +381,18 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-088 [explode] 休憩 = 亻+木+舌+自+心 → **きゅうけい** (decoys: ょ ぎ り ゆ さ)
 - b5-089 [explode] 濃霧 = 氵+農+雨+矛+攵+力 → **のうむ** (decoys: つ ょ ゅ ん や れ こ)
 - b5-090 [explode] 鑑賞 = 金+監+尚+貝 → **かんしょう** (decoys: ゅ つ じ よ が)
+- b5-091 [yomi] 綻びる → **ほころびる** (decoys: ぼ ぽ ひ は ご)
+- b5-092 [yomi] 貪る → **むさぼる** (decoys: ざ き ち ほ ろ ぽ)
+- b5-093 [yomi] 蔑む → **さげすむ** (decoys: け き ざ ち ず で)
+- b5-094 [yomi] 拙い → **つたない** (decoys: っ だ づ う り へ)
+- b5-095 [bunyomi] 長年の不正に市民は【憤っ】ている。 → **いきどおっ** (decoys: つ り ぎ づ さ)
+- b5-096 [bunyomi] 他人の気持ちを【弄ぶ】のはやめなさい。 → **もてあそぶ** (decoys: ぞ で ふ ぷ ら)
+- b5-097 [bunyomi] 人の話を【遮ら】ないでください。 → **さえぎら** (decoys: き ざ ち ぽ あ み)
+- b5-098 [bunyomi] 雨のせいで作業が【捗ら】ない。 → **はかどら** (decoys: ぱ が ば ほ と あ)
+- b5-099 [bunyomi] 格下の相手を【侮っ】てはいけない。 → **あなどっ** (decoys: つ と づ い き ら)
+- b5-100 [kaki] わずらわしい 「―手続き」 ⚑ check the phrase excludes every decoy → **煩わしい** (decoys: 煩らわしい 頻わしい 傾わしい 煩しい)
+- b5-101 [kaki] つくろう 「服のほころびを―」 ⚑ check the phrase excludes every decoy → **繕う** (decoys: 繕ろう 繕くろう 膳う 譜う)
+- b5-102 [kaki] さかのぼる 「川を―」 ⚑ check the phrase excludes every decoy → **遡る** (decoys: 遡のぼる 朔る 塑る 遡かのぼる)
 
 ## Band 6
 
@@ -439,6 +486,18 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b6-088 [explode] 嘲笑 = 口+朝+竹+夭 → **ちょうしょう** (decoys: ん よ つ じ)
 - b6-089 [explode] 醜態 = 酉+鬼+能+心 → **しゅうたい** (decoys: ょ ん だ つ り)
 - b6-090 [explode] 硫酸 = 石+㐬+酉+夋 → **りゅうさん** (decoys: つ ざ い き ち)
+- b6-091 [yomi] 蔓延る → **はびこる** (decoys: ほ ご に ぱ ば ぴ)
+- b6-092 [yomi] 宥める → **なだめる** (decoys: ろ た ぬ ぽ ぱ ぞ)
+- b6-093 [yomi] 逞しい → **たくましい** (decoys: ぐ り じ だ か)
+- b6-094 [yomi] 戦慄く → **わななく** (decoys: れ ぐ ね め つ ゆ)
+- b6-095 [yomi] 屯する → **たむろする** (decoys: ず だ け せ に)
+- b6-096 [bunyomi] すれ違いざまに財布を【掠め】取られた。 → **かすめ** (decoys: ぬ ず が は き ぴ ぽ)
+- b6-097 [bunyomi] 忘れていた記憶が突然【蘇っ】た。 → **よみがえっ** (decoys: づ つ か ょ や)
+- b6-098 [bunyomi] 引っ越しの費用がどんどん【嵩む】。 → **かさむ** (decoys: ざ が ち き と ひ だ)
+- b6-099 [bunyomi] 遠くの山が霧に【霞ん】でいる。 → **かすん** (decoys: ず う が ぷ ほ ひ て)
+- b6-100 [bunyomi] 彼は逃げてきた友人を【匿っ】た。 → **かくまっ** (decoys: つ ぐ づ が ば で)
+- b6-101 [kaki] ないがしろ 「親を―にする」 ⚑ check the phrase excludes every decoy → **蔑ろ** (decoys: 滅ろ 戚ろ 夢ろ 甍ろ)
+- b6-102 [kaki] あざわらう 「人の失敗を―」 ⚑ check the phrase excludes every decoy → **嘲笑う** (decoys: 嘲わらう 潮笑う 朝笑う 嘲らう)
 
 ## Band 7
 
@@ -532,6 +591,17 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-088 [explode] 蠱惑 = 虫+虫+虫+皿+或+心 → **こわく** (decoys: れ に ぐ ね ご ら ぽ)
 - b7-089 [explode] 霹靂 = 雨+辟+雨+歴 → **へきれき** (decoys: ぎ ぺ さ ね べ わ) ⚠ WARN missing 霹靂 (reading not dictionary-checked)
 - b7-090 [explode] 轟音 = 車+車+車+立+日 → **ごうおん** (decoys: こ ゅ ょ つ ど ほ)
+- b7-091 [yomi] 誂える → **あつらえる** (decoys: う っ ろ づ ぎ)
+- b7-092 [yomi] 夥しい → **おびただしい** (decoys: ぴ じ ひ り)
+- b7-093 [yomi] 訝しい → **いぶかしい** (decoys: ぷ ふ り じ が)
+- b7-094 [yomi] 嗜む → **たしなむ** (decoys: じ だ ろ け ぞ よ)
+- b7-095 [bunyomi] 朝から小鳥が庭で【囀っ】ている。 → **さえずっ** (decoys: づ す ち つ ざ き)
+- b7-096 [bunyomi] 道端に男が一人【蹲っ】ていた。 → **うずくまっ** (decoys: ょ す ぐ ゅ ん)
+- b7-097 [bunyomi] 小さな石に【躓い】て転んだ。 → **つまずい** (decoys: り づ っ す う ね)
+- b7-098 [bunyomi] 弟は【拗ね】て口をきかない。 → **すね** (decoys: れ わ ず る に よ つ の)
+- b7-099 [bunyomi] 彼女は泣きながら彼の腕に【縋っ】た。 → **すがっ** (decoys: ず つ か づ へ ぜ に)
+- b7-100 [kaki] ささやく 「耳元で―」 ⚑ check the phrase excludes every decoy → **囁く** (decoys: 囁やく 摂く 聶く 躡く)
+- b7-101 [kaki] もたらす 「富を―」 ⚑ check the phrase excludes every decoy → **齎す** (decoys: 齎らす 斉す 剤す 斎す)
 
 ## Band 8
 
@@ -625,3 +695,15 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-088 [explode] 喧囂 = 口+宣+口+口+頁+口+口 → **けんごう** (decoys: げ こ ゅ ょ つ ざ) ⚠ WARN missing 喧囂 (reading not dictionary-checked)
 - b8-089 [explode] 鬱蒼 = 林+缶+冖+鬯+彡+艹+倉 → **うっそう** (decoys: つ ゅ ぞ づ ょ ん)
 - b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ)
+- b8-091 [yomi] 誑かす → **たぶらかす** (decoys: ふ ぷ が ず だ)
+- b8-092 [yomi] 嘯く → **うそぶく** (decoys: ょ ぐ ぷ つ ゅ ぞ)
+- b8-093 [yomi] 擲つ → **なげうつ** (decoys: け ゅ ょ っ づ ん)
+- b8-094 [yomi] 窶れる → **やつれる** (decoys: ゃ う ろ づ ね わ)
+- b8-095 [bunyomi] 母は子どもの悪戯を優しく【窘め】た。 → **たしなめ** (decoys: じ だ ぬ を そ ぺ)
+- b8-096 [bunyomi] 家臣は主君の前に【跪い】た。 → **ひざまずい** (decoys: び す さ り ぴ)
+- b8-097 [bunyomi] 何もせず手を【拱い】ているわけにはいかない。 → **こまねい** (decoys: り れ に わ ご と)
+- b8-098 [bunyomi] 久しぶりに筆を執り、手紙を【認め】た。 → **したため** (decoys: じ だ ぬ わ に ぱ) ⚠ WARN easy kanji (level 3) for band 8: difficulty must come from the word
+- b8-099 [bunyomi] 遠くで馬が一声【嘶い】た。 → **いなない** (decoys: り あ ん ろ て ぐ)
+- b8-100 [bunyomi] 熱い茶を音を立てて【啜っ】た。 → **すすっ** (decoys: づ ず つ う ち ん も)
+- b8-101 [kaki] なぶる 「弱者を―」 ⚑ check the phrase excludes every decoy → **嬲る** (decoys: 嬲ぶる 娚る 嬢る 孃る)
+- b8-102 [kaki] ちりばめる 「宝石を―」 ⚑ check the phrase excludes every decoy → **鏤める** (decoys: 鏤ばめる 縷める 屡める 楼める)
