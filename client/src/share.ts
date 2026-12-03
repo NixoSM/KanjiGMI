@@ -1,20 +1,20 @@
 import type { Form } from '../../shared/types';
 import { formOf } from '../../shared/rules';
-import { FORM_NAME, FORM_COLOR, type Lang } from './i18n';
+import { FORM_NAME, FORM_COLOR, placeLabel, type Lang, type Place } from './i18n';
 import { drawSensei } from './stage';
 import { scene } from '../art/scene.js';
 
 /** The Wordle-style share text. It contains no question content. */
-export function shareText(day: string, history: (0 | 1)[], step: number, score: number, topPct: number, lang: 'ja' | 'en'): string {
+export function shareText(day: string, history: (0 | 1)[], step: number, score: number, place: Place, lang: Lang): string {
   const md = `${day.slice(5, 7)}/${day.slice(8, 10)}`;
   const squares = Array.from({ length: 4 }, (_, i) => history.slice(i * 5, i * 5 + 5).map((h) => (h ? '🟩' : '🟥')).join('')).join(' ');
   const f = FORM_NAME[formOf(step)];
   return lang === 'ja'
-    ? `放課後の漢字テスト ${md}\n${squares}\n先生：${f.ja} ｜ ${score}点 ｜ 上位${topPct}%`
-    : `After-school Kanji Test ${md}\n${squares}\nSensei: ${f.en} | ${score} pts | top ${topPct}%`;
+    ? `放課後の漢字テスト ${md}\n${squares}\n先生：${f.ja} ｜ ${score}点 ｜ ${placeLabel(place, lang)}`
+    : `After-school Kanji Test ${md}\n${squares}\nSensei: ${f.en} | ${score} pts | ${placeLabel(place, lang)}`;
 }
 
-export interface CardData { day: string; history: (0 | 1)[]; step: number; score: number; topPct: number; histogram: number[]; mine: number }
+export interface CardData { day: string; history: (0 | 1)[]; step: number; score: number; place: Place; histogram: number[]; mine: number }
 
 /** A 1200×630 share image in the game's pixel style. Returns the canvas it drew on. */
 export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'): HTMLCanvasElement {
@@ -49,7 +49,7 @@ export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'
   ctx.font = '120px "DotGothic16", monospace';
   ctx.fillStyle = '#fbb954'; ctx.fillText(String(d.score), 60, 290);
   ctx.font = '36px "DotGothic16", monospace';
-  ctx.fillStyle = '#f3f1e7'; ctx.fillText(lang === 'ja' ? `上位 ${d.topPct}%` : `top ${d.topPct}%`, 60, 345);
+  ctx.fillStyle = '#f3f1e7'; ctx.fillText(placeLabel(d.place, lang), 60, 345);
   ctx.fillStyle = '#fbff86'; ctx.fillText(lang === 'ja' ? `先生：${FORM_NAME[form].ja}` : `Sensei: ${FORM_NAME[form].en}`, 60, 395);
   // distribution
   const max = Math.max(1, ...d.histogram), bw = 24, x0 = 60, base = 540;
