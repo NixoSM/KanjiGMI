@@ -234,6 +234,16 @@ function boardTap(e: PointerEvent) {
 }
 boardcv.addEventListener('pointerdown', boardTap);
 
+/** Local end-to-end tests only: where on screen a matching item's dot is. */
+function matchPoint(id: string) {
+  if (!q) return undefined;
+  const { boxes, ox, oy } = boxFrame(q, boardcv.width, boardcv.height, gpFor());
+  const b = boxes.find((x) => x.ref === `dot.${id}`);
+  if (!b) return undefined;
+  const r = boardcv.getBoundingClientRect(), gp = gpFor();
+  return { x: r.left + ((ox + (b.x + b.w / 2) * gp) * r.width) / boardcv.width, y: r.top + ((oy + (b.y + b.h / 2) * gp) * r.height) / boardcv.height };
+}
+
 function pick(id: string) {
   if (busy || !model) return;
   model.pick(id);
@@ -253,7 +263,7 @@ function questionText() {
 function showQuestion(next: QuestionView) {
   q = next;
   busy = false;
-  if (next._e2e) (window as unknown as { __TEST_ANSWERS__?: unknown }).__TEST_ANSWERS__ = next._e2e;
+  if (next._e2e) Object.assign(window, { __TEST_ANSWERS__: next._e2e, __matchPoint: matchPoint });
   typed?.detach(); typed = undefined; matcher = undefined;
   const kind = q.input;
   model = new InputModel(kind, (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
@@ -320,6 +330,9 @@ async function submit(expired: boolean) {
   }
   typed?.detach();
   $('#imehint').hidden = true;
+  // the kana keyboard steps aside so the notebook's next button shows
+  $('#kanakb').hidden = true;
+  $('#actions').classList.remove('kbon');
   const before = run.step;
   run.history.push(r.correct ? 1 : 0);
   run.score = r.score; run.index = q.index + 1;

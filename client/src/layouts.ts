@@ -33,7 +33,9 @@ function answerAfter(x: number, cy: number): Box[] {
   ];
 }
 
-const QUARTER_GAP = 7, KANJI_GAP = 8;
+// quarters sit 4 apart and move at most 2 either way, so they can touch but never overlap
+const QUARTER_GAP = 4, KANJI_GAP = 10;
+const nudge = (n: number) => Math.max(-2, Math.min(2, Math.round(n * 0.67)));
 const SLICE_W = 2 * 16 + QUARTER_GAP;
 
 /** Glyph-pixel width of the answer: the longest choice. */
@@ -48,8 +50,8 @@ export function layoutBoxes(v: QuestionView, widthGp: number): Box[] {
       const x0 = Math.round(cx - total / 2), out: Box[] = [];
       v.slices!.forEach((s, k) => {
         s.off.forEach(([dx, dy], q) => {
-          const x = x0 + k * (SLICE_W + KANJI_GAP) + (q % 2) * (16 + QUARTER_GAP) + dx;
-          const y = 3 + Math.floor(q / 2) * (16 + QUARTER_GAP) + dy;
+          const x = x0 + k * (SLICE_W + KANJI_GAP) + (q % 2) * (16 + QUARTER_GAP) + nudge(dx);
+          const y = 2 + Math.floor(q / 2) * (16 + QUARTER_GAP) + nudge(dy);
           out.push({ kind: 'quarter', x, y, w: 16, h: 16, ref: `slices.${k}.q${q}` });
         });
       });
