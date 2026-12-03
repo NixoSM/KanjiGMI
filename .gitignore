@@ -6,3 +6,4 @@ tools/.cache/
 test-results/
 playwright-report/
 .dev.vars
+seed/

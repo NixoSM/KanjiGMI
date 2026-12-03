@@ -19,7 +19,7 @@ export interface Item {
   note?: string;
 }
 
-/** base64 of 32 bytes: 16x16 bitmap, row-major, MSB leftmost */
+/** base64 of 128 bytes: 32x32 bitmap, row-major, MSB leftmost */
 export type Glyph = string;
 
 export interface QuestionView {
