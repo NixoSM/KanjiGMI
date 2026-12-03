@@ -2,7 +2,7 @@ import type { QuestionView, RunState, AnswerResult, Glyph } from '../../shared/t
 import { formOf, BANDS, dayKey } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
-import { boardScale, extent, layoutBoxes } from './layouts';
+import { boardScale, phoneBoard } from './layouts';
 import { TypedInput, type TypedState } from './typing';
 import { paintSheet } from './sheet';
 import { renderKanaKeyboard } from './kanakb';
@@ -57,8 +57,7 @@ function sizeBoard() {
   let cssH = desktop ? 272 * u : q?.layout === 'hub4' ? 180 : q?.layout === 'sentence' ? 160 : 140;
   if (!desktop && q && boxed(q)) {
     // phone boards grow to fit the figure, plus answer slots under a sliced word
-    const s = boardScale(q.layout, 'mobile');
-    cssH = Math.ceil((extent(layoutBoxes(q, cssW / s)).h + (q.layout === 'slice' ? 48 : 0) + (q.contextLine ? 4 : 0) + 12) * s);
+    cssH = phoneBoard(q, cssW, dpr).cssH;
   }
   boardcv.style.width = `${cssW}px`; boardcv.style.height = `${cssH}px`;
   boardcv.width = Math.round(cssW * dpr); boardcv.height = Math.round(cssH * dpr);

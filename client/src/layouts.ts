@@ -161,3 +161,14 @@ export function extent(boxes: Box[]): { w: number; h: number; x0: number } {
   const x0 = Math.min(...boxes.map((b) => b.x));
   return { x0, w: Math.max(...boxes.map((b) => b.x + b.w)) - x0, h: Math.max(...boxes.map((b) => b.y + b.h)) };
 }
+
+/**
+ * Phone board: the glyph pixel in device px, and a height that fits the figure painted at it.
+ * The height must use the rounded glyph pixel, or the figure clips at dpr 2.
+ */
+export function phoneBoard(v: QuestionView, cssW: number, dpr: number): { gp: number; cssH: number } {
+  const gp = Math.max(1, Math.round(boardScale(v.layout, 'mobile') * dpr));
+  const s = gp / dpr;
+  const below = v.layout === 'slice' ? 48 : 0;
+  return { gp, cssH: Math.ceil((extent(layoutBoxes(v, cssW / s)).h + below + (v.contextLine ? 4 : 0) + 12) * s) };
+}

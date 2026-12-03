@@ -93,3 +93,12 @@ describe('assemble', () => {
     expect(assemble(items, '2026-12-04', 1, 's')).toHaveLength(1);
   });
 });
+
+import { replaceGuard } from '../tools/assemble';
+describe('replaceGuard', () => {
+  it('only replaces from today or earlier, so no kept day is still to be played', () => {
+    expect(() => replaceGuard('2026-12-04', '2026-12-03')).toThrow(/future/);
+    expect(() => replaceGuard('2026-12-03', '2026-12-03')).not.toThrow();
+    expect(() => replaceGuard('2026-1-3', '2026-12-03')).toThrow(/YYYY-MM-DD/);
+  });
+});

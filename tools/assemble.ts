@@ -156,6 +156,15 @@ function assembleOnce(bank: Item[], start: string, maxDays: number, secret: stri
   return { days: out, possible: days };
 }
 
+/**
+ * Replace mode deletes `replaceFrom` onwards and rewrites items by id, so it must not start in
+ * the future: an earlier day that is still to be played would then point at rewritten items.
+ */
+export function replaceGuard(replaceFrom: string, today: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(replaceFrom)) throw new Error('--replace-from must be YYYY-MM-DD');
+  if (replaceFrom > today) throw new Error(`--replace-from ${replaceFrom} is in the future (today is ${today}); replace from today so no kept day is still live`);
+}
+
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /**
@@ -195,6 +204,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const exclude = flag('--exclude');
   const replaceFrom = flag('--replace-from');
   if (replaceFrom && exclude) throw new Error('--replace-from and --exclude do not mix');
+  if (replaceFrom) replaceGuard(replaceFrom, dayKey(Date.now()));
   const start = replaceFrom ?? args[0] ?? dayKey(Date.now());
   let secret = process.env.ASSEMBLE_SECRET ?? '';
   if (!secret) {

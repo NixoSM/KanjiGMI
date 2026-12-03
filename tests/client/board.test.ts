@@ -122,3 +122,15 @@ describe('paintBoard on the boxed layouts', () => {
     });
   }
 });
+
+import { phoneBoard } from '../../client/src/layouts';
+describe('phoneBoard', () => {
+  it('sizes the phone board with the glyph pixel it is painted at, so nothing clips at dpr 2', () => {
+    const g = btoa(String.fromCharCode(...Array(128).fill(0xff)));
+    const hub8 = { index: 10, band: 5, type: 'hub', limitSec: 1, remainingMs: 1, input: 'choices', layout: 'hub8', lines: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i % 2 ? [null, g] : [g, null])) } as any;
+    for (const dpr of [1, 2, 3]) {
+      const { gp, cssH } = phoneBoard(hub8, 354, dpr);
+      expect(Math.round(cssH * dpr)).toBeGreaterThanOrEqual(extent(layoutBoxes(hub8, (354 * dpr) / gp)).h * gp);
+    }
+  });
+});
