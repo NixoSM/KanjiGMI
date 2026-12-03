@@ -125,7 +125,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
 }
 
 export function answerGlyphs(item: Item, seed: number): Glyph[] {
-  const text = item.type === 'match' ? item.pairs!.map((p) => p[1]).join('・') : item.answer;
+  const text = item.type === 'match' ? item.pairs!.map((p) => p[0] + p[1]).join('・') : item.answer;
   return lineGlyphs(text, makeRng((seed ^ 0x9e3779b9) >>> 0));
 }
 

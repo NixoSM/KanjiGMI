@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import atlas from '../../worker/src/atlas.json';
 import { setAtlas, makeRng } from '../../worker/src/glyphs';
-import { makeState, render, isCorrect } from '../../worker/src/view';
+import { makeState, render, isCorrect, answerGlyphs } from '../../worker/src/view';
 import { toKana, toRomaji } from '../../shared/romaji';
 import type { Item } from '../../shared/types';
 
@@ -67,6 +67,9 @@ describe('matching', () => {
     const swapped: [string, string][] = [pairs[0], [pairs[1][0], pairs[2][1]], [pairs[2][0], pairs[1][1]]];
     expect(isCorrect(match, st, { pairs: swapped })).toBe(false);
     expect(right).toHaveLength(3);
+  });
+  it('reveals each word followed by its reading', () => {
+    expect(answerGlyphs(match, 1)).toHaveLength('森もり・林はやし・空そら'.length);
   });
 });
 

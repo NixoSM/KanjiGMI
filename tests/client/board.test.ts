@@ -53,3 +53,72 @@ describe('paintBoard', () => {
     });
   }
 });
+
+import { layoutBoxes, boardScale, extent, type Box } from '../../client/src/layouts';
+import type { QuestionView, Layout } from '../../shared/types';
+
+describe('layoutBoxes', () => {
+  const g = btoa(String.fromCharCode(...Array(128).fill(0xff)));
+  const base = { index: 3, band: 3, type: 'yomi', limitSec: 60, remainingMs: 1, lines: [], input: 'choices' } as const;
+  const kana = (n: number) => Array(n).fill(g);
+  const choices = [0, 1, 2, 3].map((i) => ({ id: `c${i}`, g: kana(2) }));
+  const views: Record<string, QuestionView> = {
+    slice: { ...base, type: 'slice', input: 'typed', layout: 'slice', answerLen: 6, slices: Array(4).fill(0).map(() => ({ g, off: [[3, 3], [-3, 3], [3, -3], [-3, -3]] as [number, number][] })) },
+    explode: { ...base, type: 'explode', layout: 'explode', choices, pieces: [{ g, x: 0, y: 0, s: 2 }, { g, x: 64, y: 0, s: 1 }, { g, x: 64, y: 32, s: 1 }] },
+    hub8: { ...base, type: 'hub', layout: 'hub8', choices, lines: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i % 2 ? [null, g] : [g, null])) },
+    radical: { ...base, type: 'radical', layout: 'radical', choices, parts: [0, 1, 2, 3].map(() => ({ g, slot: 'left' as const })) },
+    radicalTop: { ...base, type: 'radical', layout: 'radical', choices, parts: [0, 1, 2, 3].map(() => ({ g, slot: 'top' as const })) },
+    match: { ...base, type: 'match', input: 'match', layout: 'match', pairs: { left: [0, 1, 2].map((i) => ({ id: `l${i}`, g: kana(3) })), right: [0, 1, 2].map((i) => ({ id: `r${i}`, g: kana(5) })) } },
+    fill: { ...base, type: 'fill', layout: 'fill', choices, lines: [[g, g, null]], readingLine: kana(6) },
+    kaki: { ...base, type: 'kaki', layout: 'line', choices, lines: [kana(4)], contextLine: [null, g, g, g, g] },
+  };
+  const solid = (b: Box) => b.kind !== 'line' && b.kind !== 'arrow';
+  const overlap = (a: Box, b: Box) => !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+
+  for (const [name, v] of Object.entries(views)) {
+    for (const [mode, cssW, cssH] of [['mobile', 354, 1000], ['desktop', 806, 272]] as const) {
+      it(`${name} fits a ${mode} board`, () => {
+        const s = boardScale(v.layout as Layout, mode);
+        const W = cssW / s, boxes = layoutBoxes(v, W);
+        expect(boxes.length).toBeGreaterThan(0);
+        for (const b of boxes) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.w).toBeLessThanOrEqual(W); expect(b.y).toBeGreaterThanOrEqual(0); }
+        // room left under a sliced word for its answer slots
+        if (mode === 'desktop') expect(extent(boxes).h + (v.layout === 'slice' ? 44 : 0)).toBeLessThanOrEqual(cssH / s);
+      });
+    }
+    it(`${name} boxes never overlap`, () => {
+      const boxes = layoutBoxes(v, 300).filter(solid);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i], boxes[j]), `${boxes[i].ref} × ${boxes[j].ref}`).toBe(false);
+    });
+  }
+  it('draws eight arrows for an eight-arm hub and four dashed boxes for a radical', () => {
+    expect(layoutBoxes(views.hub8, 300).filter((b) => b.kind === 'arrow')).toHaveLength(8);
+    expect(layoutBoxes(views.radical, 300).filter((b) => b.kind === 'box' && b.ref?.startsWith('slot.'))).toHaveLength(4);
+  });
+  it('gives every glyph box a path into the view', () => {
+    for (const v of Object.values(views)) for (const b of layoutBoxes(v, 300)) if (b.kind === 'glyph' || b.kind === 'quarter') expect(b.ref).toMatch(/^(lines|readingLine|contextLine|pieces|parts|pairs|slices)\./);
+  });
+});
+
+describe('paintBoard on the boxed layouts', () => {
+  const g = btoa(String.fromCharCode(...Array(128).fill(0xff)));
+  const base = { index: 3, band: 3, limitSec: 60, remainingMs: 1, lines: [], input: 'choices' } as any;
+  const views: any[] = [
+    { ...base, type: 'slice', input: 'tiles', layout: 'slice', answerLen: 4, slices: [0, 1].map(() => ({ g, off: [[3, 3], [-3, 3], [3, -3], [-3, -3]] })) },
+    { ...base, type: 'explode', layout: 'explode', pieces: [{ g, x: 0, y: 0, s: 2 }, { g, x: 64, y: 32, s: 1 }] },
+    { ...base, type: 'hub', layout: 'hub8', lines: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i % 2 ? [null, g] : [g, null])) },
+    { ...base, type: 'radical', layout: 'radical', parts: [0, 1, 2, 3].map(() => ({ g, slot: 'right' })) },
+    { ...base, type: 'match', input: 'match', layout: 'match', pairs: { left: [0, 1, 2].map((i) => ({ id: `l${i}`, g: [g, g] })), right: [0, 1, 2].map((i) => ({ id: `r${i}`, g: [g, g, g] })) } },
+    { ...base, type: 'fill', layout: 'fill', lines: [[g, null]], readingLine: [g, g, g, g] },
+    { ...base, type: 'kaki', layout: 'line', lines: [[g, g, g]], contextLine: [null, g, g], choices: [{ id: 'c0', g: [g, g] }] },
+  ];
+  for (const v of views) for (const reveal of [undefined, { answer: [g, g], mark: 'wrong' as const }]) {
+    it(`keeps ${v.layout}${v.contextLine ? '+context' : ''} inside an 806×272 board${reveal ? ' when revealed' : ''}`, () => {
+      const rects: number[][] = [];
+      const ctx = { fillStyle: '', clearRect() {}, fillRect: (...a: number[]) => rects.push(a) };
+      paintBoard({ width: 806, height: 272, getContext: () => ctx } as any, { q: v, filled: [], reveal, picks: [['l0', 'r2']] }, v.layout === 'hub8' ? 1.5 : 2);
+      expect(rects.length).toBeGreaterThan(0);
+      for (const [x, y, w, h] of rects) { expect(x).toBeGreaterThanOrEqual(0); expect(y).toBeGreaterThanOrEqual(0); expect(x + w).toBeLessThanOrEqual(806); expect(y + h).toBeLessThanOrEqual(272); }
+    });
+  }
+});
