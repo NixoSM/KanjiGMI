@@ -47,16 +47,18 @@ Bands follow the daily curve `[1,1,2,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8]`; 60 ite
 
 ### Refill
 
-Add lines to `content/src/bandN.txt`, compile, check, rebuild the atlas, then assemble from the first day not yet loaded and append it:
+Add lines to `content/src/bandN.txt`, compile, check and rebuild the atlas, then assemble only the new items, starting the day after the last loaded day (`GET /api/health` shows `lastDay` and `daysLeft`):
 
 ```sh
-ASSEMBLE_SECRET=… npm run assemble -- 2027-01-02
-npx wrangler d1 execute kanji-classroom --remote --file seed/days.sql
+npx wrangler d1 execute kanji-classroom --remote --json --command "SELECT id FROM items" > used.json
+ASSEMBLE_SECRET=<private> npm run assemble -- 2027-01-02 --exclude used.json
+npx wrangler d1 execute kanji-classroom --remote --file seed/days.sql   # append-only: adds days and items, deletes nothing
+npm run deploy                                                          # the new characters' glyphs ship in the Worker
 ```
 
-`GET /api/health` reports `daysLeft`; watch it.
+With `--exclude`, `seed/days.sql` contains only inserts. Without it, it starts with `DELETE FROM days; DELETE FROM items;` and is only for the first load.
 
-> `seed/days.sql` decides which questions fall on which day. The repository is public, so the file is git-ignored and the order is keyed by `ASSEMBLE_SECRET`. Keep the secret private, or anyone can read tomorrow's set off the order. Note that `seed/days.sql` as written replaces all items and days, so it suits the first load; for a refill, assemble only the new items, or reload everything from a start date that keeps past days identical (same secret, same bank, same start).
+> `seed/days.sql` decides which questions fall on which day. The repository is public, so the file is git-ignored and the order is keyed by `ASSEMBLE_SECRET`. Keep the secret private, or anyone can work out tomorrow's set. `npm run e2e:seed` overwrites `seed/days.sql` with an order keyed by a public test secret: never upload that one.
 
 ## Deploy (your Cloudflare account)
 

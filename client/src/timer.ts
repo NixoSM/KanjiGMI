@@ -1,3 +1,8 @@
+/** What is left of a question's time once `now − receivedAt` ms have passed since the server sent it. */
+export function clientRemaining(remainingMs: number, receivedAt: number, now: number): number {
+  return Math.max(0, remainingMs - (now - receivedAt));
+}
+
 export const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

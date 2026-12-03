@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assemble } from '../tools/assemble';
+import { assemble, seedSql } from '../tools/assemble';
 import { BANDS } from '../shared/rules';
 import type { Item, QType, Band } from '../shared/types';
 
@@ -60,6 +60,21 @@ describe('assemble', () => {
       expect(hubs).toBeGreaterThanOrEqual(1);
       expect(hubs).toBeLessThanOrEqual(5);
     }
+  });
+  it('can skip items already loaded, for a refill', () => {
+    const first = assemble(items, '2026-12-04', 1, 's');
+    const used = new Set(first[0].items);
+    const more = assemble(items, '2026-12-05', Infinity, 's', used);
+    expect(more).toHaveLength(2);
+    for (const d of more) for (const id of d.items) expect(used.has(id)).toBe(false);
+  });
+  it('writes an append-only seed for a refill', () => {
+    const ds = assemble(items, '2026-12-04', 1, 's');
+    expect(seedSql(items, ds)).toMatch(/^DELETE FROM days;/);
+    const sql = seedSql(items, ds, { append: true });
+    expect(sql).not.toMatch(/DELETE/);
+    expect(sql).toMatch(/INSERT OR IGNORE INTO items/);
+    expect(sql).toMatch(/INSERT INTO days/);
   });
   it('respects maxDays', () => {
     expect(assemble(items, '2026-12-04', 1)).toHaveLength(1);

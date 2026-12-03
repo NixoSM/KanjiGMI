@@ -9,7 +9,7 @@ export function playerId(req: Request): { pid: string; setCookie?: string } {
 }
 
 export async function ipHash(req: Request, day: string, salt: string | undefined): Promise<string> {
-  if (!salt) salt = 'insecure-local-dev-salt'; // production sets SALT with `wrangler secret put SALT`
+  if (!salt) { console.warn('SALT is not set: run `wrangler secret put SALT` before going live'); salt = 'insecure-local-dev-salt'; }
   const ip = req.headers.get('CF-Connecting-IP') ?? '0.0.0.0';
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}|${day}|${salt}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');

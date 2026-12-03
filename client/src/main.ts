@@ -3,7 +3,7 @@ import { formOf, BANDS, dayKey } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, type BoardState } from './board';
 import { InputModel } from './input';
-import { Countdown } from './timer';
+import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, MISS, INTRO, CLOSING, type Line } from './lines';
 import { qTitle, boardDate, ASK, kanaHint, FORM_COLOR, FORM_NAME } from './i18n';
@@ -25,6 +25,8 @@ let boardState: BoardState | undefined;
 let busy = false;
 let advance: (() => void) | undefined;
 let blinkOn = true;
+/** when the current question arrived from the server, so its clock counts from then */
+let receivedAt = 0;
 
 /* ---------------- layout ---------------- */
 
@@ -193,7 +195,7 @@ function showQuestion(next: QuestionView) {
   $('#erase').hidden = !!q.choices;
   sizeBoard();
   syncInput();
-  timer.start(q.remainingMs);
+  timer.start(clientRemaining(q.remainingMs, receivedAt, performance.now()));
   syncClock();
 }
 
@@ -213,8 +215,10 @@ async function submit(expired: boolean) {
   let r: AnswerResult;
   try {
     r = await api.answer(run.runId, q.index, pickVal);
+    receivedAt = performance.now();
   } catch (e) {
     busy = false;
+    if (expired && !(e instanceof ApiError)) { setTimeout(() => submit(true), 1500); return; }
     say({ ja: '…あら、通信が途切れたみたい。もう一度。', en: 'Hm, the line dropped. Try again.' });
     syncInput();
     if (e instanceof ApiError && e.status === 409) return boot();
@@ -291,6 +295,7 @@ async function begin() {
   ($('#begin') as HTMLButtonElement).disabled = true;
   try {
     run = await api.start();
+    receivedAt = performance.now();
   } catch (e) {
     say(e instanceof ApiError && e.status === 503
       ? { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." }
@@ -325,12 +330,12 @@ async function showResults() {
   $('#title').textContent = '放課後 · after school';
   let stats: Stats | undefined, board: Board | undefined;
   try { [stats, board] = await Promise.all([api.stats(run.day), api.board(run.day)]); } catch { /* shown as empty */ }
-  const topPct = stats?.mine?.topPct ?? 100;
+  const topPct = stats?.mine?.topPct ?? 0;
   const res = $('#results');
   res.innerHTML = '';
   const left = document.createElement('div');
   left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">点</small></div>
-    <p class="top">上位 ${topPct}% · top ${topPct}%</p>
+    <p class="top">${topPct ? `上位 ${topPct}% · top ${topPct}%` : '順位を集計中 · ranking unavailable'}</p>
     <p>先生：${FORM_NAME[form].ja} · Sensei: ${FORM_NAME[form].en}</p>`;
   const hist = document.createElement('canvas');
   drawHistogram(hist, stats?.histogram ?? Array(30).fill(0), run.score);
@@ -339,12 +344,12 @@ async function showResults() {
   const right = document.createElement('div');
   right.innerHTML = `<p>今日の名簿 · today's board</p>`;
   const ol = document.createElement('ol');
-  for (const e of (board?.top ?? []).slice(0, 10)) {
+  for (const [rank, e] of (board?.top ?? []).slice(0, 10).entries()) {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.textContent = e.nick;
     const sc = document.createElement('b'); sc.textContent = String(e.score); sc.style.fontWeight = 'normal';
     li.append(name, sc);
-    if (board?.me && board.me.score === e.score) li.className = 'me';
+    if (board?.me && board.me.rank === rank + 1) li.className = 'me';
     ol.append(li);
   }
   if (!ol.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'まだ誰もいません · nobody yet'; right.append(p); }

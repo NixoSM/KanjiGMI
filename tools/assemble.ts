@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import type { Item, QType } from '../shared/types';
 import { BANDS, dayKey } from '../shared/rules';
@@ -65,8 +65,9 @@ function mixes(k: number): Record<QType, number>[] {
  * day's overall mix closest to the bank's proportions; then the day is ordered so no
  * two neighbours share a type.
  */
-export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = ''): Day[] {
+export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = '', exclude: Set<string> = new Set()): Day[] {
   const rnd = rng(secret + '|' + start);
+  bank = bank.filter((i) => !exclude.has(i.id));
   const slots = new Map<number, number>();
   for (const b of BANDS) slots.set(b, (slots.get(b) ?? 0) + 1);
   const bands = [...slots.keys()];
@@ -127,24 +128,37 @@ export function assemble(bank: Item[], start: string, maxDays = Infinity, secret
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-export function seedSql(bank: Item[], days: Day[]): string {
+/** SQL for the days. A first load replaces everything; a refill (`append`) only adds. */
+export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean } = {}): string {
   const used = new Set(days.flatMap((d) => d.items));
-  const lines = ['DELETE FROM days;', 'DELETE FROM items;'];
-  for (const it of bank) if (used.has(it.id)) lines.push(`INSERT INTO items(id, data) VALUES (${q(it.id)}, ${q(JSON.stringify(it))});`);
+  const lines = opts.append ? [] : ['DELETE FROM days;', 'DELETE FROM items;'];
+  const ins = opts.append ? 'INSERT OR IGNORE INTO items' : 'INSERT INTO items';
+  for (const it of bank) if (used.has(it.id)) lines.push(`${ins}(id, data) VALUES (${q(it.id)}, ${q(JSON.stringify(it))});`);
   for (const d of days) lines.push(`INSERT INTO days(day, items) VALUES (${q(d.day)}, ${q(JSON.stringify(d.items))});`);
   return lines.join('\n') + '\n';
 }
 
+/** Item ids from a file: a JSON array of ids, or `wrangler d1 execute --json` output of `SELECT id FROM items`. */
+function readIds(path: string): Set<string> {
+  const j = JSON.parse(readFileSync(path, 'utf8'));
+  const rows = Array.isArray(j) && j[0]?.results ? j.flatMap((r: { results: { id: string }[] }) => r.results) : j;
+  return new Set(rows.map((r: string | { id: string }) => (typeof r === 'string' ? r : r.id)));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const start = process.argv[2] ?? dayKey(Date.now());
+  const args = process.argv.slice(2);
+  const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
+  const exclude = flag('--exclude');
+  const start = args[0] ?? dayKey(Date.now());
   let secret = process.env.ASSEMBLE_SECRET ?? '';
   if (!secret) {
     secret = randomBytes(16).toString('hex');
     console.warn('ASSEMBLE_SECRET not set: using a random order (set it to make the order reproducible).');
   }
   const bank = Object.values(loadBank()).flat();
-  const days = assemble(bank, start, Infinity, secret);
+  const used = exclude ? readIds(exclude) : new Set<string>();
+  const days = assemble(bank, start, Infinity, secret, used);
   mkdirSync(new URL('../seed/', import.meta.url).pathname, { recursive: true });
-  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days));
-  console.log(`${days.length} days assembled (last: ${days[days.length - 1]?.day ?? 'none'})`);
+  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days, { append: !!exclude }));
+  console.log(`${days.length} days assembled (last: ${days[days.length - 1]?.day ?? 'none'})${exclude ? `, skipping ${used.size} items already loaded (append-only seed)` : ''}`);
 }

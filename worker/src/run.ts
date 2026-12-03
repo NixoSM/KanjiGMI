@@ -57,6 +57,11 @@ export async function start(req: Request, env: Env, now: number): Promise<{ body
   const day = dayKey(now);
   let run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ?').bind(pid, day).first<RunRow>();
   if (!run) {
+    // a reload just after the 04:00 JST rollover resumes yesterday's unfinished run
+    run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ? AND finished = 0 AND q_started_at > ?')
+      .bind(pid, dayKey(now - 86400_000), now - 3600_000).first<RunRow>();
+  }
+  if (!run) {
     if (!(await dayItems(env.DB, day))) throw new HttpError(503, 'no questions today');
     const ip = await ipHash(req, day, env.SALT);
     const other = await env.DB.prepare('SELECT 1 FROM runs WHERE day = ? AND ip_hash = ? LIMIT 1').bind(day, ip).first();
@@ -130,17 +135,18 @@ export async function answer(req: Request, env: Env, now: number): Promise<Answe
     stmts.push(db.prepare('INSERT INTO qstats(day, idx, n, ok) VALUES (?, ?, 1, ?) ON CONFLICT(day, idx) DO UPDATE SET n = n + 1, ok = ok + excluded.ok')
       .bind(run.day, index, correct ? 1 : 0));
   }
-  const stored: Stored = { correct, timeout, pct: 0, score, gained, step, done, seed: st.seed };
+  const q = await db.prepare('SELECT n, ok FROM qstats WHERE day = ? AND idx = ?').bind(run.day, index).first<{ n: number; ok: number }>();
+  const n = (q?.n ?? 0) + (run.counted ? 1 : 0), ok = (q?.ok ?? 0) + (run.counted && correct ? 1 : 0);
+  const pct = n > 0 ? Math.round((100 * ok) / n) : correct ? 100 : 0;
+  const stored: Stored = { correct, timeout, pct, score, gained, step, done, seed: st.seed };
   stmts.push(db.prepare('INSERT INTO answers(run_id, idx, correct, ms, result) VALUES (?, ?, ?, ?, ?)')
     .bind(run.id, index, correct ? 1 : 0, elapsed, JSON.stringify(stored)));
   try {
     await db.batch(stmts);
-  } catch {
-    return replay(env, run.id, index, now); // a concurrent duplicate won the race
+  } catch (e) {
+    if (/constraint|unique/i.test(String(e))) return replay(env, run.id, index, now); // a concurrent duplicate won the race
+    throw e;
   }
-  const q = await db.prepare('SELECT n, ok FROM qstats WHERE day = ? AND idx = ?').bind(run.day, index).first<{ n: number; ok: number }>();
-  stored.pct = q && q.n > 0 ? Math.round((100 * q.ok) / q.n) : correct ? 100 : 0;
-  await db.prepare('UPDATE answers SET result = ? WHERE run_id = ? AND idx = ?').bind(JSON.stringify(stored), run.id, index).run();
   const fresh = (await db.prepare('SELECT * FROM runs WHERE id = ?').bind(run.id).first<RunRow>())!;
   return result(db, fresh, index, stored, now);
 }

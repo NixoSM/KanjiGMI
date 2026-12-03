@@ -130,6 +130,16 @@ describe('POST /api/run/answer', () => {
     expect(r.json.next.index).toBe(1);
   });
 
+  it('resumes a run after a reload across the 04:00 JST rollover', async () => {
+    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T18:59:30Z') };
+    const s = await call(c, 'POST', '/api/run/start');
+    c.now = Date.parse('2026-12-10T19:00:30Z');
+    const again = await call(c, 'POST', '/api/run/start');
+    expect(again.json.runId).toBe(s.json.runId);
+    expect(again.json.day).toBe(DAY);
+    expect(again.json.question.remainingMs).toBe(30_000);
+  });
+
   it('finishes after 20 answers and refuses a 21st', async () => {
     const { c, runId } = await started();
     let last: any;

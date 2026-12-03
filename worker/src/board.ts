@@ -37,11 +37,12 @@ export async function postBoard(req: Request, env: Env) {
   const body = (await req.json().catch(() => ({}))) as { runId?: unknown; nick?: unknown };
   const { pid } = playerId(req);
   const run = typeof body.runId === 'string'
-    ? await env.DB.prepare('SELECT id, day, ip_hash, score, finished FROM runs WHERE id = ? AND pid = ?').bind(body.runId, pid)
-      .first<{ id: string; day: string; ip_hash: string; score: number; finished: number }>()
+    ? await env.DB.prepare('SELECT id, day, ip_hash, score, finished, counted FROM runs WHERE id = ? AND pid = ?').bind(body.runId, pid)
+      .first<{ id: string; day: string; ip_hash: string; score: number; finished: number; counted: number }>()
     : null;
   if (!run) throw new HttpError(404, 'no such run');
   if (!run.finished) throw new HttpError(409, 'run not finished');
+  if (!run.counted) throw new HttpError(409, 'only the first run of the day can sign');
   const nick = cleanNick(body.nick);
   if (!nick || blocked(nick)) throw new HttpError(400, 'bad nickname');
   try {

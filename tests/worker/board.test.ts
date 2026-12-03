@@ -64,9 +64,15 @@ describe('leaderboard', () => {
     const a: Client = { ip: '4.0.0.1', now: T0 };
     const b: Client = { ip: '4.0.0.1', now: T0 };
     const ra = await finished(a, 200);
-    const rb = await finished(b, 250);
+    const rb = await finished(b, 250); // forced counted=1 to hit the per-IP rule itself
     expect((await call(a, 'POST', '/api/leaderboard', { runId: ra, nick: 'one' })).status).toBe(200);
     expect((await call(b, 'POST', '/api/leaderboard', { runId: rb, nick: 'two' })).status).toBe(409);
+  });
+
+  it('lets only the first (counted) run of the day sign', async () => {
+    const c: Client = { ip: '4.0.0.9', now: T0 };
+    const runId = await finished(c, 999, 0);
+    expect((await call(c, 'POST', '/api/leaderboard', { runId, nick: 'again' })).status).toBe(409);
   });
 
   it('sorts by score, highest first', async () => {
