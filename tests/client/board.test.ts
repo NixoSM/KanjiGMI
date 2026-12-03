@@ -80,6 +80,7 @@ describe('layoutBoxes', () => {
     slice: { ...base, type: 'slice', input: 'typed', layout: 'slice', answerLen: 6, slices: (['top', 'right', 'bottom', 'left'] as const).map((side) => ({ g, side, keep: 16 })) },
     explode: { ...base, type: 'explode', input: 'tiles', layout: 'explode', answerLen: 4, pieces: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ g, x: (i % 4) * 44 + 3, y: Math.floor(i / 4) * 40 + 2, s: 1 as const })) },
     hub8: { ...base, type: 'hub', layout: 'hub8', choices, lines: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i % 2 ? [null, g] : [g, null])) },
+    hub4: { ...base, type: 'hub', layout: 'hub4', choices, lines: [[g, null], [null, g], [g, null], [null, g]] },
     radical: { ...base, type: 'radical', layout: 'radical', choices, parts: [0, 1, 2, 3].map(() => ({ g, slot: 'left' as const })) },
     radicalTop: { ...base, type: 'radical', layout: 'radical', choices, parts: [0, 1, 2, 3].map(() => ({ g, slot: 'top' as const })) },
     match: { ...base, type: 'match', input: 'match', layout: 'match', pairs: { left: [0, 1, 2].map((i) => ({ id: `l${i}`, g: kana(3) })), right: [0, 1, 2].map((i) => ({ id: `r${i}`, g: kana(5) })) } },
@@ -106,6 +107,30 @@ describe('layoutBoxes', () => {
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i], boxes[j]), `${boxes[i].ref} × ${boxes[j].ref}`).toBe(false);
     });
   }
+  it('swaps the puzzle for the real kanji on reveal: whole kanji for radicals, the half-erased and exploded words', () => {
+    for (const name of ['slice', 'explode', 'radical'] as const) {
+      const boxes = layoutBoxes(views[name], 300, true);
+      expect(boxes.some((b) => b.kind === 'smear' || b.ref?.startsWith('slot.') || b.ref?.startsWith('pieces.') || b.ref?.startsWith('parts.') || b.ref?.startsWith('slices.')), name).toBe(false);
+      const figs = boxes.filter((b) => b.ref?.startsWith('figure.'));
+      expect(figs.map((b) => b.ref), name).toEqual(name === 'radical' ? ['figure.0', 'figure.1', 'figure.2', 'figure.3'] : name === 'slice' ? ['figure.0', 'figure.1', 'figure.2', 'figure.3'] : ['figure.0', 'figure.1']);
+      // in place: the figure stays inside the puzzle's own footprint, so nothing jumps
+      const before = extent(layoutBoxes(views[name], 300)), after = extent(boxes);
+      expect(after.h, name).toBeLessThanOrEqual(before.h);
+    }
+  });
+  it('gives a four-arm compound room to breathe: arrows clear of the box and the kanji', () => {
+    const boxes = layoutBoxes(views.hub4, 300);
+    const arrows = boxes.filter((b) => b.kind === 'arrow'), solids = boxes.filter((b) => b.kind === 'glyph' || b.ref === 'answer');
+    expect(arrows).toHaveLength(4);
+    const gapTo = (a: Box, b: Box) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
+    for (const a of arrows) for (const b of solids) expect(gapTo(a, b), `${a.ref} to ${b.ref}`).toBeGreaterThanOrEqual(6);
+    // the blank-first words sit on the right and bottom arms, so every arrow runs down or right through the box
+    const ans = boxes.find((b) => b.ref === 'answer')!;
+    for (const b of boxes.filter((x) => x.kind === 'glyph')) {
+      const line = Number(b.ref!.split('.')[1]), lead = views.hub4.lines[line][1] === null;
+      if (lead) expect(b.x < ans.x || b.y < ans.y).toBe(true); else expect(b.x > ans.x || b.y > ans.y).toBe(true);
+    }
+  });
   it('draws eight arrows for an eight-arm hub and four dashed boxes for a radical', () => {
     expect(layoutBoxes(views.hub8, 300).filter((b) => b.kind === 'arrow')).toHaveLength(8);
     expect(layoutBoxes(views.radical, 300).filter((b) => b.kind === 'box' && b.ref?.startsWith('slot.'))).toHaveLength(4);
@@ -160,5 +185,28 @@ describe('phoneBoard', () => {
       const { gp, cssH } = phoneBoard(hub8, 354, dpr);
       expect(Math.round(cssH * dpr)).toBeGreaterThanOrEqual(extent(layoutBoxes(hub8, (354 * dpr) / gp)).h * gp);
     }
+  });
+});
+
+import { fitGp } from '../../client/src/layouts';
+describe('fitGp', () => {
+  const g = btoa(String.fromCharCode(...Array(512).fill(0xff)));
+  it('shrinks the glyph pixel until a long sentence and its answer slots fit the board', () => {
+    const v = { index: 3, band: 6, type: 'bunyomi', limitSec: 1, remainingMs: 1, input: 'tiles', layout: 'sentence', answerLen: 4,
+      lines: [Array(13).fill(g), Array(13).fill(g), Array(6).fill(g)], underline: { line: 1, from: 2, to: 4 } } as any;
+    const u = 5 / 6, W = 806 * u, H = 272 * u, gp = fitGp(v, W, H, 2 * u);
+    expect(gp).toBeLessThan(2 * u);
+    const per = Math.floor((W - 4 * gp) / (34 * gp));
+    const rows = Math.ceil(32 / per);
+    expect((rows * 40 + 4 + 44) * gp).toBeLessThanOrEqual(H);
+  });
+  it('leaves a figure that already fits alone', () => {
+    const v = { index: 3, band: 6, type: 'yomi', limitSec: 1, remainingMs: 1, input: 'tiles', layout: 'line', answerLen: 3, lines: [[g, g]] } as any;
+    expect(fitGp(v, 806, 272, 2)).toBe(2);
+  });
+  it('fits a boxed figure and the slots under it', () => {
+    const v = { index: 3, band: 6, type: 'hub', limitSec: 1, remainingMs: 1, input: 'choices', layout: 'hub4', lines: [[g, null], [null, g], [g, null], [null, g]] } as any;
+    const gp = fitGp(v, 400, 120, 2);
+    expect(extent(layoutBoxes(v, 400 / gp)).h * gp).toBeLessThanOrEqual(120);
   });
 });

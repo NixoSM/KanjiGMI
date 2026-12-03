@@ -81,9 +81,10 @@ const HINT: Partial<Record<QType, Pair>> = {
   match: { ja: 'ことばと読みをタップ（キー１〜３・４〜６）', en: 'tap a word, then its reading (keys 1-3, 4-6)' },
 };
 /** The line under the board. `typed`: the answer is typed (Q10 onwards). */
-export const hintFor = (type: QType, n: number, typed = false) => {
+export const hintFor = (type: QType, n: number | undefined, typed = false) => {
   const h = HINT[type];
   if (h) return tr(h);
+  if (n === undefined) return tr(T.typeHint);
   const count = current === 'ja' ? `${COUNT[n] ?? n}文字` : `${EN_COUNT[n] ?? n} kana`;
   return typed ? `${count}${current === 'ja' ? '　' : ', '}${tr(T.typeHint)}` : count;
 };
@@ -150,4 +151,4 @@ export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験�
 export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
 export const slipLabel = (index: number, pct: number) => current === 'ja'
   ? { what: `${qTitle(index)}　正解率`, sub: `今日のクラスの${pct}%が正解` }
-  : { what: `Q${index + 1} · right`, sub: `${pct}% of today's class got it` };
+  : { what: `Q${index + 1} · solve rate`, sub: `${pct}% of today's class got it` };

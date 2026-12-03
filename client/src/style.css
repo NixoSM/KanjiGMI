@@ -136,9 +136,20 @@ body.desktop { display: grid; place-items: center; min-height: 100vh; overflow: 
 .desktop #tiles { position: relative; display: flex; gap: calc(6 * var(--u)); flex-wrap: wrap; }
 .desktop .tile { width: calc(52 * var(--u)); height: calc(56 * var(--u)); }
 .desktop #choices { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(6 * var(--u)); }
-.desktop .choice { gap: 6px; justify-content: center; }
-.desktop .choice { height: calc(56 * var(--u)); }
+.desktop .choice { gap: calc(6 * var(--u)); justify-content: center; height: calc(64 * var(--u)); }
 .desktop #actions { margin-top: calc(12 * var(--u)); }
+.desktop .pbtn { height: calc(48 * var(--u)); font-size: calc(16 * var(--u)); }
+/* desktop notebook paper scales with the stage: padding and the ruled band in stage units, so glyphs keep their size */
+.desktop .choice, .desktop .tile { box-shadow: inset 0 0 0 3px var(--ink), inset 0 calc(-9 * var(--u)) 0 0 var(--rule), inset 0 calc(-12 * var(--u)) 0 0 var(--ink); }
+.desktop .choice { padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(15 * var(--u)); }
+.desktop .choice.on { box-shadow: inset 0 0 0 4px var(--red), inset 0 calc(-9 * var(--u)) 0 0 var(--rule), inset 0 calc(-12 * var(--u)) 0 0 var(--ink); }
+.desktop .tile canvas.gl { top: calc(5 * var(--u)); bottom: calc(15 * var(--u)); height: calc(100% - 20 * var(--u)); }
+.desktop .choice .key { font-size: calc(14 * var(--u)); }
+/* choices: up to two rows of four on the left, the answer button standing beside them */
+.desktop #notebook:has(#choices:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) calc(112 * var(--u)); column-gap: calc(8 * var(--u)); align-items: stretch; align-content: start; }
+.desktop #notebook:has(#choices:not([hidden])) #actions { margin-top: 0; display: flex; }
+.desktop #notebook:has(#choices:not([hidden])) #actions .pbtn { height: auto; flex: 1; }
+.desktop #notebook:has(#choices:not([hidden])) #erase { display: none; }
 .desktop #notebook.extra { height: auto; top: auto; bottom: calc(-14 * var(--u)); padding-bottom: calc(28 * var(--u)); }
 
 /* ---------- mobile: a column, scene cropped to Sensei ---------- */
@@ -193,9 +204,7 @@ body.mobile { min-height: 100dvh; }
 .desktop #sheet { height: calc(64 * var(--u)); }
 .desktop #tiles.many { gap: calc(5 * var(--u)); }
 .desktop #tiles.many .tile { width: calc(36 * var(--u)); height: calc(48 * var(--u)); }
-.desktop #choices.many .choice { height: calc(42 * var(--u)); }
-.desktop #choices.many { gap: calc(4 * var(--u)); }
-.desktop #notebook:has(#choices.many:not([hidden])) #actions, .desktop #notebook:has(#tiles.many:not([hidden])) #actions { margin-top: calc(6 * var(--u)); }
+.desktop #notebook:has(#tiles.many:not([hidden])) #actions { margin-top: calc(6 * var(--u)); }
 #actions.kbon { display: none; }
 .mobile #sheet { height: 56px; }
 

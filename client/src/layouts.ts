@@ -14,7 +14,7 @@ const G = 32, ADV = 34, SLOT = 40;
 
 /** CSS px per glyph pixel. Desktop values are multiples of the stage unit `--u`. */
 export function boardScale(layout: Layout, mode: 'desktop' | 'mobile'): number {
-  if (mode === 'desktop') return layout === 'hub8' ? 1.5 : 2;
+  if (mode === 'desktop') return layout === 'hub8' ? 1.5 : layout === 'hub4' ? 1.75 : 2;
   return layout === 'sentence' || layout === 'match' ? 1 : layout === 'hub4' || layout === 'hub8' || layout === 'fill' ? 1.25 : 1.5;
 }
 
@@ -41,7 +41,29 @@ export const BELOW = 44;
 /** Glyph-pixel width of the answer: the longest choice. */
 const answerChars = (v: QuestionView) => Math.max(1, ...(v.choices ?? []).map((c) => c.g.length));
 
-export function layoutBoxes(v: QuestionView, widthGp: number): Box[] {
+/**
+ * `revealed`: a figure puzzle (radical, slice, explode) shows the real kanji in place of the puzzle,
+ * as `figure.N` boxes inside the puzzle's own footprint.
+ */
+export function layoutBoxes(v: QuestionView, widthGp: number, revealed = false): Box[] {
+  const boxes = puzzleBoxes(v, widthGp);
+  if (!revealed) return boxes;
+  const fig = (i: number, x: number, y: number): Box => ({ kind: 'glyph', x: Math.round(x), y: Math.round(y), w: G, h: G, ref: `figure.${i}` });
+  if (v.layout === 'slice') return boxes.filter((b) => b.kind !== 'smear').map((b) => ({ ...b, ref: `figure.${b.ref!.split('.')[1]}` }));
+  if (v.layout === 'radical') {
+    return v.parts!.map((_, i) => {
+      const cell = boxes.filter((b) => b.ref === `slot.${i}` || b.ref === `parts.${i}`), e = extent(cell), y0 = Math.min(...cell.map((b) => b.y));
+      return fig(i, e.x0 + (e.w - G) / 2, y0 + (e.h - y0 - G) / 2);
+    });
+  }
+  if (v.layout === 'explode') {
+    const e = extent(boxes), y0 = Math.min(...boxes.map((b) => b.y)), n = 2, w = n * ADV - 2;
+    return [0, 1].map((i) => fig(i, e.x0 + (e.w - w) / 2 + i * ADV, y0 + (e.h - y0 - G) / 2));
+  }
+  return boxes;
+}
+
+function puzzleBoxes(v: QuestionView, widthGp: number): Box[] {
   const cx = Math.round(widthGp / 2);
   switch (v.layout) {
     case 'slice': {
@@ -62,6 +84,23 @@ export function layoutBoxes(v: QuestionView, widthGp: number): Box[] {
       const ps = v.pieces!, fw = Math.max(...ps.map((p) => p.x + G * p.s));
       const x0 = Math.round(cx - fw / 2);
       return ps.map((p, i) => ({ kind: 'glyph' as const, x: x0 + p.x, y: p.y + 2, w: G * p.s, h: G * p.s, ref: `pieces.${i}` }));
+    }
+    case 'hub4': {
+      // a cross: words read down or right through the blank, so X□ sits top and left, □X right and bottom;
+      // arrows float halfway in the gap between the box and each kanji
+      const d = 58, cy = d + G / 2, out: Box[] = [];
+      out.push({ kind: 'box', x: cx - SLOT / 2, y: cy - SLOT / 2, w: SLOT, h: SLOT, ref: 'answer' });
+      const lead = v.lines.map((l, i) => ({ l, i })).filter(({ l }) => l[1] === null), tail = v.lines.map((l, i) => ({ l, i })).filter(({ l }) => l[0] === null);
+      const order = lead.length === 2 && tail.length === 2 ? [lead[0], lead[1], tail[0], tail[1]] : v.lines.map((l, i) => ({ l, i }));
+      const arms: [number, number][] = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+      order.forEach(({ l, i }, k) => {
+        const [ux, uy] = arms[k];
+        const known = l.findIndex((g) => g !== null);
+        out.push({ kind: 'glyph', x: cx + ux * d - G / 2, y: cy + uy * d - G / 2, w: G, h: G, ref: `lines.${i}.${known}` });
+        const r = (SLOT / 2 + d - G / 2) / 2;
+        out.push({ kind: 'arrow', x: Math.round(cx + ux * r - 4), y: Math.round(cy + uy * r - 4), w: 8, h: 8, ref: `arrow.${l[1] === null ? 'in' : 'out'}.${i}` });
+      });
+      return out;
     }
     case 'hub8': {
       // a star: eight known characters on the compass points, arrows in reading order, the gap in the middle
@@ -171,4 +210,46 @@ export function phoneBoard(v: QuestionView, cssW: number, dpr: number): { gp: nu
   const s = gp / dpr;
   const below = SLOTS_BELOW.has(v.layout) ? BELOW + 4 : 0;
   return { gp, cssH: Math.ceil((extent(layoutBoxes(v, cssW / s)).h + below + (v.contextLine ? 4 : 0) + 12) * s) };
+}
+
+type Underline = QuestionView['underline'];
+
+/** Re-wraps the server's lines to `width` cells, never splitting the underlined span. */
+export function wrap<T>(lines: T[][], underline: Underline, width: number): { lines: T[][]; underline: Underline } {
+  const flat = lines.flat();
+  let from = -1, to = -1;
+  if (underline) {
+    const off = lines.slice(0, underline.line).reduce((n, l) => n + l.length, 0);
+    from = off + underline.from; to = off + underline.to;
+  }
+  const out: T[][] = [];
+  let ul: Underline;
+  let start = 0;
+  while (start < flat.length) {
+    let end = Math.min(flat.length, start + width);
+    if (from < end && end < to && from > start) end = from;
+    if (from >= start && to <= end && from >= 0) ul = { line: out.length, from: from - start, to: to - start };
+    out.push(flat.slice(start, end));
+    start = end;
+  }
+  return { lines: out, underline: ul };
+}
+
+const LINE_H = 40, SLOT_H = 44;
+/**
+ * The glyph pixel to paint at: `gp`, or less when the figure and its answer row would run off the board.
+ * Hit-testing must use the same value, so both go through here.
+ */
+export function fitGp(v: QuestionView, W: number, H: number, gp: number): number {
+  for (let pass = 0; pass < 3; pass++) {
+    let units: number;
+    if ((v.layout === 'line' || v.layout === 'sentence') && !v.contextLine) {
+      const per = Math.max(4, Math.floor((W - 4 * gp) / (34 * gp)));
+      units = wrap(v.lines, v.underline, per).lines.length * LINE_H + 4 + SLOT_H;
+    } else if (v.layout === 'match') return gp;
+    else units = extent(layoutBoxes(v, W / gp)).h + (SLOTS_BELOW.has(v.layout) ? BELOW : 0) + 4;
+    if (units * gp <= H) return gp;
+    gp = H / units;
+  }
+  return gp;
 }

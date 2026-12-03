@@ -15,6 +15,8 @@ describe('one language at a time', () => {
     expect(qLabel(11)).toBe('Question 12');
     expect(dateLabel('2026-12-03')).toBe('Thu 3 Dec');
     expect(hintFor('yomi', 3)).toBe('three kana');
+    // no count on the hardest typed questions
+    expect(hintFor('yomi', undefined, true)).toBe(tr(T.typeHint));
     expect(playersLabel(1)).toBe('1 player today');
     expect(playersLabel(3)).toBe('3 players today');
     for (const p of Object.values(T)) expect(p.en).not.toMatch(/·/);

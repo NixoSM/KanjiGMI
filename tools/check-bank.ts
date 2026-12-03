@@ -113,7 +113,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     if (!it.split || it.split < 1 || it.split >= (it.parts ?? []).length) errs.push('explode pieces must be split between the two kanji with |');
     checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
   }
-  const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
+  const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.wholes ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
   for (const ch of new Set(all)) if (!ctx.hasGlyph(ch)) errs.push(`no glyph for ${ch}`);
   const graded = it.type === 'bunyomi' && it.target ? [...it.prompt].slice(...it.target).join('')
     : it.type === 'radical' ? (it.wholes ?? []).join('')

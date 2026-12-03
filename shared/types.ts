@@ -84,6 +84,8 @@ export interface AnswerResult {
   correct: boolean;
   timeout: boolean;
   answer: Glyph[];
+  /** radical, slice, explode: the real kanji to draw in place of the puzzle */
+  figure?: Glyph[];
   pct: number;
   score: number;
   gained: number;
