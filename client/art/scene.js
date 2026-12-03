@@ -1,4 +1,4 @@
-function scene(step, pct) {
+export function scene(step, pct) {
   // returns { back: [{x,y,w,h,c}], front: [...], sx, sy } in logical pixels (240 x 150)
   const W = 240, H = 150;
   step = Math.max(0, Math.min(19, step | 0));

@@ -33,6 +33,8 @@ export interface QuestionView {
   tiles?: { id: string; g: Glyph }[];
   choices?: { id: string; g: Glyph[] }[];
   answerLen?: number;
+  /** local end-to-end tests only (E2E=1): the correct pick */
+  _e2e?: { tiles?: string[]; choice?: string };
 }
 
 export interface AnswerResult {

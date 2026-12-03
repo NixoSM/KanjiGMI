@@ -1,4 +1,27 @@
-function compose(step, frame) {
+import base from './base.txt?raw';
+import poseA from './poseA.txt?raw';
+import poseB from './poseB.txt?raw';
+import poseC from './poseC.txt?raw';
+import poseD from './poseD.txt?raw';
+import poseE from './poseE.txt?raw';
+import poseF from './poseF.txt?raw';
+import poseBf from './poseB_front.txt?raw';
+import poseEf from './poseE_front.txt?raw';
+
+const rows = (t) => t.split('\n').filter((l) => l);
+export const DATA = {
+  base: rows(base),
+  poses: {
+    A: { back: rows(poseA), front: null },
+    B: { back: rows(poseB), front: rows(poseBf) },
+    C: { back: rows(poseC), front: null },
+    D: { back: rows(poseD), front: null },
+    E: { back: rows(poseE), front: rows(poseEf) },
+    F: { back: rows(poseF), front: null },
+  },
+};
+
+export function compose(step, frame) {
   // DATA: {base:[64 strings], poses:{A:{back,front}, ...}}
   const W = 40, H = 64;
   const D = DATA;

@@ -40,6 +40,27 @@ describe('assemble', () => {
     const short = items.filter((i) => i.id !== 'b8-0');
     expect(assemble(short, '2026-12-04')).toHaveLength(2);
   });
+  it('spreads every type evenly across days', () => {
+    // a bank shaped like the real one: hubs are the scarcest type
+    const mix: Record<string, number> = { yomi: 0.4, kaki: 0.25, hub: 0.15, bunyomi: 0.2 };
+    const big: Item[] = [];
+    for (let b = 1 as Band; b <= 8; b++) {
+      const per = BANDS.filter((x) => x === b).length * 30;
+      let i = 0;
+      for (const [t, share] of Object.entries(mix))
+        for (let k = 0; k < Math.round(per * share); k++) big.push({ id: `b${b}-${i++}`, band: b, type: t as QType, prompt: 'x', answer: 'y', decoys: [] });
+    }
+    const byIdBig = new Map(big.map((i) => [i.id, i]));
+    const ds = assemble(big, '2026-12-04', Infinity, 'k');
+    expect(ds).toHaveLength(30);
+    for (const d of ds) {
+      const types = d.items.map((id) => byIdBig.get(id)!.type);
+      for (let i = 1; i < 20; i++) expect(types[i]).not.toBe(types[i - 1]);
+      const hubs = types.filter((t) => t === 'hub').length;
+      expect(hubs).toBeGreaterThanOrEqual(1);
+      expect(hubs).toBeLessThanOrEqual(5);
+    }
+  });
   it('respects maxDays', () => {
     expect(assemble(items, '2026-12-04', 1)).toHaveLength(1);
   });

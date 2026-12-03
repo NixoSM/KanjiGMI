@@ -18,6 +18,7 @@ describe('POST /api/run/start', () => {
     expect(r.json.day).toBe(DAY);
     expect(r.json.question.tiles.length).toBe(7);
     expect(r.json.question.answerLen).toBe(3);
+    expect(r.json.question._e2e).toBeUndefined();
     const forbidden = new Set([...'心こころそあかま森林空海木子太山もりはしずかだ']);
     for (const s of strings(r.json)) for (const ch of s) expect(forbidden.has(ch)).toBe(false);
   });
@@ -155,5 +156,15 @@ describe('POST /api/run/answer', () => {
     expect(r.json.pct).toBe(100);
     const db = (env as any).DB as D1Database;
     expect(await db.prepare('SELECT n, ok FROM qstats WHERE idx = 0').first()).toEqual({ n: 1, ok: 1 });
+  });
+});
+
+describe('E2E hook', () => {
+  it('reveals the right tile ids only when E2E=1', async () => {
+    const { call: _c } = await import('./helpers');
+    const c: Client = { ip: '7.7.7.7', now: T0 };
+    const r = await call(c, 'POST', '/api/run/start', undefined, { E2E: '1' });
+    const want = await rightAnswer(r.json.runId, ITEMS[0]);
+    expect(r.json.question._e2e).toEqual(want);
   });
 });

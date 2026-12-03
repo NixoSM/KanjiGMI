@@ -34,11 +34,11 @@ export async function seed() {
 
 export interface Client { pid?: string; ip: string; now: number }
 
-export async function call(c: Client, method: string, path: string, body?: unknown): Promise<{ status: number; json: any; text: string }> {
+export async function call(c: Client, method: string, path: string, body?: unknown, vars: Record<string, string> = {}): Promise<{ status: number; json: any; text: string }> {
   const headers: Record<string, string> = { 'CF-Connecting-IP': c.ip, 'content-type': 'application/json' };
   if (c.pid) headers.cookie = `pid=${c.pid}`;
   const req = new Request(`https://x.test${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
-  const res = await worker.fetch(req, { ...(env as any), NOW_OVERRIDE: String(c.now) }, {} as ExecutionContext);
+  const res = await worker.fetch(req, { ...(env as any), NOW_OVERRIDE: String(c.now), ...vars }, {} as ExecutionContext);
   const set = res.headers.get('set-cookie');
   const m = set && /pid=([^;]+)/.exec(set);
   if (m) c.pid = m[1];

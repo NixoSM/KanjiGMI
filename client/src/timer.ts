@@ -1,0 +1,24 @@
+export const fmt = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** A countdown that renders into `el` and calls `onExpire` once when it reaches zero. */
+export class Countdown {
+  private end = 0;
+  private handle = 0;
+  constructor(private el: HTMLElement, private onExpire: () => void) {}
+  start(remainingMs: number) {
+    this.stop();
+    this.end = performance.now() + remainingMs;
+    const tick = () => {
+      const left = this.end - performance.now();
+      this.el.textContent = fmt(left);
+      this.el.classList.toggle('low', left <= 10_000);
+      if (left <= 0) { this.stop(); this.onExpire(); return; }
+      this.handle = window.setTimeout(tick, Math.min(250, left));
+    };
+    tick();
+  }
+  stop() { clearTimeout(this.handle); }
+}

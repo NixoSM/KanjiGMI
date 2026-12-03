@@ -83,3 +83,10 @@ export function isCorrect(item: Item, st: QState, tiles?: unknown, choice?: unkn
   });
   return chars.every((c) => c !== undefined) && chars.join('') === item.answer;
 }
+
+/** The correct submission. Only ever sent when the deployment sets E2E=1 (local end-to-end tests). */
+export function e2ePick(item: Item, st: QState): { tiles?: string[]; choice?: string } {
+  if (item.type === 'kaki') return { choice: `c${st.choices!.indexOf(0)}` };
+  const free = st.tiles!.map((ch, i) => ({ ch, id: `t${i}` }));
+  return { tiles: [...item.answer].map((ch) => free.splice(free.findIndex((f) => f.ch === ch), 1)[0].id) };
+}

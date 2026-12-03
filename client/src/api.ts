@@ -1,0 +1,26 @@
+import type { RunState, AnswerResult } from '../../shared/types';
+
+export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method, credentials: 'same-origin',
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (json as { error?: string }).error ?? res.statusText);
+  return json as T;
+}
+
+export interface Stats { day: string; n: number; histogram: number[]; mine?: { score: number; topPct: number } }
+export interface Board { top: { nick: string; score: number }[]; me?: { rank: number; score: number } }
+
+export const api = {
+  start: () => req<RunState>('POST', '/api/run/start'),
+  answer: (runId: string, index: number, pick: { tiles?: string[]; choice?: string }) =>
+    req<AnswerResult>('POST', '/api/run/answer', { runId, index, ...pick }),
+  stats: (day: string) => req<Stats>('GET', `/api/day/stats?day=${day}`),
+  board: (day: string) => req<Board>('GET', `/api/leaderboard?day=${day}`),
+  sign: (runId: string, nick: string) => req<{ ok: true }>('POST', '/api/leaderboard', { runId, nick }),
+};

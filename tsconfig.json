@@ -4,5 +4,6 @@
     "lib": ["ES2022", "DOM"], "types": ["@cloudflare/workers-types", "vite/client", "node", "@cloudflare/vitest-pool-workers/types"],
     "resolveJsonModule": true, "skipLibCheck": true, "noEmit": true, "allowJs": true, "isolatedModules": true
   },
-  "include": ["shared", "worker", "client", "tools", "tests"]
+  "include": ["shared", "worker", "tools", "tests"],
+  "exclude": ["tests/client"]
 }

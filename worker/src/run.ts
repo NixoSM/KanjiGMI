@@ -1,10 +1,10 @@
 import type { Item, RunState, AnswerResult } from '../../shared/types';
 import { BANDS, GRACE_MS, dayKey, limitSec, scoreFor, nextStep } from '../../shared/rules';
 import { makeRng } from './glyphs';
-import { makeState, render, answerGlyphs, isCorrect, type QState } from './view';
+import { makeState, render as renderView, answerGlyphs, isCorrect, e2ePick, type QState } from './view';
 import { playerId, ipHash } from './ident';
 
-export interface Env { DB: D1Database; SALT: string; NOW_OVERRIDE?: string }
+export interface Env { DB: D1Database; SALT: string; NOW_OVERRIDE?: string; E2E?: string }
 
 interface RunRow {
   id: string; pid: string; ip_hash: string; day: string; idx: number; step: number; score: number;
@@ -31,6 +31,13 @@ async function loadItem(db: D1Database, day: string, idx: number): Promise<Item>
 
 const remaining = (item: Item, startedAt: number, now: number) => Math.max(0, limitSec(item.band, item.type) * 1000 - (now - startedAt));
 
+let e2e = false;
+function render(item: Item, index: number, st: QState, remainingMs: number) {
+  const v = renderView(item, index, st, remainingMs);
+  if (e2e) v._e2e = e2ePick(item, st);
+  return v;
+}
+
 async function state(db: D1Database, run: RunRow, now: number): Promise<RunState> {
   const done = run.finished === 1;
   const st: RunState = {
@@ -45,6 +52,7 @@ async function state(db: D1Database, run: RunRow, now: number): Promise<RunState
 }
 
 export async function start(req: Request, env: Env, now: number): Promise<{ body: RunState; setCookie?: string }> {
+  e2e = env.E2E === '1';
   const { pid, setCookie } = playerId(req);
   const day = dayKey(now);
   let run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ?').bind(pid, day).first<RunRow>();
@@ -91,6 +99,7 @@ async function replay(env: Env, runId: string, index: number, now: number): Prom
 }
 
 export async function answer(req: Request, env: Env, now: number): Promise<AnswerResult> {
+  e2e = env.E2E === '1';
   const body = (await req.json().catch(() => ({}))) as { runId?: unknown; index?: unknown; tiles?: unknown; choice?: unknown };
   const run = await ownRun(req, env, body.runId);
   const index = body.index;

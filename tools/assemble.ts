@@ -23,41 +23,104 @@ function addDays(day: string, n: number): string {
   return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400_000).toISOString().slice(0, 10);
 }
 
+function shuffled<T>(xs: T[], rnd: () => number): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/** Orders one day's items (grouped by band, in BANDS order) so no two neighbours share a type. */
+function order(groups: Item[][]): Item[] | null {
+  const out: Item[] = [];
+  const fill = (g: number, left: Item[]): boolean => {
+    if (g === groups.length) return true;
+    if (left.length === 0) return fill(g + 1, groups[g + 1] ?? []);
+    for (let i = 0; i < left.length; i++) {
+      if (out.length && out[out.length - 1].type === left[i].type) continue;
+      out.push(left[i]);
+      if (fill(g, [...left.slice(0, i), ...left.slice(i + 1)])) return true;
+      out.pop();
+    }
+    return false;
+  };
+  return fill(0, groups[0]) ? out : null;
+}
+
+const TYPES: QType[] = ['yomi', 'kaki', 'hub', 'bunyomi'];
+
+/** Every way to fill k slots with types, at most ⌈k/2⌉ of one type so the group can alternate. */
+function mixes(k: number): Record<QType, number>[] {
+  const out: Record<QType, number>[] = [];
+  const rec = (i: number, left: number, cur: number[]) => {
+    if (i === TYPES.length - 1) { cur.push(left); if (Math.max(...cur) <= Math.ceil(k / 2)) out.push(Object.fromEntries(TYPES.map((t, j) => [t, cur[j]])) as Record<QType, number>); cur.pop(); return; }
+    for (let n = 0; n <= left; n++) { cur.push(n); rec(i + 1, left - n, cur); cur.pop(); }
+  };
+  rec(0, k, []);
+  return out;
+}
+
 /**
  * Turns the bank into dated 20-question days. Deterministic for a given secret.
- * Within each band, types are drawn at random weighted by how many of each remain,
- * so a band never ends up with only one type left on its last days.
+ * Day by day, each band picks the mix of types that keeps both its own usage and the
+ * day's overall mix closest to the bank's proportions; then the day is ordered so no
+ * two neighbours share a type.
  */
 export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = ''): Day[] {
   const rnd = rng(secret + '|' + start);
-  const pools = new Map<number, Map<QType, Item[]>>();
-  for (const it of [...bank].sort((a, b) => a.id.localeCompare(b.id))) {
-    const byType = pools.get(it.band) ?? new Map<QType, Item[]>();
-    pools.set(it.band, byType);
-    const list = byType.get(it.type) ?? [];
-    list.splice(Math.floor(rnd() * (list.length + 1)), 0, it);
-    byType.set(it.type, list);
+  const slots = new Map<number, number>();
+  for (const b of BANDS) slots.set(b, (slots.get(b) ?? 0) + 1);
+  const bands = [...slots.keys()];
+  const sorted = [...bank].sort((a, b) => a.id.localeCompare(b.id));
+  const pool = new Map<number, Map<QType, Item[]>>();
+  const total = new Map<number, Record<QType, number>>();
+  let days = maxDays;
+  for (const band of bands) {
+    const items = sorted.filter((i) => i.band === band);
+    days = Math.min(days, Math.floor(items.length / slots.get(band)!));
+    const m = new Map<QType, Item[]>(TYPES.map((t) => [t, shuffled(items.filter((i) => i.type === t), rnd)]));
+    pool.set(band, m);
+    total.set(band, Object.fromEntries(TYPES.map((t) => [t, m.get(t)!.length])) as Record<QType, number>);
   }
+  if (!Number.isFinite(days)) days = 0;
+  const share = Object.fromEntries(TYPES.map((t) => [t, sorted.filter((i) => i.type === t).length / Math.max(1, sorted.length)])) as Record<QType, number>;
   const out: Day[] = [];
-  for (let d = 0; d < maxDays; d++) {
-    // Depth-first over type choices, so a day only fails when no valid order exists.
-    const picked: Item[] = [];
-    const fill = (pos: number, prev: QType | undefined): boolean => {
-      if (pos === BANDS.length) return true;
-      const byType = pools.get(BANDS[pos]);
-      const options = [...(byType?.entries() ?? [])].filter(([t, l]) => t !== prev && l.length > 0);
-      // Most plentiful type first (with a little jitter for near-ties): this keeps every
-      // band mixed until its last day, so no day is left with two same-type items in a row.
-      const order = options.map(([t, l]) => ({ t, l, k: l.length + rnd() * 1.5 })).sort((a, b) => b.k - a.k);
-      for (const { t: type, l: list } of order) {
-        picked.push(list.shift()!);
-        if (fill(pos + 1, type)) return true;
-        list.unshift(picked.pop()!);
+  const snapshot = () => new Map([...pool].map(([b, m]) => [b, new Map([...m].map(([t, l]) => [t, [...l]]))]));
+  for (let d = 0; d < days; d++) {
+    let ordered: Item[] | null = null;
+    // If a day can't be ordered, retry it with more randomness in the mix choice.
+    for (let attempt = 0; attempt < 40 && !ordered; attempt++) {
+      const saved = snapshot();
+      const noise = 0.05 + attempt * 0.5;
+      const dayCount: Record<QType, number> = { yomi: 0, kaki: 0, hub: 0, bunyomi: 0 };
+      const groups: Item[][] = [];
+      let used = 0, stuck = false;
+      for (const band of bands) {
+        const k = slots.get(band)!, m = pool.get(band)!, tot = total.get(band)!;
+        const bandTotal = Object.values(tot).reduce((a, b) => a + b, 0);
+        let best: Record<QType, number> | undefined, bestScore = Infinity;
+        for (const mx of mixes(k)) {
+          if (TYPES.some((t) => mx[t] > m.get(t)!.length)) continue;
+          let score = 0;
+          for (const t of TYPES) {
+            const usedBand = tot[t] - m.get(t)!.length + mx[t];
+            score += (usedBand - (tot[t] / bandTotal) * k * (d + 1)) ** 2;
+            score += 0.6 * (dayCount[t] + mx[t] - share[t] * (used + k)) ** 2;
+          }
+          score += rnd() * noise;
+          if (score < bestScore) { bestScore = score; best = mx; }
+        }
+        if (!best) { stuck = true; break; }
+        const g: Item[] = [];
+        for (const t of TYPES) for (let n = 0; n < best[t]; n++) g.push(m.get(t)!.shift()!);
+        for (const t of TYPES) dayCount[t] += best[t];
+        used += k;
+        groups.push(shuffled(g, rnd));
       }
-      return false;
-    };
-    if (!fill(0, undefined)) break;
-    out.push({ day: addDays(start, d), items: picked.map((i) => i.id) });
+      if (!stuck) ordered = order(groups);
+      if (!ordered) { pool.clear(); for (const [b, m] of saved) pool.set(b, m); }
+    }
+    if (!ordered) break;
+    out.push({ day: addDays(start, d), items: ordered.map((i) => i.id) });
   }
   return out;
 }
