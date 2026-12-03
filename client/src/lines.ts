@@ -45,12 +45,12 @@ export const LINES: Line[][] = [
   [ // 6
     { ja: '次はそうはいかないわよ。', en: 'Enjoy it. The next one bites.' },
     { ja: 'ふふん。本番はここからよ。', en: 'Cute warm-up. Now the real test begins.' },
-    { ja: 'へえ。じゃあ、これはどうかしら。', en: 'Oh? Then try THIS on for size.' },
+    { ja: 'へえ。じゃあ、これはどうかしら。', en: "Oh? Then let's see you handle THIS one." },
   ],
   [ // 7
     { ja: 'ちょ、ちょっと待って。今のも合ってるの？', en: 'Hold on. Hold ON. That was right too?' },
     { ja: 'え、あれ？ 答え、見てないわよね？', en: "You're not peeking, are you? Turn out your pockets." },
-    { ja: 'ふ、ふーん。まあ、たまにはね。', en: 'F-fine. Even a stopped clock, and so on.' },
+    { ja: 'ふ、ふーん。まあ、たまにはね。', en: 'F-fine. Even a broken clock is right twice a day.' },
   ],
   [ // 8 · angry
     { ja: 'なっ……正解ですって！？', en: "Excuse me?! That's... no. That's CORRECT?!" },
@@ -63,7 +63,7 @@ export const LINES: Line[][] = [
     { ja: 'くっ……今のは、たまたまよ！', en: 'That was a FLUKE and we both know it!' },
   ],
   [ // 10
-    { ja: 'もう手加減しないんだから！', en: "That's it. Gloves off. Chalk out." },
+    { ja: 'もう手加減しないんだから！', en: "That's it. No more Miss Nice Teacher." },
     { ja: '本気出すわよ。いいのね！？', en: 'You want hard mode? You GOT hard mode.' },
     { ja: 'なんで分かるのよ……！', en: 'HOW. How do you KNOW these?!' },
   ],
@@ -117,12 +117,12 @@ export const LINES: Line[][] = [
 /** What she says when you miss, per form: the gloat before she steps back. */
 export const MISS: Record<Form, Line[]> = {
   kind: [
-    { ja: 'あらあら、惜しかったわね。', en: 'Ooh, so close! Close-ish. Same building, anyway.' },
+    { ja: 'あらあら、惜しかったわね。', en: 'Ooh, so close! Well... not THAT close.' },
     { ja: 'ドンマイ。次があるわよ。', en: "Oops! That's okay. Mistakes are how we learn. Learn faster." },
     { ja: 'うーん、残念。でも悪くないわ。', en: 'Not quite. But I admire the confidence.' },
   ],
   smug: [
-    { ja: 'ほらね？ やっぱり。', en: 'And there it is. Called it.' },
+    { ja: 'ほらね？ やっぱり。', en: "And there it is. I knew you'd miss that one." },
     { ja: 'はい、残念でした〜。', en: 'Bzzt! Wrong! Do try to keep up.' },
     { ja: 'ふふん、そう来ると思った。', en: 'Exactly the mistake I planned for. Thank you for your cooperation.' },
   ],
@@ -164,7 +164,7 @@ export const CLOSING: Record<Form, Line[]> = {
   angry: [
     { ja: '明日は覚えてなさいよ！', en: "This isn't over! I'm going home to study! I mean, to PREPARE!" },
     { ja: '明日はぜったい、もっと難しくしてやるんだから！', en: "Tomorrow's quiz will be HARDER. I'm writing it angry." },
-    { ja: '……次は負けないんだから！', en: "Rematch. Tomorrow. Bring your A-game. I'm bringing a dictionary." },
+    { ja: '……次は負けないんだから！', en: "Rematch. Tomorrow. Come ready. I'm bringing a dictionary." },
   ],
   scary: [
     { ja: '明日も……来るわよね？', en: "You'll come back tomorrow. Won't you. You will." },

@@ -47,7 +47,7 @@ function order(groups: Item[][]): Item[] | null {
 }
 
 const TYPES: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode'];
-const READING = new Set<QType>(['yomi', 'bunyomi', 'slice']);
+const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
 /** Bands from here on fill the typed half of the day. */
 const TYPED_BAND = 5;
 /** At most this many picks among the typed-half bands, so indices 9–19 hold ≥ 8 reading questions. */

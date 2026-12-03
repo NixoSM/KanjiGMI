@@ -14,11 +14,15 @@ describe('rules', () => {
   it('gives typed questions 15 extra seconds', () => {
     expect(limitSec(5, 'yomi', 9)).toBe(limitSec(5, 'yomi', 8) + 15);
     expect(limitSec(5, 'kaki', 9)).toBe(limitSec(5, 'kaki', 8));
+    // a word to rebuild from its parts before it can be read gets 20 s more
+    expect(limitSec(5, 'explode', 3)).toBe(limitSec(5, 'yomi', 3) + 20);
   });
   it('types reading answers from Q10 on', () => {
     expect(isTyped(8, 'yomi')).toBe(false);
     expect(isTyped(9, 'yomi')).toBe(true);
     expect(isTyped(19, 'slice')).toBe(true);
+    expect(isTyped(9, 'explode')).toBe(true);
+    expect(isTyped(8, 'explode')).toBe(false);
     expect(isTyped(9, 'bunyomi')).toBe(true);
     expect(isTyped(9, 'kaki')).toBe(false);
     expect(isTyped(15, 'radical')).toBe(false);

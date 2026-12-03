@@ -17,19 +17,29 @@ canvas { image-rendering: pixelated; display: block; }
 
 /* ---------- shared widgets ---------- */
 .tile {
-  position: relative; border: 0; padding: 0 0 calc(6 * var(--tu)); cursor: pointer; background: var(--paper);
+  position: relative; border: 0; cursor: pointer; background: var(--paper);
   box-shadow: inset 0 0 0 3px var(--ink), inset 0 -9px 0 0 var(--rule), inset 0 -12px 0 0 var(--ink);
   display: grid; place-items: center; touch-action: manipulation;
 }
 .tile:hover:not(:disabled) { background: var(--ychalk); }
-.tile.used { background: #e8e6dc; box-shadow: inset 0 0 0 3px #9babb2; padding: 0; cursor: default; }
+.tile.used { background: #e8e6dc; box-shadow: inset 0 0 0 3px #9babb2; cursor: default; }
 .tile .key { position: absolute; left: 5px; top: 3px; font-size: 11px; line-height: 1; color: #9babb2; }
 .tile:focus-visible, .pbtn:focus-visible, .choice:focus-visible, #nick:focus-visible { outline: 3px solid #4d9be6; outline-offset: 2px; }
 .choice {
-  border: 0; background: var(--paper); cursor: pointer; padding: 10px 10px 14px; display: flex; align-items: center; gap: 12px;
+  border: 0; background: var(--paper); cursor: pointer; display: flex; align-items: center; gap: 12px;
   box-shadow: inset 0 0 0 3px var(--ink), inset 0 -9px 0 0 var(--rule), inset 0 -12px 0 0 var(--ink); touch-action: manipulation;
 }
 .choice .key { font-size: 14px; color: #9babb2; width: 1em; }
+/* glyphs fill the space above the ruled band at the bottom of each button, never past it */
+.choice, .tile { box-sizing: border-box; }
+.choice { padding: 6px 8px 15px; }
+.tile { padding: 5px 4px 15px; }
+.tile.used { padding: 5px 4px 5px; }
+canvas.gl { height: 100%; width: auto; max-width: 100%; min-width: 0; object-fit: contain; image-rendering: auto; }
+.choice canvas.gl { flex: 0 1 auto; }
+/* a tile is a grid cell, so a percentage height would fall back to the canvas's own 128px: pin it to the tile's face */
+.tile canvas.gl { position: absolute; left: 4px; right: 4px; top: 5px; bottom: 15px; width: calc(100% - 8px); height: calc(100% - 20px); max-width: none; }
+.tile.used canvas.gl { bottom: 5px; height: calc(100% - 10px); }
 .choice:hover { background: var(--ychalk); }
 .choice.on { background: var(--ychalk); box-shadow: inset 0 0 0 4px var(--red), inset 0 -9px 0 0 var(--rule), inset 0 -12px 0 0 var(--ink); }
 .pbtn { font-size: 16px; height: 48px; border: 0; cursor: pointer; color: var(--ink); touch-action: manipulation; }
@@ -126,7 +136,7 @@ body.desktop { display: grid; place-items: center; min-height: 100vh; overflow: 
 .desktop #tiles { position: relative; display: flex; gap: calc(6 * var(--u)); flex-wrap: wrap; }
 .desktop .tile { width: calc(52 * var(--u)); height: calc(56 * var(--u)); }
 .desktop #choices { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(6 * var(--u)); }
-.desktop .choice { padding: 6px; gap: 6px; justify-content: center; }
+.desktop .choice { gap: 6px; justify-content: center; }
 .desktop .choice { height: calc(56 * var(--u)); }
 .desktop #actions { margin-top: calc(12 * var(--u)); }
 .desktop #notebook.extra { height: auto; top: auto; bottom: calc(-14 * var(--u)); padding-bottom: calc(28 * var(--u)); }
@@ -163,7 +173,7 @@ body.mobile { min-height: 100dvh; }
 .mobile #tiles { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .mobile .tile { height: 52px; }
 .mobile #choices { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mobile .choice { height: 56px; padding: 6px; justify-content: center; }
+.mobile .choice { height: 56px; justify-content: center; }
 .mobile #actions { margin-top: 10px; gap: 8px; }
 
 /* ---------- typed answers: an exam-paper strip and a chalk 50音 board ---------- */

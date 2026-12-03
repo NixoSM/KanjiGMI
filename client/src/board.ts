@@ -1,10 +1,12 @@
-import type { Glyph, QuestionView } from '../../shared/types';
-import { layoutBoxes, extent, type Box } from './layouts';
+import { GLYPH_RES, type Glyph, type QuestionView } from '../../shared/types';
+import { layoutBoxes, extent, SLOTS_BELOW, BELOW, type Box } from './layouts';
 
 export const CHALK = '#f3f1e7';
 export const YELLOW = '#fbff86';
 export const RED = '#e83b3b';
+/** Layout units per glyph side; the bitmap has GLYPH_RES bits per side. */
 const GRID = 32;
+const ROW = GLYPH_RES / 8;
 
 const cache = new Map<string, Uint8Array>();
 function bits(g: Glyph): Uint8Array {
@@ -17,21 +19,31 @@ function bits(g: Glyph): Uint8Array {
   return b;
 }
 
-/** Paints a 32×32 glyph bitmap, one scale×scale block per set bit. */
+/** Paints a glyph bitmap into a box of 32 layout units; `scale` is device px per layout unit. */
 export function paintGlyph(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y: number, scale: number, color: string) {
-  const b = bits(g);
-  ctx.fillStyle = color;
-  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
-    if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
-  }
+  paintGlyphPart(ctx, g, x, y, scale, color, 0, 0, GRID);
 }
 
-/** Paints the size×size square of a glyph whose top-left bit is (r0, c0). */
+/**
+ * Paints the size×size square (in layout units) of a glyph whose top-left corner is unit (r0, c0).
+ * Runs of set bits become one rectangle; edges snap to device pixels and never shrink below one,
+ * so no stroke disappears when a bit is smaller than a pixel.
+ */
 export function paintGlyphPart(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y: number, scale: number, color: string, r0: number, c0: number, size: number) {
-  const b = bits(g);
+  const b = bits(g), k = GLYPH_RES / GRID, bit = scale / k;
+  const R0 = r0 * k, C0 = c0 * k, N = size * k;
+  const edge = (o: number, i: number) => Math.floor(o + i * bit);
   ctx.fillStyle = color;
-  for (let r = r0; r < r0 + size; r++) for (let c = c0; c < c0 + size; c++) {
-    if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + (c - c0) * scale, y + (r - r0) * scale, scale, scale);
+  for (let r = R0; r < R0 + N; r++) {
+    const y0 = edge(y, r - R0), y1 = Math.max(y0 + 1, edge(y, r - R0 + 1));
+    for (let c = C0; c < C0 + N; c++) {
+      if (!((b[r * ROW + (c >> 3)] >> (7 - (c & 7))) & 1)) continue;
+      let e = c;
+      while (e + 1 < C0 + N && (b[r * ROW + ((e + 1) >> 3)] >> (7 - ((e + 1) & 7))) & 1) e++;
+      const x0 = edge(x, c - C0), x1 = Math.max(x0 + 1, edge(x, e - C0 + 1));
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c = e;
+    }
   }
 }
 
@@ -94,7 +106,7 @@ function glyphAt(q: QuestionView, ref: string): Glyph | null {
 export function boxFrame(q: QuestionView, W: number, H: number, gp: number): { boxes: Box[]; ox: number; oy: number } {
   const boxes = layoutBoxes(q, W / gp);
   const ext = extent(boxes);
-  const below = q.layout === 'slice' ? 44 : 0;
+  const below = SLOTS_BELOW.has(q.layout) ? BELOW : 0;
   const oy = Math.max(0, Math.round((H / gp - ext.h - below) / 2)) * gp;
   return { boxes, ox: 0, oy };
 }
@@ -234,11 +246,7 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
   for (const b of boxes) {
     const ref = b.ref ?? '';
     if (b.kind === 'glyph') { const g = glyphAt(q, ref); if (g) paintGlyph(ctx, g, X(b.x), Y(b.y), gp * (b.w / 32), CHALK); continue; }
-    if (b.kind === 'quarter') {
-      const q4 = Number(ref.slice(ref.lastIndexOf('q') + 1));
-      paintGlyphPart(ctx, glyphAt(q, ref)!, X(b.x), Y(b.y), gp, CHALK, Math.floor(q4 / 2) * 16, (q4 % 2) * 16, 16);
-      continue;
-    }
+    if (b.kind === 'smear') { paintSmear(ctx, X(b.x), Y(b.y), b.w * gp, b.h * gp, gp, Number(ref.slice(6))); continue; }
     if (b.kind === 'arrow') {
       // chevron pointing into the centre (X□ reads arm → centre) or out of it
       const c = boxes.find((x) => x.ref === 'answer')!;
@@ -287,12 +295,25 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
     if (!a || !b) continue;
     chalkLine(ctx, X(a.x + a.w), Y(a.y + a.h / 2), X(b.x), Y(b.y + b.h / 2), gp);
   }
-  if (q.layout === 'slice') {
+  if (SLOTS_BELOW.has(q.layout)) {
     const ext = extent(boxes);
     const r = slots(q.answerLen ?? 0, Y(ext.h + 4));
     mark = { x: r.x0, y: Y(ext.h + 4), w: r.w, h: r.h };
   }
   return mark;
+}
+
+/** Where the eraser went: a pale wash with a few streaks along the stroke of the wipe. */
+function paintSmear(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gp: number, k: number) {
+  ctx.fillStyle = 'rgba(243,241,231,0.08)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(243,241,231,0.07)';
+  const along = w >= h, len = along ? w : h, across = along ? h : w;
+  for (let i = 0; i < 4; i++) {
+    const o = Math.floor(((i * 7 + k * 3) % 11) / 11 * across);
+    const s = Math.floor(((i * 5 + k) % 7) / 7 * len * 0.3);
+    if (along) ctx.fillRect(x + s, y + o, len - s, gp); else ctx.fillRect(x + o, y + s, gp, len - s);
+  }
 }
 
 /** A hand-drawn chalk line: blocks stepped from one point to another. */

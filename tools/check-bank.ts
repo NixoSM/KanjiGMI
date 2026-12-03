@@ -108,14 +108,10 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
       }
     }
   } else if (it.type === 'explode') {
-    if (it.decoys.length !== 7) errs.push('explode needs 7 decoys');
-    if ((it.parts ?? []).length < 2) errs.push('explode needs at least 2 pieces');
-    const ac = ctx.components.get(it.answer);
-    if (!ac) warn(`WARN no components for ${it.answer}`);
-    else for (const d of it.decoys) {
-      const dc = ctx.components.get(d);
-      if (d === it.answer || (dc && [...ac].every((x) => dc.has(x)))) errs.push(`decoy ${d} holds every component of ${it.answer}`);
-    }
+    if ([...it.prompt].length !== 2 || ![...it.prompt].every(isKanji)) errs.push('explode word must be two kanji');
+    if ((it.parts ?? []).length < 3) errs.push('explode needs at least 3 pieces');
+    if (!it.split || it.split < 1 || it.split >= (it.parts ?? []).length) errs.push('explode pieces must be split between the two kanji with |');
+    checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
   }
   const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
   for (const ch of new Set(all)) if (!ctx.hasGlyph(ch)) errs.push(`no glyph for ${ch}`);
@@ -156,7 +152,7 @@ export function reviewSheet(bands: Record<number, Item[]>, warnings: string[]): 
         : it.type === 'kaki' ? `${it.prompt} 「${it.context}」 ⚑ check the phrase excludes every decoy`
         : it.type === 'fill' ? `${it.prompt} (${it.reading})`
         : it.type === 'radical' ? `${it.slot} ${it.wholes!.join(' ')}`
-        : it.type === 'explode' ? it.parts!.join('+')
+        : it.type === 'explode' ? `${it.prompt} = ${it.parts!.join('+')}`
         : it.prompt;
       const w = warnings.filter((x) => x.startsWith(it.id + ':')).map((x) => x.slice(it.id.length + 2));
       lines.push(`- ${it.id} [${it.type}] ${q} → **${it.answer}** (decoys: ${it.decoys.join(' ')})${w.length ? ' ⚠ ' + w.join('; ') : ''}`);

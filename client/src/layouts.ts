@@ -3,11 +3,12 @@ import type { QuestionView, Layout } from '../../shared/types';
 /**
  * Pure board geometry, in glyph pixels (one bit of a 32×32 glyph = 1 unit).
  * `ref` says what goes in the box: a glyph path such as `lines.0.1`, `pieces.2`,
- * `slices.0.q3`, `pairs.left.1.0`; `answer` for the slot the picked kanji fills;
+ * `slices.0`, `pairs.left.1.0`; `answer` for the slot the picked kanji fills;
  * `slot.N` for a radical's dashed box; `dot.l0` / `dot.r2` for matching dots;
- * `arrow.in.N` / `arrow.out.N` for hub arrows; `underline` for a context gap.
+ * `arrow.in.N` / `arrow.out.N` for hub arrows; `underline` for a context gap; `smear.N` for the
+ * eraser marks over the wiped half of a sliced kanji.
  */
-export interface Box { kind: 'glyph' | 'quarter' | 'box' | 'arrow' | 'line'; x: number; y: number; w: number; h: number; ref?: string }
+export interface Box { kind: 'glyph' | 'smear' | 'box' | 'arrow' | 'line'; x: number; y: number; w: number; h: number; ref?: string }
 
 const G = 32, ADV = 34, SLOT = 40;
 
@@ -33,10 +34,9 @@ function answerAfter(x: number, cy: number): Box[] {
   ];
 }
 
-// quarters sit 4 apart and move at most 2 either way, so they can touch but never overlap
-const QUARTER_GAP = 4, KANJI_GAP = 10;
-const nudge = (n: number) => Math.max(-2, Math.min(2, Math.round(n * 0.67)));
-const SLICE_W = 2 * 16 + QUARTER_GAP;
+/** Layouts whose answer is a reading typed or tiled into slots under the figure. */
+export const SLOTS_BELOW = new Set<Layout>(['slice', 'explode']);
+export const BELOW = 44;
 
 /** Glyph-pixel width of the answer: the longest choice. */
 const answerChars = (v: QuestionView) => Math.max(1, ...(v.choices ?? []).map((c) => c.g.length));
@@ -45,23 +45,23 @@ export function layoutBoxes(v: QuestionView, widthGp: number): Box[] {
   const cx = Math.round(widthGp / 2);
   switch (v.layout) {
     case 'slice': {
-      // each kanji falls apart into four quarters, nudged by the server's offsets; the gaps keep them apart
-      const n = v.slices!.length, total = n * SLICE_W + (n - 1) * KANJI_GAP;
-      const x0 = Math.round(cx - total / 2), out: Box[] = [];
+      // each kanji half wiped off the board: the surviving half in chalk, an eraser smear over the rest
+      const n = v.slices!.length, step = G + 12, x0 = Math.round(cx - (n * step - 12) / 2), out: Box[] = [];
       v.slices!.forEach((s, k) => {
-        s.off.forEach(([dx, dy], q) => {
-          const x = x0 + k * (SLICE_W + KANJI_GAP) + (q % 2) * (16 + QUARTER_GAP) + nudge(dx);
-          const y = 2 + Math.floor(q / 2) * (16 + QUARTER_GAP) + nudge(dy);
-          out.push({ kind: 'quarter', x, y, w: 16, h: 16, ref: `slices.${k}.q${q}` });
-        });
+        const x = x0 + k * step, y = 2, gone = G - s.keep;
+        out.push({ kind: 'smear', ref: `smear.${k}`, ...(s.side === 'top' ? { x, y: y + s.keep, w: G, h: gone }
+          : s.side === 'bottom' ? { x, y, w: G, h: gone }
+          : s.side === 'left' ? { x: x + s.keep, y, w: gone, h: G }
+          : { x, y, w: gone, h: G }) });
+        out.push({ kind: 'glyph', x, y, w: G, h: G, ref: `slices.${k}` });
       });
       return out;
     }
     case 'explode': {
-      const FW = 96, FH = 64, total = FW + 24 + SLOT;
-      const x0 = Math.round(cx - total / 2);
-      const out: Box[] = v.pieces!.map((p, i) => ({ kind: 'glyph' as const, x: x0 + p.x, y: p.y, w: G * p.s, h: G * p.s, ref: `pieces.${i}` }));
-      return [...out, ...answerAfter(x0 + FW, FH / 2)];
+      // the server's jittered grid, centred
+      const ps = v.pieces!, fw = Math.max(...ps.map((p) => p.x + G * p.s));
+      const x0 = Math.round(cx - fw / 2);
+      return ps.map((p, i) => ({ kind: 'glyph' as const, x: x0 + p.x, y: p.y + 2, w: G * p.s, h: G * p.s, ref: `pieces.${i}` }));
     }
     case 'hub8': {
       // a star: eight known characters on the compass points, arrows in reading order, the gap in the middle
@@ -169,6 +169,6 @@ export function extent(boxes: Box[]): { w: number; h: number; x0: number } {
 export function phoneBoard(v: QuestionView, cssW: number, dpr: number): { gp: number; cssH: number } {
   const gp = Math.max(1, Math.round(boardScale(v.layout, 'mobile') * dpr));
   const s = gp / dpr;
-  const below = v.layout === 'slice' ? 48 : 0;
+  const below = SLOTS_BELOW.has(v.layout) ? BELOW + 4 : 0;
   return { gp, cssH: Math.ceil((extent(layoutBoxes(v, cssW / s)).h + below + (v.contextLine ? 4 : 0) + 12) * s) };
 }

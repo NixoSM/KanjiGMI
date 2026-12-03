@@ -72,10 +72,12 @@ describe('checkItem: new formats', () => {
     const r: Item = { id: 'b3-002', band: 3, type: 'radical', prompt: '', slot: 'left', wholes: ['海', '海', '海', '海'], parts: ['毎', '毎', '毎', '毎'], answer: '氵', decoys: ['亻', '扌', '木', '冫', '礻', '糸', '言'] };
     expect(checkItem(r, c2).join()).toMatch(/decoy 亻/);
   });
-  it('rejects an exploded decoy that holds every component', () => {
-    const x: Item = { id: 'b3-003', band: 3, type: 'explode', prompt: '', answer: '樹', parts: ['木', '士', '口', '寸'], decoys: ['澍', '檀', '檀', '檀', '檀', '檀', '檀'] };
-    expect(checkItem(x, c2).join()).toMatch(/decoy 澍/);
-  });
+  const x = (prompt: string, parts: string[], split = 4): Item => ({ id: 'b3-003', band: 3, type: 'explode', prompt, parts, split, answer: 'じゅもく', decoys: ['あ', 'い', 'う', 'え', 'お', 'か', 'き'] });
+  it('accepts an exploded two-kanji word', () => expect(checkItem(x('樹木', ['木', '士', '口', '寸', '木']), { ...c2, readings: new Map([['樹木', new Set(['じゅもく'])]]) })).toEqual([]));
+  it('rejects an exploded word that is not two kanji', () => expect(checkItem(x('樹', ['木', '士', '口', '寸']), c2).join()).toMatch(/two kanji/));
+  it('rejects an exploded word with too few pieces', () => expect(checkItem(x('樹木', ['樹', '木'], 1), c2).join()).toMatch(/pieces/));
+  it('rejects an exploded word whose pieces are not split between its two kanji', () => expect(checkItem(x('樹木', ['木', '士', '口', '寸', '木'], 5), c2).join()).toMatch(/split/));
+  it('checks the exploded word\'s reading', () => expect(checkItem(x('樹木', ['木', '士', '口', '寸', '木']), { ...c2, readings: new Map([['樹木', new Set(['きぎ'])]]) }).join()).toMatch(/not a known reading/));
 });
 
 describe('checkBank: variety', () => {
