@@ -20,7 +20,7 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
   yomi: { ja: '読みを書け', en: 'write the reading' },
   bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
   kaki: { ja: '漢字を選べ', en: 'choose the kanji' },
-  hub: { ja: '□に入る漢字は', en: 'one kanji fits every □' },
+  hub: { ja: '□に入る漢字は', en: 'which kanji completes all four words?' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
