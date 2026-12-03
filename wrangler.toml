@@ -14,5 +14,4 @@ database_name = "kanji-classroom"
 database_id = "REPLACE_WITH_YOUR_D1_ID"
 migrations_dir = "migrations"
 
-[vars]
-SALT = "change-me-in-production"
+# SALT (for hashing IPs) is a secret: `wrangler secret put SALT`. Local dev falls back to a fixed dev salt.

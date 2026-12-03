@@ -4,7 +4,7 @@ import { makeRng } from './glyphs';
 import { makeState, render as renderView, answerGlyphs, isCorrect, e2ePick, type QState } from './view';
 import { playerId, ipHash } from './ident';
 
-export interface Env { DB: D1Database; SALT: string; NOW_OVERRIDE?: string; E2E?: string }
+export interface Env { DB: D1Database; SALT?: string; NOW_OVERRIDE?: string; E2E?: string }
 
 interface RunRow {
   id: string; pid: string; ip_hash: string; day: string; idx: number; step: number; score: number;

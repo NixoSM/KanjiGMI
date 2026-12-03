@@ -8,7 +8,8 @@ export function playerId(req: Request): { pid: string; setCookie?: string } {
   return { pid, setCookie: `pid=${pid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${400 * 86400}` };
 }
 
-export async function ipHash(req: Request, day: string, salt: string): Promise<string> {
+export async function ipHash(req: Request, day: string, salt: string | undefined): Promise<string> {
+  if (!salt) salt = 'insecure-local-dev-salt'; // production sets SALT with `wrangler secret put SALT`
   const ip = req.headers.get('CF-Connecting-IP') ?? '0.0.0.0';
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}|${day}|${salt}`));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
