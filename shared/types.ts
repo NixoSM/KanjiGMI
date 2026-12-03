@@ -49,9 +49,28 @@ export interface QuestionView {
   tiles?: { id: string; g: Glyph }[];
   choices?: { id: string; g: Glyph[] }[];
   answerLen?: number;
-  /** local end-to-end tests only (E2E=1): the correct pick */
-  _e2e?: { tiles?: string[]; choice?: string };
+  input: InputMode;
+  layout: Layout;
+  /** slice: one per kanji, four quarter offsets (glyph px), quarters in TL TR BL BR order */
+  slices?: { g: Glyph; off: [number, number][] }[];
+  /** explode: components on a 96×64 glyph-pixel field, scale 1 or 2 */
+  pieces?: { g: Glyph; x: number; y: number; s: 1 | 2 }[];
+  /** radical: leftover parts and where the radical goes */
+  parts?: { g: Glyph; slot: Slot }[];
+  /** match: words on the left, shuffled readings on the right */
+  pairs?: { left: { id: string; g: Glyph[] }[]; right: { id: string; g: Glyph[] }[] };
+  /** kaki: the context phrase, null where the word goes */
+  contextLine?: (Glyph | null)[];
+  /** fill: the word's reading */
+  readingLine?: Glyph[];
+  /** local end-to-end tests only (E2E=1): the correct submission */
+  _e2e?: Submission;
 }
+
+export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode';
+
+/** What the client posts as an answer (besides runId and index). */
+export interface Submission { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] }
 
 export interface AnswerResult {
   correct: boolean;

@@ -1,4 +1,4 @@
-import type { Item, RunState, AnswerResult } from '../../shared/types';
+import type { Item, RunState, AnswerResult, Submission } from '../../shared/types';
 import { BANDS, GRACE_MS, dayKey, limitSec, scoreFor, nextStep } from '../../shared/rules';
 import { makeRng } from './glyphs';
 import { makeState, render as renderView, answerGlyphs, isCorrect, e2ePick, type QState } from './view';
@@ -68,7 +68,7 @@ export async function start(req: Request, env: Env, now: number): Promise<{ body
     const item = await loadItem(env.DB, day, 0);
     const id = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO runs(id, pid, ip_hash, day, counted, q_started_at, q_state) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(pid, day) DO NOTHING')
-      .bind(id, pid, ip, day, other ? 0 : 1, now, JSON.stringify(makeState(item, makeRng()))).run();
+      .bind(id, pid, ip, day, other ? 0 : 1, now, JSON.stringify(makeState(item, 0, makeRng()))).run();
     run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ?').bind(pid, day).first<RunRow>();
   }
   return { body: await state(env.DB, run!, now), setCookie };
@@ -105,7 +105,8 @@ async function replay(env: Env, runId: string, index: number, now: number): Prom
 
 export async function answer(req: Request, env: Env, now: number): Promise<AnswerResult> {
   e2e = env.E2E === '1';
-  const body = (await req.json().catch(() => ({}))) as { runId?: unknown; index?: unknown; tiles?: unknown; choice?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { runId?: unknown; index?: unknown } & Submission;
+  if (body.typed !== undefined && (typeof body.typed !== 'string' || body.typed.length > 40)) throw new HttpError(400, 'bad typed answer');
   const run = await ownRun(req, env, body.runId);
   const index = body.index;
   if (typeof index !== 'number' || !Number.isInteger(index)) throw new HttpError(400, 'bad index');
@@ -117,14 +118,14 @@ export async function answer(req: Request, env: Env, now: number): Promise<Answe
   const limit = limitSec(item.band, item.type, index);
   const elapsed = now - run.q_started_at;
   const timeout = elapsed > limit * 1000 + GRACE_MS;
-  const correct = !timeout && isCorrect(item, st, body.tiles, body.choice);
+  const correct = !timeout && isCorrect(item, st, body);
   const gained = correct ? scoreFor(item.band, Math.min(elapsed, limit * 1000), limit) : 0;
   const step = nextStep(run.step, correct);
   const score = run.score + gained;
   const done = index + 1 >= BANDS.length;
 
   let nextState = '{}';
-  if (!done) nextState = JSON.stringify(makeState(await loadItem(env.DB, run.day, index + 1), makeRng()));
+  if (!done) nextState = JSON.stringify(makeState(await loadItem(env.DB, run.day, index + 1), index + 1, makeRng()));
 
   const db = env.DB;
   const stmts = [

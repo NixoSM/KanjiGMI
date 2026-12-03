@@ -83,3 +83,15 @@ export function matchesReading(input: string, answers: string[]): boolean {
   const { kana, rest } = toKana(input, true);
   return rest === '' && answers.includes(kana);
 }
+
+const SMALL: Record<string, string> = { ぁ: 'xa', ぃ: 'xi', ぅ: 'xu', ぇ: 'xe', ぉ: 'xo', ゃ: 'xya', ゅ: 'xyu', ょ: 'xyo', っ: 'xtu', ゎ: 'xwa', ゕ: 'xka', ゖ: 'xke', ん: 'nn', ー: '-', を: 'wo', ゔ: 'vu' };
+let REVERSE: Map<string, string> | undefined;
+/** A romaji spelling that converts back to exactly `kana` (one key per kana; used by tests and E2E only). */
+export function toRomaji(kana: string): string {
+  if (!REVERSE) {
+    REVERSE = new Map();
+    for (const [k, v] of Object.entries(T)) if ([...v].length === 1 && !REVERSE.has(v) && /^[a-z]+$/.test(k) && k !== 'nn') REVERSE.set(v, k);
+    for (const [k, v] of Object.entries(SMALL)) REVERSE.set(k, v);
+  }
+  return [...kana].map((c) => REVERSE!.get(c) ?? c).join('');
+}

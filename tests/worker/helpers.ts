@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:test';
 import worker from '../../worker/src/index';
 import { BANDS, dayKey } from '../../shared/rules';
-import type { Item, QType } from '../../shared/types';
+import type { Item, QType, Submission } from '../../shared/types';
+import { toRomaji } from '../../shared/romaji';
 
 export const T0 = Date.parse('2026-12-10T03:00:00Z'); // 12:00 JST
 export const DAY = dayKey(T0);
@@ -54,23 +55,25 @@ export function correctTiles(q: any, answer: string, decode: (id: string) => str
 }
 
 /** The private state of the run's current question, read from the database (tests only). */
-export async function stateOf(runId: string): Promise<{ tiles?: string[]; choices?: number[] }> {
+export async function stateOf(runId: string): Promise<{ tiles?: string[]; choices?: number[]; typed?: boolean; match?: number[] }> {
   const db = (env as any).DB as D1Database;
   const r = await db.prepare('SELECT q_state FROM runs WHERE id = ?').bind(runId).first<{ q_state: string }>();
   return JSON.parse(r!.q_state);
 }
 
 /** A correct submission for the run's current question. */
-export async function rightAnswer(runId: string, it: Item): Promise<{ tiles?: string[]; choice?: string }> {
+export async function rightAnswer(runId: string, it: Item): Promise<Submission> {
   const st = await stateOf(runId);
-  if (it.type === 'kaki') return { choice: `c${st.choices!.indexOf(0)}` };
+  if (st.choices) return { choice: `c${st.choices.indexOf(0)}` };
+  if (st.typed) return { typed: toRomaji(it.answer) };
   const free = st.tiles!.map((ch, i) => ({ ch, id: `t${i}` }));
   return { tiles: [...it.answer].map((ch) => free.splice(free.findIndex((f) => f.ch === ch), 1)[0].id) };
 }
 
-export async function wrongAnswer(runId: string, it: Item): Promise<{ tiles?: string[]; choice?: string }> {
+export async function wrongAnswer(runId: string, it: Item): Promise<Submission> {
   const st = await stateOf(runId);
-  if (it.type === 'kaki') return { choice: `c${st.choices!.indexOf(1)}` };
+  if (st.choices) return { choice: `c${st.choices.indexOf(1)}` };
+  if (st.typed) return { typed: 'xxx' };
   const i = st.tiles!.findIndex((ch) => !it.answer.includes(ch));
   return { tiles: [`t${i}`] };
 }
