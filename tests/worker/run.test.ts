@@ -1,0 +1,159 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { env } from 'cloudflare:test';
+import { call, seed, items, stateOf, rightAnswer, wrongAnswer, T0, DAY, type Client } from './helpers';
+
+const ITEMS = items();
+const strings = (v: unknown): string[] =>
+  typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => [k, ...strings(x)]) : [];
+
+beforeEach(seed);
+
+describe('POST /api/run/start', () => {
+  it('starts at question 0 with tiles and no readable characters anywhere', async () => {
+    const c: Client = { ip: '1.1.1.1', now: T0 };
+    const r = await call(c, 'POST', '/api/run/start');
+    expect(r.status).toBe(200);
+    expect(c.pid).toMatch(/^[0-9a-f-]{36}$/);
+    expect(r.json.index).toBe(0);
+    expect(r.json.day).toBe(DAY);
+    expect(r.json.question.tiles.length).toBe(7);
+    expect(r.json.question.answerLen).toBe(3);
+    const forbidden = new Set([...'心こころそあかま森林空海木子太山もりはしずかだ']);
+    for (const s of strings(r.json)) for (const ch of s) expect(forbidden.has(ch)).toBe(false);
+  });
+
+  it('resumes mid-question with the same tiles and less time left', async () => {
+    const c: Client = { ip: '1.1.1.1', now: T0 };
+    const a = await call(c, 'POST', '/api/run/start');
+    c.now = T0 + 20_000;
+    const b = await call(c, 'POST', '/api/run/start');
+    expect(b.json.runId).toBe(a.json.runId);
+    expect(b.json.question.tiles.map((t: any) => t.id)).toEqual(a.json.question.tiles.map((t: any) => t.id));
+    expect(b.json.question.tiles).toEqual(a.json.question.tiles);
+    expect(b.json.question.remainingMs).toBe(90_000 - 20_000);
+  });
+});
+
+describe('POST /api/run/answer', () => {
+  async function started(ip = '1.1.1.1') {
+    const c: Client = { ip, now: T0 };
+    const r = await call(c, 'POST', '/api/run/start');
+    return { c, runId: r.json.runId as string };
+  }
+
+  it('scores a correct answer', async () => {
+    const { c, runId } = await started();
+    c.now += 5_000;
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 0, ...(await rightAnswer(runId, ITEMS[0])) });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ correct: true, timeout: false, step: 1, done: false });
+    expect(r.json.score).toBeGreaterThan(10);
+    expect(r.json.answer).toHaveLength(3);
+    expect(r.json.pct).toBe(100);
+    expect(r.json.next.index).toBe(1);
+    expect(r.json.next.choices).toHaveLength(4);
+  });
+
+  it('accepts the two こ tiles in either order', async () => {
+    const { c, runId } = await started();
+    const st = await stateOf(runId);
+    const ko = st.tiles!.flatMap((ch, i) => (ch === 'こ' ? [`t${i}`] : []));
+    const ro = `t${st.tiles!.indexOf('ろ')}`;
+    expect(ko).toHaveLength(2);
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 0, tiles: [ko[1], ko[0], ro] });
+    expect(r.json.correct).toBe(true);
+  });
+
+  it('rejects using the same tile twice', async () => {
+    const { c, runId } = await started();
+    const st = await stateOf(runId);
+    const ko = `t${st.tiles!.indexOf('こ')}`, ro = `t${st.tiles!.indexOf('ろ')}`;
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 0, tiles: [ko, ro, ko] });
+    expect(r.json.correct).toBe(false);
+  });
+
+  it('is idempotent for a resent answer', async () => {
+    const { c, runId } = await started();
+    const body = { runId, index: 0, ...(await rightAnswer(runId, ITEMS[0])) };
+    const a = await call(c, 'POST', '/api/run/answer', body);
+    c.now += 1_000;
+    const b = await call(c, 'POST', '/api/run/answer', body);
+    expect(b.status).toBe(200);
+    // identical, except that the next question's clock has kept running
+    const { next: na, ...ra } = a.json, { next: nb, ...rb } = b.json;
+    expect(rb).toEqual(ra);
+    expect({ ...nb, remainingMs: 0 }).toEqual({ ...na, remainingMs: 0 });
+    expect(na.remainingMs - nb.remainingMs).toBe(1_000);
+    const s = await call(c, 'POST', '/api/run/start');
+    expect(s.json.score).toBe(a.json.score);
+    expect(s.json.index).toBe(1);
+  });
+
+  it('does not move Sensei up on a wrong answer', async () => {
+    const { c, runId } = await started();
+    const r = await call(c, 'POST', '/api/run/answer', { runId, index: 0, ...(await wrongAnswer(runId, ITEMS[0])) });
+    expect(r.json).toMatchObject({ correct: false, step: 0, score: 0, gained: 0 });
+    expect(r.json.answer).toHaveLength(3);
+  });
+
+  it('rejects an out-of-order index and a stranger\'s run', async () => {
+    const { c, runId } = await started();
+    expect((await call(c, 'POST', '/api/run/answer', { runId, index: 3, tiles: [] })).status).toBe(409);
+    const other: Client = { ip: '2.2.2.2', now: T0 };
+    expect((await call(other, 'POST', '/api/run/answer', { runId, index: 0, tiles: [] })).status).toBe(404);
+  });
+
+  it('turns a late correct answer into a timeout, measured by the server', async () => {
+    const { c, runId } = await started();
+    for (let i = 0; i < 8; i++) {
+      const r = await call(c, 'POST', '/api/run/answer', { runId, index: i, ...(await wrongAnswer(runId, ITEMS[i])) });
+      expect(r.status).toBe(200);
+    }
+    // index 8 is a band-5 bunyomi: limit 150 s, grace 3 s
+    c.now += 151_000;
+    const ok = await call(c, 'POST', '/api/run/answer', { runId, index: 8, ...(await rightAnswer(runId, ITEMS[8])) });
+    expect(ok.json).toMatchObject({ correct: true, timeout: false });
+    c.now += 154_000;
+    const late = await call(c, 'POST', '/api/run/answer', { runId, index: 9, ...(await rightAnswer(runId, ITEMS[9])) });
+    expect(late.json).toMatchObject({ correct: false, timeout: true, gained: 0 });
+  });
+
+  it('keeps the day a run started on across the 04:00 JST rollover', async () => {
+    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T18:59:30Z') };
+    // that instant is 03:59 JST on 12-11, still day 12-10
+    const s = await call(c, 'POST', '/api/run/start');
+    expect(s.json.day).toBe(DAY);
+    c.now = Date.parse('2026-12-10T19:00:30Z');
+    const r = await call(c, 'POST', '/api/run/answer', { runId: s.json.runId, index: 0, ...(await rightAnswer(s.json.runId, ITEMS[0])) });
+    expect(r.json.correct).toBe(true);
+    expect(r.json.next.index).toBe(1);
+  });
+
+  it('finishes after 20 answers and refuses a 21st', async () => {
+    const { c, runId } = await started();
+    let last: any;
+    for (let i = 0; i < 20; i++) {
+      last = await call(c, 'POST', '/api/run/answer', { runId, index: i, ...(await rightAnswer(runId, ITEMS[i])) });
+      expect(last.json.correct).toBe(true);
+    }
+    expect(last.json.done).toBe(true);
+    expect(last.json.next).toBeUndefined();
+    expect(last.json.step).toBe(19);
+    expect((await call(c, 'POST', '/api/run/answer', { runId, index: 20, tiles: [] })).status).toBe(409);
+    const s = await call(c, 'POST', '/api/run/start');
+    expect(s.json).toMatchObject({ done: true, index: 20 });
+    expect(s.json.question).toBeUndefined();
+    expect(s.json.history).toEqual(Array(20).fill(1));
+  });
+
+  it('counts only the first run per IP in the % correct', async () => {
+    const a = await started('9.9.9.9');
+    const b = await started('9.9.9.9');
+    expect(b.runId).not.toBe(a.runId);
+    await call(a.c, 'POST', '/api/run/answer', { runId: a.runId, index: 0, ...(await rightAnswer(a.runId, ITEMS[0])) });
+    const r = await call(b.c, 'POST', '/api/run/answer', { runId: b.runId, index: 0, ...(await wrongAnswer(b.runId, ITEMS[0])) });
+    expect(r.json.pct).toBe(100);
+    const db = (env as any).DB as D1Database;
+    expect(await db.prepare('SELECT n, ok FROM qstats WHERE idx = 0').first()).toEqual({ n: 1, ok: 1 });
+  });
+});
