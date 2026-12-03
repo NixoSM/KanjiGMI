@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import atlas from '../../worker/src/atlas.json';
 import { setAtlas, makeRng } from '../../worker/src/glyphs';
-import { makeState, render, isCorrect, answerGlyphs } from '../../worker/src/view';
+import { makeState, render, isCorrect, answerGlyphs, figureGlyphs } from '../../worker/src/view';
 import { toKana, toRomaji } from '../../shared/romaji';
 import type { Item } from '../../shared/types';
 
@@ -67,6 +67,18 @@ describe('matching', () => {
     const swapped: [string, string][] = [pairs[0], [pairs[1][0], pairs[2][1]], [pairs[2][0], pairs[1][1]]];
     expect(isCorrect(match, st, { pairs: swapped })).toBe(false);
     expect(right).toHaveLength(3);
+  });
+  it('reveals the real kanji behind a radical, half-erased or exploded puzzle, and nothing for the rest', () => {
+    expect(figureGlyphs(radical, 1)).toHaveLength(4);
+    expect(figureGlyphs(slice, 1)).toHaveLength(2);
+    expect(figureGlyphs(explode, 1)).toHaveLength(2);
+    expect(figureGlyphs(yomi, 1)).toBeUndefined();
+  });
+  it('keeps the kana count secret on the hardest typed questions (bands 7 and 8)', () => {
+    expect(view({ ...yomi, band: 6 }, 12).v.answerLen).toBe(3);
+    expect(view({ ...yomi, band: 7 }, 14).v.answerLen).toBeUndefined();
+    expect(view({ ...slice, band: 8 }, 18).v.answerLen).toBeUndefined();
+    expect(view({ ...yomi, band: 7 }, 5).v.answerLen).toBe(3); // tiles still need the count
   });
   it('reveals each word followed by its reading', () => {
     expect(answerGlyphs(match, 1)).toHaveLength('森もり・林はやし・空そら'.length);

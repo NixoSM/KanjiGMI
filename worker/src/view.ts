@@ -92,7 +92,8 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
   const tiles = st.tiles?.map((ch, i) => ({ id: `t${i}`, g: glyph(ch, rnd) }));
   const options = [item.answer, ...item.decoys];
   const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(options[w], rnd) }));
-  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: [...item.answer].length };
+  // the hardest typed questions (bands 7–8) keep the kana count to themselves
+  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && item.band >= 7 ? undefined : [...item.answer].length };
   switch (item.type) {
     case 'yomi':
       return { ...base, ...reading, layout: 'line', lines: [lineGlyphs(item.prompt, rnd)] };
@@ -124,6 +125,12 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
       return { ...base, ...reading, layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })) };
     }
   }
+}
+
+/** On reveal, the real kanji behind a figure puzzle: the four whole kanji of a radical item, the word of a half-erased or exploded one. */
+export function figureGlyphs(item: Item, seed: number): Glyph[] | undefined {
+  const text = item.type === 'radical' ? item.wholes : item.type === 'slice' || item.type === 'explode' ? [...item.prompt] : undefined;
+  return text && text.map((ch, i) => glyph(ch, makeRng((seed ^ (0x51ed27 + i)) >>> 0)));
 }
 
 export function answerGlyphs(item: Item, seed: number): Glyph[] {

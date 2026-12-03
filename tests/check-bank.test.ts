@@ -68,6 +68,10 @@ describe('checkItem: new formats', () => {
     const f: Item = { id: 'b3-001', band: 3, type: 'fill', prompt: '待□', reading: 'たいぐう', answer: '遇', decoys: ['偶', '隅', '寓', '宮', '愚', '遭', '禺'] };
     expect(checkItem(f, c2).join()).toMatch(/decoy 偶/);
   });
+  it('needs a glyph for each whole kanji of a radical item, since the reveal draws them', () => {
+    const r: Item = { id: 'b3-002', band: 3, type: 'radical', prompt: '', slot: 'left', wholes: ['海', '海', '海', '侮'], parts: ['毎', '毎', '毎', '毎'], answer: '氵', decoys: ['扌', '木', '冫', '礻', '糸', '言', '土'] };
+    expect(checkItem(r, { ...c2, hasGlyph: (ch) => ch !== '侮' }).join()).toMatch(/no glyph for 侮/);
+  });
   it('rejects a radical decoy that forms a kanji with a part', () => {
     const r: Item = { id: 'b3-002', band: 3, type: 'radical', prompt: '', slot: 'left', wholes: ['海', '海', '海', '海'], parts: ['毎', '毎', '毎', '毎'], answer: '氵', decoys: ['亻', '扌', '木', '冫', '礻', '糸', '言'] };
     expect(checkItem(r, c2).join()).toMatch(/decoy 亻/);

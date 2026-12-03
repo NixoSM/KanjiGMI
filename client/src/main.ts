@@ -2,7 +2,7 @@ import type { QuestionView, RunState, AnswerResult, Glyph } from '../../shared/t
 import { formOf, BANDS, dayKey } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
-import { boardScale, phoneBoard } from './layouts';
+import { boardScale, phoneBoard, fitGp } from './layouts';
 import { TypedInput, type TypedState } from './typing';
 import { paintSheet } from './sheet';
 import { renderKanaKeyboard } from './kanakb';
@@ -46,7 +46,10 @@ function gpFor(): number {
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
   const mode = layoutFor(innerWidth);
   const s = boardScale(q?.layout ?? 'line', mode);
-  return Math.max(1, Math.round((mode === 'desktop' ? s * u : s) * dpr));
+  // desktop: the exact scale, so the figure keeps its proportions to the board at any window size
+  // (rounding 1.67 up to 2 is what pushed answer rows off the bottom); phones round, and their board grows to fit
+  const gp = mode === 'desktop' ? s * u * dpr : Math.max(1, Math.round(s * dpr));
+  return q ? fitGp(q, boardcv.width, boardcv.height, gp) : gp;
 }
 
 function sizeBoard() {
@@ -54,7 +57,7 @@ function sizeBoard() {
   const desktop = layoutFor(innerWidth) === 'desktop';
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
   const cssW = desktop ? 806 * u : Math.min(innerWidth - 36, 420);
-  let cssH = desktop ? 272 * u : q?.layout === 'hub4' ? 180 : q?.layout === 'sentence' ? 160 : 140;
+  let cssH = desktop ? 272 * u : q?.layout === 'sentence' ? 160 : 140;
   if (!desktop && q && boxed(q)) {
     // phone boards grow to fit the figure, plus answer slots under a sliced word
     cssH = phoneBoard(q, cssW, dpr).cssH;
@@ -261,7 +264,7 @@ function questionText() {
   if (!q) return;
   $('#qno').textContent = qLabel(q.index);
   $('#qask').textContent = tr(ASK[q.type]);
-  $('#hint').textContent = hintFor(q.type, q.answerLen ?? 0, q.input === 'typed');
+  $('#hint').textContent = hintFor(q.type, q.answerLen, q.input === 'typed');
 }
 
 function showQuestion(next: QuestionView) {
@@ -343,7 +346,7 @@ async function submit(expired: boolean) {
   setScore(r.score);
   setSlip(q.index, r.pct);
   setTally(run.history.filter((h) => h).length);
-  boardState = { q, filled: boardState?.filled ?? [], picks: boardState?.picks, reveal: { answer: r.answer, mark: r.correct ? 'right' : 'wrong' } };
+  boardState = { q, filled: boardState?.filled ?? [], picks: boardState?.picks, reveal: { answer: r.answer, figure: r.figure, mark: r.correct ? 'right' : 'wrong' } };
   if (model.kind === 'typed') paintTypedSheet();
   repaint();
   setMagnets(run.history, -1);

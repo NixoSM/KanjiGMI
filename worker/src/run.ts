@@ -1,7 +1,7 @@
 import type { Item, RunState, AnswerResult, Submission } from '../../shared/types';
 import { BANDS, GRACE_MS, dayKey, limitSec, scoreFor, nextStep } from '../../shared/rules';
 import { makeRng } from './glyphs';
-import { makeState, render as renderView, answerGlyphs, isCorrect, e2ePick, type QState } from './view';
+import { makeState, render as renderView, answerGlyphs, figureGlyphs, isCorrect, e2ePick, type QState } from './view';
 import { playerId, ipHash } from './ident';
 
 export interface Env { DB: D1Database; SALT?: string; NOW_OVERRIDE?: string; E2E?: string }
@@ -89,6 +89,8 @@ async function result(db: D1Database, run: RunRow, index: number, s: Stored, now
     correct: s.correct, timeout: s.timeout, answer: answerGlyphs(item, s.seed), pct: s.pct,
     score: s.score, gained: s.gained, step: s.step, done: s.done,
   };
+  const figure = figureGlyphs(item, s.seed);
+  if (figure) out.figure = figure;
   if (!s.done) {
     const next = await loadItem(db, run.day, index + 1);
     out.next = render(next, index + 1, JSON.parse(run.q_state), remaining(next, index + 1, run.q_started_at, now));
