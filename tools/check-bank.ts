@@ -66,7 +66,8 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
   }
   const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? [])].join('');
   for (const ch of new Set(all)) if (!ctx.hasGlyph(ch)) errs.push(`no glyph for ${ch}`);
-  const kanji = [...new Set([it.prompt, it.answer, ...(it.hub ?? [])].join(''))].filter(isKanji);
+  const graded = it.type === 'bunyomi' && it.target ? [...it.prompt].slice(...it.target).join('') : [it.prompt, it.answer, ...(it.hub ?? [])].join('');
+  const kanji = [...new Set(graded)].filter(isKanji);
   const lv = Math.max(0, ...kanji.map((k) => ctx.level(k) ?? 8));
   if (lv > it.band + 1) errs.push(`hardest kanji level ${lv} is above band ${it.band}`);
   else if (lv && lv < it.band - 2) warn(`WARN easy kanji (level ${lv}) for band ${it.band}: difficulty must come from the word`);
