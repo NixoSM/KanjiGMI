@@ -36,3 +36,20 @@ describe('wrap', () => {
     expect(out.underline).toEqual({ line: 0, from: 0, to: 1 });
   });
 });
+
+import { paintBoard } from '../../client/src/board';
+describe('paintBoard', () => {
+  const full = btoa(String.fromCharCode(...Array(128).fill(0xff)));
+  const hub = { index: 3, band: 1, type: 'hub', limitSec: 90, remainingMs: 1, lines: [[full, null], [null, full], [full, null], [null, full]], tiles: [], answerLen: 1 } as any;
+  for (const [W, H, gp] of [[806, 272, 2], [1209, 408, 3], [350, 180, 1], [1050, 540, 4], [700, 360, 3]]) {
+    it(`keeps every compound-puzzle stroke inside a ${W}×${H} board at ${gp}px`, () => {
+      const rects: number[][] = [];
+      const ctx = { fillStyle: '', clearRect() {}, fillRect: (...a: number[]) => rects.push(a) };
+      paintBoard({ width: W, height: H, getContext: () => ctx } as any, { q: hub, filled: [] }, gp);
+      for (const [x, y, w, h] of rects) {
+        expect(x).toBeGreaterThanOrEqual(0); expect(y).toBeGreaterThanOrEqual(0);
+        expect(x + w).toBeLessThanOrEqual(W); expect(y + h).toBeLessThanOrEqual(H);
+      }
+    });
+  }
+});

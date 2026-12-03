@@ -16,6 +16,15 @@ describe('glyph atlas', () => {
     expect(rows.length).toBeLessThanOrEqual(3);
     expect(pop(b)).toBeGreaterThan(30);
   });
+  it('keeps a 1px clear margin so no stroke is clipped, even after the noise shift', () => {
+    for (const ch of ['親', 'ぽ', 'プ', '鬱', '體', '躙', 'げ']) {
+      const b = rasterize(font, ch);
+      const bit = (r: number, c: number) => (b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1;
+      let edge = 0;
+      for (let i = 0; i < 32; i++) edge += bit(0, i) + bit(31, i) + bit(i, 0) + bit(i, 31);
+      expect(edge, ch).toBe(0);
+    }
+  });
   it('rasterizes 詭 densely', () => expect(pop(rasterize(font, '詭'))).toBeGreaterThan(200));
   it('adds fresh noise per request but stays close to the clean glyph', () => {
     const clean = rasterize(font, 'き');
