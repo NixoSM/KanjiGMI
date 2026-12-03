@@ -27,3 +27,12 @@ export function loadLevels(): Map<string, number> {
   secondary.forEach(([k], i) => out.set(k, 4 + Math.floor((i * 3) / secondary.length)));
   return out; // missing → caller treats as 8
 }
+
+/** kanji → its on'yomi in hiragana (jōyō only: old-form jinmeiyō variants look odd as decoys), for homophone decoys. */
+export function loadOnyomi(): Map<string, string[]> {
+  loadLevels(); // makes sure the data is cached
+  const data: Record<string, { grade: number | null; readings_on: string[] }> = JSON.parse(readFileSync(PATH, 'utf8'));
+  const out = new Map<string, string[]>();
+  for (const [k, v] of Object.entries(data)) if (v.grade && v.grade <= 8) out.set(k, v.readings_on.map((o) => o.replace(/[.-]/g, '')));
+  return out;
+}

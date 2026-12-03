@@ -82,7 +82,7 @@ function mixes(k: number): Record<QType, number>[] {
 export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = '', exclude: Set<string> = new Set()): Day[] {
   // The day rules can strand the last days of a tight bank; a few reshuffles usually find a full fit.
   let best: Day[] = [];
-  for (let r = 0; r < 12; r++) {
+  for (let r = 0; r < 60; r++) {
     const { days, possible } = assembleOnce(bank, start, maxDays, secret + (r ? `#${r}` : ''), exclude);
     if (days.length > best.length) best = days;
     if (best.length >= possible) break;
