@@ -16,7 +16,7 @@ const match: Item = { id: 'm', band: 2, type: 'match', prompt: '', answer: '', p
 const slice: Item = { id: 's', band: 6, type: 'slice', prompt: '森林', answer: 'しんりん', decoys: KANA };
 const fill: Item = { id: 'f', band: 3, type: 'fill', prompt: '森□', reading: 'しんりん', answer: '林', decoys: ['子', '太', '山', '木', '空', '海', '女'] };
 const radical: Item = { id: 'r', band: 4, type: 'radical', prompt: '', slot: 'left', wholes: ['林', '林', '林', '林'], parts: ['木', '子', '太', '山'], answer: '木', decoys: ['子', '太', '山', '空', '海', '女', '心'] };
-const explode: Item = { id: 'x', band: 4, type: 'explode', prompt: '森林', answer: 'しんりん', parts: ['木', '木', '木', '木', '木'], decoys: KANA };
+const explode: Item = { id: 'x', band: 4, type: 'explode', prompt: '森林', answer: 'しんりん', parts: ['木', '木', '木', '木', '木'], split: 3, decoys: KANA };
 const ALL = [yomi, kaki, hub8, match, slice, fill, radical, explode];
 
 const view = (it: Item, index: number) => { const st = makeState(it, index, makeRng(7)); return { st, v: render(it, index, st, 1000) }; };
@@ -109,6 +109,9 @@ describe('layouts', () => {
       const a = p[i], b = p[j];
       expect(a.x + 32 <= b.x || b.x + 32 <= a.x || a.y + 32 <= b.y || b.y + 32 <= a.y).toBe(true);
     }
+    // each kanji's pieces stay together: the first kanji's group sits wholly left of the second's, with a gap
+    const right0 = Math.max(...p.slice(0, 3).map((q) => q.x + 32)), left1 = Math.min(...p.slice(3).map((q) => q.x));
+    expect(left1 - right0).toBeGreaterThanOrEqual(16);
   });
   it('gives each format its layout and never sends characters', () => {
     const want = { yomi: 'line', kaki: 'line', hub: 'hub8', match: 'match', slice: 'slice', fill: 'fill', radical: 'radical', explode: 'explode' } as const;

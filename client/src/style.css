@@ -37,6 +37,9 @@ canvas { image-rendering: pixelated; display: block; }
 .tile.used { padding: 5px 4px 5px; }
 canvas.gl { height: 100%; width: auto; max-width: 100%; min-width: 0; object-fit: contain; image-rendering: auto; }
 .choice canvas.gl { flex: 0 1 auto; }
+/* a tile is a grid cell, so a percentage height would fall back to the canvas's own 128px: pin it to the tile's face */
+.tile canvas.gl { position: absolute; left: 4px; right: 4px; top: 5px; bottom: 15px; width: calc(100% - 8px); height: calc(100% - 20px); max-width: none; }
+.tile.used canvas.gl { bottom: 5px; height: calc(100% - 10px); }
 .choice:hover { background: var(--ychalk); }
 .choice.on { background: var(--ychalk); box-shadow: inset 0 0 0 4px var(--red), inset 0 -9px 0 0 var(--rule), inset 0 -12px 0 0 var(--ink); }
 .pbtn { font-size: 16px; height: 48px; border: 0; cursor: pointer; color: var(--ink); touch-action: manipulation; }

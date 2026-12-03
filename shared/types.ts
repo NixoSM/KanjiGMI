@@ -25,6 +25,8 @@ export interface Item {
   pairs?: [string, string][];
   /** radical: the four leftover parts; explode: the pieces of both kanji of the word (prompt) */
   parts?: string[];
+  /** explode: how many of `parts` belong to the first kanji */
+  split?: number;
   /** radical: where the missing radical goes */
   slot?: Slot;
   /** fill: the whole word's reading */

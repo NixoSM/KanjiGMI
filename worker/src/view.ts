@@ -66,11 +66,22 @@ function wipes(item: Item): { side: Side; keep: number }[] {
   return [...item.prompt].map((_, k) => ({ side: SIDES[(h + k) % 4], keep }));
 }
 
-/** Pieces in a jittered two-row grid, shuffled so the two kanji's parts mix; boxes never overlap. */
-function scatter(n: number, rnd: Rng): { x: number; y: number; s: 1 }[] {
-  const cols = Math.ceil(n / 2), cells = shuffle(range(2 * cols), rnd).slice(0, n);
-  // 52×46 cells around 32-unit pieces: up to 20 units of sideways and 14 of vertical jitter, never touching
-  return cells.map((c) => ({ x: (c % cols) * 52 + Math.floor(rnd() * 21), y: Math.floor(c / cols) * 46 + Math.floor(rnd() * 15), s: 1 as const }));
+/**
+ * Each kanji's pieces in their own jittered cluster (one row for two pieces, two rows for more), shuffled
+ * inside it; the first kanji's cluster on the left. Cells are 46×44 around 32-unit pieces, so nothing touches.
+ */
+function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s: 1 }[] {
+  const out: { x: number; y: number; s: 1 }[] = [];
+  let x0 = 0;
+  for (const [from, count] of [[0, split], [split, n - split]]) {
+    const cols = count <= 2 ? count : Math.ceil(count / 2), rows = count <= 2 ? 1 : 2;
+    const cells = shuffle(range(cols * rows), rnd).slice(0, count);
+    cells.forEach((c, i) => {
+      out[from + i] = { x: x0 + (c % cols) * 46 + Math.floor(rnd() * 13), y: Math.floor(c / cols) * 44 + (rows === 1 ? 22 : 0) + Math.floor(rnd() * 11), s: 1 };
+    });
+    x0 += cols * 46 + 24;
+  }
+  return out;
 }
 
 /** What the player sees: glyph bitmaps and opaque ids only. */
@@ -109,7 +120,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
     case 'radical':
       return { ...base, input: 'choices', layout: 'radical', lines: [], parts: item.parts!.map((p) => ({ g: glyph(p, rnd), slot: item.slot! })), choices };
     case 'explode': {
-      const at = scatter(item.parts!.length, rnd);
+      const at = scatter(item.parts!.length, item.split ?? Math.ceil(item.parts!.length / 2), rnd);
       return { ...base, ...reading, layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })) };
     }
   }

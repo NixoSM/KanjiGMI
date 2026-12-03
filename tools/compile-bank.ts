@@ -42,9 +42,10 @@ export function parseLine(line: string): Parsed {
     return { type: 'radical', prompt: '', slot: lhs[0] as Slot, wholes: pairs.map((p) => p[0]), parts: pairs.map((p) => p[1]), answer, decoys: decoys ?? [] };
   }
   if (tag === 'X') {
-    // X 同盟 = 冂 一 口 日 月 皿 / どうめい : the word, every piece of both kanji, the reading
+    // X 同盟 = 冂 一 口 | 日 月 皿 / どうめい : the word, the pieces of each kanji, the reading
     const eq = rest.indexOf('='), sl = rest.indexOf('/');
-    return { type: 'explode', prompt: rest[0], parts: rest.slice(eq + 1, sl), ...reading(rest[sl + 1]) };
+    const pieces = rest.slice(eq + 1, sl), bar = pieces.indexOf('|');
+    return { type: 'explode', prompt: rest[0], parts: pieces.filter((x) => x !== '|'), split: bar, ...reading(rest[sl + 1]) };
   }
   throw new Error('bad line: ' + line);
 }
@@ -56,11 +57,14 @@ function rng(seed: string) {
 }
 function shuffle<T>(a: T[], r: () => number): T[] { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 
-const PAIRS = ['かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ', 'ちぢ', 'つづっ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ', 'やゃ', 'ゆゅ', 'よょ', 'あぁ', 'いぃ', 'うぅ', 'えぇ', 'おぉ',
+const PAIRS = ['かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', 'しじ', 'すず', 'せぜ', 'そぞ', 'ただ', 'ちぢ', 'つづっ', 'てで', 'とど', 'はばぱ', 'ひびぴ', 'ふぶぷ', 'へべぺ', 'ほぼぽ', 'やゃ', 'ゆゅ', 'よょ',
   'ぬめ', 'わねれ', 'るろ', 'さち', 'はほ', 'きさ', 'いり', 'こに', 'うつ', 'おお', 'しじ', 'ちぢ', 'んう', 'ょう', 'ゅう', 'つっ'];
 const COMMON = [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽゃゅょっ'];
 
-/** Near-miss kana tiles: voicing, small kana, lookalikes, then common kana. Never letters of another valid reading. */
+/**
+ * Near-miss kana tiles: voicing, small kana, lookalikes, then common kana. Never letters of another valid reading,
+ * and never a small ぁぃぅぇぉゎ: they are near-invisible traps on a tile, and no answer needs one.
+ */
 export function kanaDecoys(answer: string, readings: Set<string>, seed: string): string[] {
   const r = rng(seed), chars = [...answer];
   const need = Math.max(10, chars.length + 4) - chars.length;

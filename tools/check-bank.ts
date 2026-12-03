@@ -110,6 +110,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
   } else if (it.type === 'explode') {
     if ([...it.prompt].length !== 2 || ![...it.prompt].every(isKanji)) errs.push('explode word must be two kanji');
     if ((it.parts ?? []).length < 3) errs.push('explode needs at least 3 pieces');
+    if (!it.split || it.split < 1 || it.split >= (it.parts ?? []).length) errs.push('explode pieces must be split between the two kanji with |');
     checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
   }
   const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
