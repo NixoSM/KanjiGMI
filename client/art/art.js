@@ -80,7 +80,7 @@ export function compose(step, frame) {
     lidded: [['....', 'LLLL', 'iiei', 'IvvI'], ['....', 'LLLL', 'iiei', 'IvvI'], 2],
     twitch: [['....', 'LLLL', 'iiei', 'IvvI'], ['....', '....', 'LLLL', 'IvvI'], 2],
     angry: [['LL..', 'WLLL', 'WiIW', '.WW.'], ['..LL', 'LLLW', 'WIiW', '.WW.'], 0],
-    shut: [['LL..', '..LL', 'LL..', '....'], ['..LL', 'LL..', '..LL', '....'], 0],
+    shut: [['....', 'LLL.', '...L', '....'], ['....', '.LLL', 'L...', '....'], 0], // squeezed shut, inner ends low (not ^^)
     glare: [['LLLL', '1112', '1121', '1211'], ['LLLL', '1112', '1121', '1211'], 0],
     void: [['LLLL', 'LLLL', 'L4LL', 'LLLL'], ['LLLL', 'LLLL', 'LL4L', 'LLLL'], 0],
     closed: [['....', '....', 'L..L', '.LL.'], ['....', '....', 'L..L', '.LL.'], 0],
@@ -119,8 +119,8 @@ export function compose(step, frame) {
     smirkwide: ['.....M', '....M.', 'MMMM..'],
     strain: ['......', '.M.M.M', 'M.M.M.'],
     frown: ['......', '.MMMM.', 'M....M'],
-    shout: ['MMMMMM', 'MmmmmM', '.MmmM.'],
-    grit: ['......', 'MTTTTM', '.MMMM.'],
+    shout: ['..MM..', '.MmmM.', 'MmmmmM'], // yelling: narrow top, wide bottom (a U shape reads as laughing)
+    grit: ['.MMMM.', 'MTTTTM', 'M....M'], // snarl: teeth under a downturned lip
     thin: ['......', '......', '.MMMM.'],
     creep: ['......', 'M....M', '.MMMM.'],
     serene: ['......', '.M..M.', '..MM..'],

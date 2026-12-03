@@ -48,7 +48,19 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
   await expect(page.locator('#bubble .ja')).toBeEmpty();
   expect(await page.locator('#nbextra').innerText()).not.toMatch(READABLE);
   await page.locator('#copy').click();
+  await expect(page.locator('#note')).toHaveText(/Copied|After-school/);
   const note = await page.locator('#note').innerText();
   const shared = note.includes('Copied') ? await page.evaluate(() => navigator.clipboard.readText()).catch(() => '') : note;
-  if (shared) expect(shared).toMatch(/^After-school Kanji Test \d\d\/\d\d\n(?:[🟩🟥]{5} ){3}[🟩🟥]{5}\nSensei: .+ \| \d+ pts \| top \d+%/u);
+  if (shared) expect(shared).toMatch(/^After-school Kanji Test \d\d\/\d\d\n(?:[🟩🟥]{5} ){3}[🟩🟥]{5}\nSensei: .+ \| \d+ pts \| (?:top \d+%|#\d+ of \d+)/u);
+
+  // signing: type a name and press Enter; the name shows up on today's board
+  // (desktop and mobile share one IP, so only one of them is the counted first run)
+  if (await page.locator('#signform').isVisible()) {
+    await page.locator('#nick').fill('tester');
+    await page.locator('#nick').press('Enter');
+    await expect(page.locator('#results ol')).toContainText('tester');
+    await expect(page.locator('#sign')).toBeDisabled();
+  } else {
+    await expect(page.locator('#results')).not.toContainText('Type a name below');
+  }
 });

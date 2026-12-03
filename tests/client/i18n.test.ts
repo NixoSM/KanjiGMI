@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { setLang, tr, qLabel, dateLabel, hintFor, T } from '../../client/src/i18n';
+import { setLang, tr, qLabel, dateLabel, hintFor, playersLabel, T } from '../../client/src/i18n';
 
 describe('one language at a time', () => {
   it('speaks Japanese only when set to Japanese', () => {
@@ -15,6 +15,8 @@ describe('one language at a time', () => {
     expect(qLabel(11)).toBe('Question 12');
     expect(dateLabel('2026-12-03')).toBe('Thu 3 Dec');
     expect(hintFor('yomi', 3)).toBe('three kana');
+    expect(playersLabel(1)).toBe('1 player today');
+    expect(playersLabel(3)).toBe('3 players today');
     for (const p of Object.values(T)) expect(p.en).not.toMatch(/·/);
   });
 });

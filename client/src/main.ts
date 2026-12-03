@@ -6,7 +6,7 @@ import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, MISS, INTRO, CLOSING, type Line } from './lines';
-import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, topLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
+import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -336,12 +336,12 @@ async function showResults() {
   $('#title').textContent = tr(T.afterSchool);
   let stats: Stats | undefined, board: Board | undefined;
   try { [stats, board] = await Promise.all([api.stats(run.day), api.board(run.day)]); } catch { /* shown as empty */ }
-  const topPct = stats?.mine?.topPct ?? 0;
+  const place = stats?.mine;
   const res = $('#results');
   res.innerHTML = '';
   const left = document.createElement('div');
   left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small></div>
-    <p class="top">${topPct ? topLabel(topPct) : tr(T.rankUnknown)}</p>
+    <p class="top">${place ? placeLabel(place) : tr(T.rankUnknown)}</p>
     <p>${senseiLabel(form)}</p>`;
   const hist = document.createElement('canvas');
   drawHistogram(hist, stats?.histogram ?? Array(30).fill(0), run.score);
@@ -361,24 +361,29 @@ async function showResults() {
   if (!ol.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tr(T.nobody); right.append(p); }
   right.append(ol);
   if (board?.me) { const p = document.createElement('p'); p.className = 'top'; p.textContent = rankLabel(board.me.rank); right.append(p); }
+  else if (!place || place.counted) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tr(T.signHint); right.append(p); }
   res.append(left, right);
 
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="copy">${tr(T.copy)}</button><button type="button" class="pbtn plain" id="saveimg">${tr(T.image)}</button></div>
-    <div class="row"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="${tr(T.nick)}" aria-label="${tr(T.nick)}"><button type="button" class="pbtn plain" id="sign">${tr(T.sign)}</button></div>
+  // signing is the one thing to do here, so it comes first and is the red button; sharing is secondary
+  nb.innerHTML = `<form class="row" id="signform"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="${tr(T.nick)}" aria-label="${tr(T.nick)}"><button type="submit" class="pbtn go" id="sign">${tr(T.sign)}</button></form>
+    <div class="row"><button type="button" class="pbtn plain" id="copy">${tr(T.copy)}</button><button type="button" class="pbtn plain" id="saveimg">${tr(T.image)}</button></div>
     <div class="note" id="note" role="status"></div>`;
   const note = $('#note');
   $('#copy').onclick = async () => {
-    const text = shareText(run!.day, run!.history, run!.step, run!.score, topPct, getLang()) + `\n${location.origin}`;
+    const text = shareText(run!.day, run!.history, run!.step, run!.score, place ?? { rank: 1, n: 1, topPct: 100 }, getLang()) + `\n${location.origin}`;
     try { await navigator.clipboard.writeText(text); note.textContent = tr(T.copied); } catch { note.textContent = text; }
   };
   $('#saveimg').onclick = () => {
-    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, topPct, histogram: stats?.histogram ?? [], mine: run!.score }, getLang());
+    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, place: place ?? { rank: 1, n: 1, topPct: 100 }, histogram: stats?.histogram ?? [], mine: run!.score }, getLang());
     const a = document.createElement('a'); a.download = `kanji-${run!.day}.png`; a.href = cv.toDataURL('image/png'); a.click();
   };
   if (board?.me) { ($('#nick') as HTMLInputElement).disabled = true; ($('#sign') as HTMLButtonElement).disabled = true; note.textContent = tr(T.alreadyOn); }
-  $('#sign').onclick = async () => {
-    const nick = ($('#nick') as HTMLInputElement).value;
+  else if (place && !place.counted) { $('#signform').hidden = true; note.textContent = tr(T.alreadyToday); }
+  ($('#signform') as HTMLFormElement).onsubmit = async (e) => {
+    e.preventDefault();
+    const nick = ($('#nick') as HTMLInputElement).value.trim();
+    if (!nick || ($('#sign') as HTMLButtonElement).disabled) { ($('#nick') as HTMLInputElement).focus(); note.textContent = tr(T.nickFirst); return; }
     try { await api.sign(run!.runId, nick); note.textContent = tr(T.signed); showResults(); }
     catch (e) { note.textContent = tr(e instanceof ApiError && e.status === 409 ? T.alreadyToday : T.badNick); }
   };

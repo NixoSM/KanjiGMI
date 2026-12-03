@@ -95,13 +95,15 @@ export const T = {
   todaysBoard: { ja: '今日の名簿', en: "Today's board" },
   nobody: { ja: 'まだ誰もいません', en: 'Nobody yet' },
   copy: { ja: '結果をコピー', en: 'Copy result' },
-  image: { ja: '画像を保存', en: 'save image' },
+  image: { ja: '画像を保存', en: 'Save image' },
   nick: { ja: '名前', en: 'Nickname' },
   sign: { ja: '名簿に書く', en: 'Sign the board' },
+  signHint: { ja: '下に名前を書いて、名簿に載せましょう。', en: 'Type a name below to put your score on the board.' },
+  nickFirst: { ja: '先に名前を書いてください', en: 'Type a name first' },
   copied: { ja: 'コピーしました', en: 'Copied' },
   signed: { ja: '書きました', en: 'Signed' },
   alreadyOn: { ja: '名簿に記入済み', en: 'Already on the board' },
-  alreadyToday: { ja: '今日はもう書いてあります', en: 'Already signed today' },
+  alreadyToday: { ja: '名簿に載るのは、一日一回目の挑戦だけです', en: 'Only your first run of the day goes on the board' },
   badNick: { ja: 'その名前は使えません', en: 'Pick another name' },
   lineDropped: { ja: '…あら、通信が途切れたみたい。もう一度。', en: 'Hm, the line dropped. Try again.' },
   noSet: { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." },
@@ -116,9 +118,15 @@ export const T = {
   choice: { ja: '選択肢', en: 'choice' },
 } satisfies Record<string, Pair>;
 
-export const topLabel = (p: number) => (current === 'ja' ? `上位 ${p}%` : `top ${p}%`);
+export interface Place { rank: number; n: number; topPct: number }
+/** below this many players a percentage is noise ("top 100%" when alone), so show the rank */
+export const SMALL_CLASS = 20;
+export const placeLabel = (p: Place, lang: Lang = current) =>
+  p.n < SMALL_CLASS
+    ? (lang === 'ja' ? `${p.n}人中${p.rank}位` : `#${p.rank} of ${p.n}`)
+    : (lang === 'ja' ? `上位${p.topPct}%` : `top ${p.topPct}%`);
 export const senseiLabel = (f: Form) => (current === 'ja' ? `先生：${FORM_NAME[f].ja}` : `Sensei: ${FORM_NAME[f].en}`);
-export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} players today`);
+export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} player${n === 1 ? '' : 's'} today`);
 export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
 export const slipLabel = (index: number, pct: number) => current === 'ja'
   ? { what: `${qTitle(index)}　正解率`, sub: `今日のクラスの${pct}%が正解` }

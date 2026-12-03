@@ -33,7 +33,7 @@ describe('GET /api/day/stats', () => {
     await finished(me, 500);
     const r = await call(me, 'GET', '/api/day/stats');
     expect(r.json.n).toBe(10);
-    expect(r.json.mine).toEqual({ score: 500, topPct: 10 });
+    expect(r.json.mine).toEqual({ score: 500, topPct: 10, rank: 1, n: 10, counted: true });
   });
 });
 

@@ -16,13 +16,13 @@ export async function stats(req: Request, env: Env, now: number) {
   const histogram = Array(BINS).fill(0);
   for (const { score } of rows.results) histogram[Math.min(BINS - 1, Math.floor(score / BIN))]++;
   const n = rows.results.length;
-  const out: { day: string; n: number; histogram: number[]; mine?: { score: number; topPct: number } } = { day, n, histogram };
+  const out: { day: string; n: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = { day, n, histogram };
   const { pid } = playerId(req);
   const me = await env.DB.prepare('SELECT score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day).first<{ score: number; counted: number }>();
   if (me) {
     const better = rows.results.filter((r) => r.score > me.score).length;
     const total = n + (me.counted ? 0 : 1);
-    out.mine = { score: me.score, topPct: Math.max(1, Math.ceil((100 * (better + 1)) / total)) };
+    out.mine = { score: me.score, topPct: Math.max(1, Math.ceil((100 * (better + 1)) / total)), rank: better + 1, n: total, counted: !!me.counted };
   }
   return out;
 }
