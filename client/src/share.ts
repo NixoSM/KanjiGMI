@@ -1,6 +1,6 @@
 import type { Form } from '../../shared/types';
 import { formOf } from '../../shared/rules';
-import { FORM_NAME, FORM_COLOR } from './i18n';
+import { FORM_NAME, FORM_COLOR, type Lang } from './i18n';
 import { drawSensei } from './stage';
 import { scene } from '../art/scene.js';
 
@@ -17,7 +17,7 @@ export function shareText(day: string, history: (0 | 1)[], step: number, score: 
 export interface CardData { day: string; history: (0 | 1)[]; step: number; score: number; topPct: number; histogram: number[]; mine: number }
 
 /** A 1200×630 share image in the game's pixel style. Returns the canvas it drew on. */
-export function renderCard(cv: HTMLCanvasElement, d: CardData): HTMLCanvasElement {
+export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'): HTMLCanvasElement {
   cv.width = 1200; cv.height = 630;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
@@ -45,12 +45,12 @@ export function renderCard(cv: HTMLCanvasElement, d: CardData): HTMLCanvasElemen
   // text
   ctx.fillStyle = '#f3f1e7';
   ctx.font = '40px "DotGothic16", monospace';
-  ctx.fillText(`放課後の漢字テスト  ${d.day.slice(5, 7)}/${d.day.slice(8, 10)}`, 60, 150);
+  ctx.fillText(`${lang === 'ja' ? '放課後の漢字テスト' : 'After-school Kanji Test'}  ${d.day.slice(5, 7)}/${d.day.slice(8, 10)}`, 60, 150);
   ctx.font = '120px "DotGothic16", monospace';
   ctx.fillStyle = '#fbb954'; ctx.fillText(String(d.score), 60, 290);
   ctx.font = '36px "DotGothic16", monospace';
-  ctx.fillStyle = '#f3f1e7'; ctx.fillText(`上位 ${d.topPct}%  ·  top ${d.topPct}%`, 60, 345);
-  ctx.fillStyle = '#fbff86'; ctx.fillText(`先生：${FORM_NAME[form].ja}  ·  ${FORM_NAME[form].en}`, 60, 395);
+  ctx.fillStyle = '#f3f1e7'; ctx.fillText(lang === 'ja' ? `上位 ${d.topPct}%` : `top ${d.topPct}%`, 60, 345);
+  ctx.fillStyle = '#fbff86'; ctx.fillText(lang === 'ja' ? `先生：${FORM_NAME[form].ja}` : `Sensei: ${FORM_NAME[form].en}`, 60, 395);
   // distribution
   const max = Math.max(1, ...d.histogram), bw = 24, x0 = 60, base = 540;
   const bin = Math.min(d.histogram.length - 1, Math.floor(d.mine / 50));

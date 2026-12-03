@@ -1,0 +1,20 @@
+import { describe, it, expect } from 'vitest';
+import { setLang, tr, qLabel, dateLabel, hintFor, T } from '../../client/src/i18n';
+
+describe('one language at a time', () => {
+  it('speaks Japanese only when set to Japanese', () => {
+    setLang('ja');
+    expect(tr(T.answer)).toBe('こたえる');
+    expect(qLabel(11)).toBe('第十二問');
+    expect(dateLabel('2026-12-03')).toBe('十二月三日（木）');
+    expect(hintFor('yomi', 3)).toBe('三文字');
+  });
+  it('speaks English only when set to English', () => {
+    setLang('en');
+    expect(tr(T.answer)).toBe('answer');
+    expect(qLabel(11)).toBe('Question 12');
+    expect(dateLabel('2026-12-03')).toBe('Thu 3 Dec');
+    expect(hintFor('yomi', 3)).toBe('three kana');
+    for (const p of Object.values(T)) expect(p.en).not.toMatch(/·/);
+  });
+});

@@ -6,7 +6,7 @@ import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, MISS, INTRO, CLOSING, type Line } from './lines';
-import { qTitle, boardDate, ASK, kanaHint, FORM_COLOR, FORM_NAME } from './i18n';
+import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, topLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -70,9 +70,12 @@ function repaint() {
 
 /* ---------------- chrome ---------------- */
 
+let lastLine: Line | undefined;
 function say(l: Line) {
-  $('#bubble .ja').textContent = l.ja;
-  $('#bubble .en').textContent = l.en;
+  lastLine = l;
+  const ja = getLang() === 'ja';
+  $('#bubble .ja').textContent = ja ? l.ja : '';
+  $('#bubble .en').textContent = ja ? '' : l.en;
 }
 
 function setScore(n: number) { $$('.score').forEach((e) => (e.textContent = String(n).padStart(4, '0'))); }
@@ -109,12 +112,15 @@ function setTally(n: number) {
   $('#tally').replaceChildren(...out);
 }
 
+let lastSlip: [number, number] | undefined;
 function setSlip(index: number, pct: number) {
   const s = $('#slip');
   s.hidden = false;
-  s.querySelector('.what')!.textContent = `${qTitle(index)}　正解率`;
+  lastSlip = [index, pct];
+  const l = slipLabel(index, pct);
+  s.querySelector('.what')!.textContent = l.what;
   s.querySelector('.pct')!.textContent = `${pct}%`;
-  s.querySelector('.en')!.textContent = `${pct}% of today's class got Q${index + 1}`;
+  s.querySelector('.sub')!.textContent = l.sub;
 }
 
 /* ---------------- notebook ---------------- */
@@ -137,7 +143,7 @@ function renderTiles() {
     choices.replaceChildren(...q.choices.map((c, k) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'choice' + (model!.used(c.id) ? ' on' : '');
-      b.setAttribute('aria-label', `選択肢 ${k + 1} · choice ${k + 1}`);
+      b.setAttribute('aria-label', `${tr(T.choice)} ${k + 1}`);
       b.setAttribute('aria-pressed', String(model!.used(c.id)));
       const key = document.createElement('span'); key.className = 'key'; key.textContent = String(k + 1);
       b.append(key, glyphCanvas(c.g, '#2e222f'));
@@ -151,7 +157,7 @@ function renderTiles() {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tile' + (used ? ' used' : '');
       b.disabled = used || busy;
-      b.setAttribute('aria-label', `タイル ${k + 1}${used ? '（使用済み）' : ''} · tile ${k + 1}${used ? ', used' : ''}`);
+      b.setAttribute('aria-label', `${tr(T.tile)} ${k + 1}${used ? tr(T.used) : ''}`);
       if (k < 10) { const key = document.createElement('span'); key.className = 'key'; key.textContent = String((k + 1) % 10); b.append(key); }
       b.append(glyphCanvas([t.g], used ? '#9babb2' : '#2e222f'));
       b.onclick = () => pick(t.id);
@@ -178,19 +184,26 @@ function pick(id: string) {
 
 /* ---------------- the run ---------------- */
 
+let goLabel: { ja: string; en: string } = T.answer;
+function questionText() {
+  if (!q) return;
+  $('#qno').textContent = qLabel(q.index);
+  $('#qask').textContent = tr(ASK[q.type]);
+  $('#hint').textContent = hintFor(q.type, q.answerLen ?? 0);
+}
+
 function showQuestion(next: QuestionView) {
   q = next;
   busy = false;
   if (next._e2e) (window as unknown as { __TEST_ANSWERS__?: unknown }).__TEST_ANSWERS__ = next._e2e;
   model = new InputModel(q.choices ? 'choices' : 'tiles', (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
   boardState = { q, filled: [] };
-  $('#qno').textContent = qTitle(q.index);
-  $('#qask').textContent = `${ASK[q.type].ja} · ${ASK[q.type].en}`;
-  $('#hint').textContent = q.type === 'kaki' ? '正しい書き方を選べ · pick the right spelling' : q.type === 'hub' ? '一字 · one kanji' : kanaHint(q.answerLen ?? 0);
+  questionText();
   setCount(q.index);
   setMagnets(run!.history, q.index);
   const go = $('#go') as HTMLButtonElement;
-  go.textContent = 'こたえる · answer';
+  goLabel = T.answer;
+  go.textContent = tr(goLabel);
   go.onclick = () => submit(false);
   $('#erase').hidden = !!q.choices;
   sizeBoard();
@@ -219,7 +232,7 @@ async function submit(expired: boolean) {
   } catch (e) {
     busy = false;
     if (expired && !(e instanceof ApiError)) { setTimeout(() => submit(true), 1500); return; }
-    say({ ja: '…あら、通信が途切れたみたい。もう一度。', en: 'Hm, the line dropped. Try again.' });
+    say(T.lineDropped);
     syncInput();
     if (e instanceof ApiError && e.status === 409) return boot();
     return;
@@ -246,7 +259,8 @@ async function submit(expired: boolean) {
     stage.set(r.step, r.pct);
   }
   const go = $('#go') as HTMLButtonElement;
-  go.textContent = r.done ? '放課後へ · finish' : 'つぎへ · next';
+  goLabel = r.done ? T.finish : T.next;
+  go.textContent = tr(goLabel);
   go.disabled = true;
   await wait(900);
   go.disabled = false;
@@ -272,21 +286,14 @@ function boardMode(mode: 'question' | 'title') {
 
 function showIntro() {
   boardMode('title');
-  $('#title').textContent = '放課後の漢字テスト';
+  $('#title').textContent = tr(T.title);
   const r = $('#results');
-  r.innerHTML = `
-    <div>
-      <p>毎日、全員に同じ二十問。<br>後半ほど難しくなります。間違えても最後まで続きます。</p>
-      <p class="muted">Twenty questions, the same for everyone, every day. They get harder. A miss never ends the run.</p>
-    </div>
-    <div>
-      <p>正解するたび、先生は本気になっていきます。<br>どこまで追い詰められるか。</p>
-      <p class="muted">Every right answer pushes Sensei further. How far can you push her?</p>
-    </div>`;
+  r.innerHTML = '';
+  for (const t of [T.intro1, T.intro2]) { const d = document.createElement('div'); const p = document.createElement('p'); p.textContent = tr(t); d.append(p); r.append(d); }
   say(INTRO);
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="begin">はじめる · start</button></div>
-    <div class="note">数字キーでタイル、Enter でこたえる · number keys pick tiles, Enter answers · <a href="/about.html">あそびかた・クレジット · about</a></div>`;
+  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
+    <div class="note">${tr(T.keysHelp)}. <a href="/about.html">${tr(T.about)}</a></div>`;
   $('#begin').onclick = () => begin();
   ($('#begin') as HTMLButtonElement).focus({ preventScroll: true });
 }
@@ -298,8 +305,7 @@ async function begin() {
     receivedAt = performance.now();
   } catch (e) {
     say(e instanceof ApiError && e.status === 503
-      ? { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." }
-      : { ja: '…通信が途切れたみたい。もう一度。', en: 'The line dropped. Try again.' });
+      ? T.noSet : T.lineDropped);
     ($('#begin') as HTMLButtonElement).disabled = false;
     return;
   }
@@ -307,13 +313,13 @@ async function begin() {
 }
 
 function enter(r: RunState) {
-  $('#date').textContent = boardDate(r.day);
+  $('#date').textContent = dateLabel(r.day);
   setScore(r.score);
   setTally(r.history.filter((h) => h).length);
   stage.set(r.step, 0);
   if (r.done) return showResults();
   boardMode('question');
-  say(r.index === 0 ? line(0, true) : { ja: 'さあ、続きよ。', en: "Now then, where were we." });
+  say(r.index === 0 ? line(0, true) : T.resume);
   showQuestion(r.question!);
 }
 
@@ -327,22 +333,22 @@ async function showResults() {
   const form = formOf(run.step);
   stage.set(run.step, 0);
   say(CLOSING[form]);
-  $('#title').textContent = '放課後 · after school';
+  $('#title').textContent = tr(T.afterSchool);
   let stats: Stats | undefined, board: Board | undefined;
   try { [stats, board] = await Promise.all([api.stats(run.day), api.board(run.day)]); } catch { /* shown as empty */ }
   const topPct = stats?.mine?.topPct ?? 0;
   const res = $('#results');
   res.innerHTML = '';
   const left = document.createElement('div');
-  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">点</small></div>
-    <p class="top">${topPct ? `上位 ${topPct}% · top ${topPct}%` : '順位を集計中 · ranking unavailable'}</p>
-    <p>先生：${FORM_NAME[form].ja} · Sensei: ${FORM_NAME[form].en}</p>`;
+  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small></div>
+    <p class="top">${topPct ? topLabel(topPct) : tr(T.rankUnknown)}</p>
+    <p>${senseiLabel(form)}</p>`;
   const hist = document.createElement('canvas');
   drawHistogram(hist, stats?.histogram ?? Array(30).fill(0), run.score);
-  const n = document.createElement('p'); n.className = 'muted'; n.textContent = `今日の受験者 ${stats?.n ?? 0}人 · ${stats?.n ?? 0} players today`;
+  const n = document.createElement('p'); n.className = 'muted'; n.textContent = playersLabel(stats?.n ?? 0);
   left.append(n, hist);
   const right = document.createElement('div');
-  right.innerHTML = `<p>今日の名簿 · today's board</p>`;
+  right.innerHTML = `<p>${tr(T.todaysBoard)}</p>`;
   const ol = document.createElement('ol');
   for (const [rank, e] of (board?.top ?? []).slice(0, 10).entries()) {
     const li = document.createElement('li');
@@ -352,31 +358,29 @@ async function showResults() {
     if (board?.me && board.me.rank === rank + 1) li.className = 'me';
     ol.append(li);
   }
-  if (!ol.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'まだ誰もいません · nobody yet'; right.append(p); }
+  if (!ol.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = tr(T.nobody); right.append(p); }
   right.append(ol);
-  if (board?.me) { const p = document.createElement('p'); p.className = 'top'; p.textContent = `あなた ${board.me.rank}位 · you are #${board.me.rank}`; right.append(p); }
+  if (board?.me) { const p = document.createElement('p'); p.className = 'top'; p.textContent = rankLabel(board.me.rank); right.append(p); }
   res.append(left, right);
 
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="copyja">結果をコピー</button><button type="button" class="pbtn go" id="copyen">copy result</button><button type="button" class="pbtn plain" id="saveimg">画像 · image</button></div>
-    <div class="row"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="名前 · nickname" aria-label="名前 · nickname"><button type="button" class="pbtn plain" id="sign">名簿に書く · sign</button></div>
+  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="copy">${tr(T.copy)}</button><button type="button" class="pbtn plain" id="saveimg">${tr(T.image)}</button></div>
+    <div class="row"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="${tr(T.nick)}" aria-label="${tr(T.nick)}"><button type="button" class="pbtn plain" id="sign">${tr(T.sign)}</button></div>
     <div class="note" id="note" role="status"></div>`;
   const note = $('#note');
-  const copy = async (lang: 'ja' | 'en') => {
-    const text = shareText(run!.day, run!.history, run!.step, run!.score, topPct, lang) + `\n${location.origin}`;
-    try { await navigator.clipboard.writeText(text); note.textContent = 'コピーしました · copied'; } catch { note.textContent = text; }
+  $('#copy').onclick = async () => {
+    const text = shareText(run!.day, run!.history, run!.step, run!.score, topPct, getLang()) + `\n${location.origin}`;
+    try { await navigator.clipboard.writeText(text); note.textContent = tr(T.copied); } catch { note.textContent = text; }
   };
-  $('#copyja').onclick = () => copy('ja');
-  $('#copyen').onclick = () => copy('en');
   $('#saveimg').onclick = () => {
-    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, topPct, histogram: stats?.histogram ?? [], mine: run!.score });
+    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, topPct, histogram: stats?.histogram ?? [], mine: run!.score }, getLang());
     const a = document.createElement('a'); a.download = `kanji-${run!.day}.png`; a.href = cv.toDataURL('image/png'); a.click();
   };
-  if (board?.me) { ($('#nick') as HTMLInputElement).disabled = true; ($('#sign') as HTMLButtonElement).disabled = true; note.textContent = '名簿に記入済み · already on the board'; }
+  if (board?.me) { ($('#nick') as HTMLInputElement).disabled = true; ($('#sign') as HTMLButtonElement).disabled = true; note.textContent = tr(T.alreadyOn); }
   $('#sign').onclick = async () => {
     const nick = ($('#nick') as HTMLInputElement).value;
-    try { await api.sign(run!.runId, nick); note.textContent = '書きました · signed'; showResults(); }
-    catch (e) { note.textContent = e instanceof ApiError && e.status === 409 ? '今日はもう書いてあります · already signed today' : 'その名前は使えません · pick another name'; }
+    try { await api.sign(run!.runId, nick); note.textContent = tr(T.signed); showResults(); }
+    catch (e) { note.textContent = tr(e instanceof ApiError && e.status === 409 ? T.alreadyToday : T.badNick); }
   };
 }
 
@@ -417,8 +421,42 @@ addEventListener('resize', () => relayout());
 
 /* ---------------- boot ---------------- */
 
+/* ---------------- language ---------------- */
+
+/** static chrome carries data-t="key" (text) or data-t-aria="key" (aria-label) */
+function staticText() {
+  for (const el of $$('[data-t]')) el.textContent = tr(T[el.dataset.t as keyof typeof T]);
+  for (const el of $$('[data-t-aria]')) el.setAttribute('aria-label', tr(T[el.dataset.tAria as keyof typeof T]));
+  for (const btn of $$('.langbtn')) {
+    btn.textContent = tr(T.langSwitch);
+    btn.setAttribute('aria-label', tr(T.langSwitchLabel));
+  }
+  document.title = tr(T.title);
+}
+
+function switchLang(l: Lang) {
+  setLang(l);
+  staticText();
+  const keep = lastLine;
+  if (lastSlip && !$('#slip').hidden) setSlip(...lastSlip);
+  $('#date').textContent = dateLabel(run?.day ?? dayKey(Date.now()));
+  if (q) {
+    questionText();
+    $('#go').textContent = tr(goLabel);
+    syncInput();
+  } else if (run?.done) {
+    void showResults().then(() => { if (keep) say(keep); });
+  } else if (!run) {
+    showIntro();
+  }
+  if (keep) say(keep);
+}
+for (const btn of $$('.langbtn')) btn.onclick = () => switchLang(getLang() === 'ja' ? 'en' : 'ja');
+
 async function boot() {
-  $('#date').textContent = boardDate(dayKey(Date.now()));
+  setLang(getLang());
+  staticText();
+  $('#date').textContent = dateLabel(dayKey(Date.now()));
   relayout();
   stage.set(0, 0);
   setMagnets([], -1);

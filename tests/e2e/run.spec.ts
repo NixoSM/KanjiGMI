@@ -14,6 +14,7 @@ async function answerCurrent(page: Page) {
 
 test('plays all 20 questions without leaking question text', async ({ page, context }) => {
   await context.clearCookies();
+  await page.addInitScript(() => { try { localStorage.setItem('kanji-lang', 'ja'); } catch {} });
   const bodies: string[] = [];
   page.on('response', async (r) => { if (r.url().includes('/api/run/')) bodies.push(await r.text()); });
   const texts: string[] = [];
@@ -27,7 +28,11 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
     await expect(page.locator('#go')).toBeEnabled();
     await page.locator('#go').click();
   }
-  await expect(page.locator('#copyja')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#copy')).toBeVisible({ timeout: 15_000 });
+  // Japanese UI shows no English chrome
+  await expect(page.locator('#copy')).toHaveText('結果をコピー');
+  await expect(page.locator('#bubble .en')).toBeEmpty();
+  await expect(page.locator('#title')).toHaveText('放課後');
   await expect(page.locator('#results .score')).toContainText(/\d+/);
 
   // the board only ever holds chrome text: question numbers, instructions, the date
@@ -36,8 +41,14 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
   for (const b of bodies) expect(b).not.toMatch(READABLE);
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-  await page.locator('#copyen').click();
+  // one switch flips the whole UI to English, with no Japanese left in the chrome
+  await page.locator('.langbtn:visible').click();
+  await expect(page.locator('#copy')).toHaveText('Copy result');
+  await expect(page.locator('#title')).toHaveText('After school');
+  await expect(page.locator('#bubble .ja')).toBeEmpty();
+  expect(await page.locator('#nbextra').innerText()).not.toMatch(READABLE);
+  await page.locator('#copy').click();
   const note = await page.locator('#note').innerText();
-  const shared = note.includes('copied') ? await page.evaluate(() => navigator.clipboard.readText()).catch(() => '') : note;
+  const shared = note.includes('Copied') ? await page.evaluate(() => navigator.clipboard.readText()).catch(() => '') : note;
   if (shared) expect(shared).toMatch(/^After-school Kanji Test \d\d\/\d\d\n(?:[🟩🟥]{5} ){3}[🟩🟥]{5}\nSensei: .+ \| \d+ pts \| top \d+%/u);
 });

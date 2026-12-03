@@ -4,27 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>放課後の漢字テスト</title>
-<meta name="description" content="毎日二十問。放課後の教室で、先生の本気を引き出せるか。A daily kanji test after school.">
+<meta name="description" content="毎日二十問。放課後の教室で、先生の本気を引き出せるか。">
+<script>try{var l=localStorage.getItem('kanji-lang');document.documentElement.lang=l==='ja'||l==='en'?l:/^ja\b/i.test(navigator.language)?'ja':'en'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/client/src/style.css">
 </head>
 <body class="desktop">
-<main id="stage" aria-label="放課後の漢字テスト">
-  <div id="topbar"><span><span class="dim">SCORE</span> <b class="score">0000</b></span><span class="count">0/20</span><span><span class="dim">のこり</span> <b class="clock">-:--</b></span></div>
+<main id="stage" data-t-aria="title">
+  <div id="topbar"><span><span class="dim" data-t="score"></span> <b class="score">0000</b></span><span class="count">0/20</span><button type="button" class="langbtn"></button><span><span class="dim" data-t="left"></span> <b class="clock">-:--</b></span></div>
   <div id="scenewrap">
     <canvas id="scene" aria-hidden="true"></canvas>
     <div id="bubble" role="status" aria-live="polite"><div class="ja"></div><div class="en"></div><i class="tail" aria-hidden="true"></i></div>
   </div>
-  <div class="plate" id="scoreplate"><span class="dim">SCORE</span><b class="score">0000</b></div>
-  <div class="plate" id="timerplate"><span class="dim">のこり</span><b class="clock">-:--</b></div>
+  <div class="plate" id="scoreplate"><span class="dim" data-t="score"></span><b class="score">0000</b></div>
+  <div class="plate" id="timerplate"><span class="dim" data-t="left"></span><b class="clock">-:--</b></div>
+  <button type="button" class="langbtn plate" id="langplate"></button>
 
-  <section id="board" aria-label="黒板 · blackboard">
+  <section id="board" data-t-aria="blackboard">
     <div id="progress"><div id="magnets" aria-hidden="true"></div><span class="chalk count">0/20</span></div>
     <div id="qhead" class="chalk"><span id="qno"></span><span id="qask"></span></div>
     <div id="tally" aria-hidden="true"></div>
-    <canvas id="boardcv" aria-label="問題 · the question (drawn in chalk)"></canvas>
+    <canvas id="boardcv" data-t-aria="question"></canvas>
     <div id="hint" class="chalk"></div>
     <div id="title" class="chalk" hidden></div>
     <div id="results" hidden></div>
@@ -32,19 +34,19 @@
     <div id="duty" class="chalk" aria-hidden="true">日直　あなた</div>
   </section>
 
-  <div id="slip" hidden><i class="pin" aria-hidden="true"></i><div class="row"><span class="what"></span><b class="pct"></b></div><div class="en"></div></div>
+  <div id="slip" hidden><i class="pin" aria-hidden="true"></i><div class="row"><span class="what"></span><b class="pct"></b></div><div class="sub"></div></div>
 
-  <section id="notebook" aria-label="ノート · your notebook">
-    <div id="tiles" role="group" aria-label="文字タイル · tiles"></div>
-    <div id="choices" role="group" aria-label="選択肢 · choices" hidden></div>
+  <section id="notebook" data-t-aria="notebook">
+    <div id="tiles" role="group" data-t-aria="tiles"></div>
+    <div id="choices" role="group" data-t-aria="choices" hidden></div>
     <div id="actions">
-      <button type="button" class="pbtn erase" id="erase">けす · erase</button>
-      <button type="button" class="pbtn go" id="go" disabled>こたえる · answer</button>
+      <button type="button" class="pbtn erase" id="erase" data-t="erase"></button>
+      <button type="button" class="pbtn go" id="go" disabled></button>
     </div>
     <div id="nbextra" hidden></div>
   </section>
 </main>
-<noscript>JavaScript が必要です · This game needs JavaScript.</noscript>
+<noscript>JavaScript が必要です。This game needs JavaScript.</noscript>
 <script type="module" src="/client/src/main.ts"></script>
 </body>
 </html>
