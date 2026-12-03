@@ -66,7 +66,7 @@ The easy way is GitHub Actions; nothing needs to be installed on your computer.
 
 1. In Cloudflare, create an API token from the **Edit Cloudflare Workers** template and add the permission **Account · D1 · Edit**. Copy your **Account ID**.
 2. In GitHub, under **Settings > Secrets and variables > Actions**, add four repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SALT` (any long random string) and `ASSEMBLE_SECRET` (another long random string; keep it private, it decides the day order).
-3. **Actions > Deploy > Run workflow** builds the game, creates the database on the first run, and puts it online at `kanji-classroom.<your-subdomain>.workers.dev`. It also runs by itself on every push to `main`.
+3. **Actions > Deploy > Run workflow** builds the game, creates the database on the first run, and puts it online at `kanji.<your-subdomain>.workers.dev`. It also runs by itself on every push to `main`.
 4. **Actions > Load questions > Run workflow** loads the question days (pick the launch date the first time). Run it again after adding questions to the bank; it only ever appends days after the last one loaded.
 
 By hand instead:

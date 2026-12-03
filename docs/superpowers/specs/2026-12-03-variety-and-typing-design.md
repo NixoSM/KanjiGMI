@@ -67,11 +67,11 @@ Tag = the letter at the start of a bank line. The hub puzzle and the sentence re
 | B | 文の読み (reading in a sentence) | a sentence with the target underlined | kana tiles | typed |
 | S | 細切れ (sliced word) | a 2–3 kanji word, each glyph cut into a 2×2 grid with the quarters slid out of place | kana tiles | typed |
 | M | 読み合わせ (matching) | 3 words on the left, their 3 readings shuffled on the right | connect each word to a reading | not used after Q9 |
-| K | 書き (writing) | a reading plus a short context phrase, e.g. `――を交わす` for あいさつ | pick 1 of 4 words | pick 1 of 5 |
-| F | 穴埋め (fill the box) | a word with one kanji replaced by □, plus the word's reading | pick 1 of 4 kanji | pick 1 of 6 |
-| H | 熟語パズル (hub) | 4 compounds around a blank (early) or an 8-arm star (late) | pick 1 of 6 kanji | pick 1 of 8 |
-| R | 部首 (shared radical) | 4 kanji with the same radical blanked out; the remaining part is shown with a dashed box where the radical goes | pick 1 of 6 radicals | pick 1 of 8 |
-| X | バラバラ (exploded kanji) | one kanji's components scattered and rotated slightly across the board | pick 1 of 6 kanji | pick 1 of 8 |
+| K | 書き (writing) | a reading plus a short context phrase, e.g. `――を交わす` for あいさつ | pick (count per ramp) | pick (count per ramp) |
+| F | 穴埋め (fill the box) | a word with one kanji replaced by □, plus the word's reading | pick (count per ramp) | pick 1 of 8 |
+| H | 熟語パズル (hub) | 4 compounds around a blank (early) or an 8-arm star (late) | pick (count per ramp) | pick 1 of 8 |
+| R | 部首 (shared radical) | 4 kanji with the same radical blanked out; the remaining part is shown with a dashed box where the radical goes | pick (count per ramp) | pick 1 of 8 |
+| X | バラバラ (exploded kanji) | one kanji's components scattered and rotated slightly across the board | pick (count per ramp) | pick 1 of 8 |
 
 Notes:
 - **S** is the one book format that turns a picture puzzle into a reading answer. It lets the second half stay typed and still be visual. The slicing works on the 32×32 bitmap, so it costs no new glyph data.
@@ -87,16 +87,22 @@ Each decoy must be wrong, plausible and unambiguous. In order of preference:
 2. **Related meaning:** 寡黙 against 沈黙, or a decoy that is a real word with a similar sense.
 3. **Lookalikes** only as a last resort.
 
-Decoys are hand-written in the bank and are not generated. The checker rejects a decoy that forms a valid IPADIC word with the same reading, so no decoy is secretly also right.
+Decoys are hand-written in the bank and are not generated. How the rules apply depends on the format (settled after the builder check, my call):
+
+- **K (writing a whole word):** decoys are real homophone words (機能 against 昨日 for きのう), and the context phrase is what makes only one of them fit. The checker does not reject same-reading words for K. Instead it requires every decoy to share the reading, so the reading alone can't rule any of them out, and lists each item in the review sheet for a human check that the phrase really excludes the decoys. Related-meaning words with a different reading aren't used for K, because reading the prompt would rule them out.
+- **F, H (one kanji):** decoys are kanji with the same on'yomi first, then kanji with a related meaning. The checker rejects a decoy that makes a valid IPADIC word in the blank (F) or in any arm of the hub (H).
+- **R, X:** checked against KRADFILE kanji-component data (CC BY-SA, credited on the about page next to KANJIDIC). A decoy radical must not form a real kanji with any of the four leftover parts (R), and a decoy kanji must not contain the whole set of listed components (X).
 
 ### The answer-method ramp
 
-| Question | Kana tiles shown (answer + decoys) | Kanji choices |
-|---|---|---|
-| Q1–3 | answer length + 2 | 4 |
-| Q4–6 | answer length + 4 | 4–6 |
-| Q7–9 | answer length + 7 (max 14) | 6 |
-| Q10–20 | typed | 5–8 |
+The question number sets the counts, not the format (my call). Every bank line holds the maximum number of decoys (K: 4 wrong words; F, H, R, X: 7 wrong kanji or radicals), ranked best first. The server trims each list to the count for that question number, so the same line works on either side of Q10.
+
+| Question | Kana tiles shown (answer + decoys) | K word choices | F, H, R, X choices |
+|---|---|---|---|
+| Q1–3 | answer length + 2 | 4 | 4 |
+| Q4–6 | answer length + 4 | 4 | 5 |
+| Q7–9 | answer length + 7 (max 14) | 5 | 6 |
+| Q10–20 | typed | 5 | 8 |
 
 **Day composition** (my call): at least 6 formats per day. No format twice in a row. Of Q10–20, at least 8 of the 11 questions are typed (Y, B, S), so the second half really is a typing test, as Nicola asked. The hard tail still includes kanji picks (F, H, R, X) with the strongest decoys.
 
