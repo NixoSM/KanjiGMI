@@ -141,11 +141,15 @@ function setSlip(index: number, pct: number) {
 
 /* ---------------- notebook ---------------- */
 
+/**
+ * Notebook glyphs: painted at two device px per bit and scaled down by CSS to fit their button,
+ * so the browser smooths them instead of dropping strokes.
+ */
 function glyphCanvas(glyphs: Glyph[], color: string): HTMLCanvasElement {
-  const dpr = window.devicePixelRatio || 1, gp = Math.max(1, Math.round(dpr));
+  const gp = 4;
   const c = document.createElement('canvas');
   c.width = glyphs.length * 34 * gp - 2 * gp; c.height = 32 * gp;
-  c.style.width = `${c.width / dpr}px`; c.style.height = `${c.height / dpr}px`;
+  c.className = 'gl';
   const ctx = c.getContext('2d')!;
   glyphs.forEach((g, i) => paintGlyph(ctx, g, i * 34 * gp, 0, gp, color));
   return c;

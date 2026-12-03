@@ -8,18 +8,32 @@ function fakeCtx() {
 const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
 
 describe('paintGlyph', () => {
-  it('paints one scale×scale block per set bit', () => {
-    const bytes = Array(128).fill(0); bytes[0] = 0x80;
+  // glyphs are 64×64 bits drawn into a box of 32 layout units: one bit is half a unit
+  it('paints a set bit as a block half a layout unit wide', () => {
+    const bytes = Array(512).fill(0); bytes[0] = 0x80;
     const { ctx, calls } = fakeCtx();
-    paintGlyph(ctx, b64(bytes), 10, 20, 3, '#f3f1e7');
-    expect(calls).toEqual([[10, 20, 3, 3]]);
+    paintGlyph(ctx, b64(bytes), 10, 20, 4, '#f3f1e7');
+    expect(calls).toEqual([[10, 20, 2, 2]]);
     expect((ctx as any).fillStyle).toBe('#f3f1e7');
   });
   it('places the last bit at the bottom-right cell', () => {
-    const bytes = Array(128).fill(0); bytes[127] = 0x01;
+    const bytes = Array(512).fill(0); bytes[511] = 0x01;
     const { ctx, calls } = fakeCtx();
     paintGlyph(ctx, b64(bytes), 0, 0, 2, '#fff');
-    expect(calls).toEqual([[62, 62, 2, 2]]);
+    expect(calls).toEqual([[63, 63, 1, 1]]);
+  });
+  it('merges a run of set bits in a row into one rectangle', () => {
+    const bytes = Array(512).fill(0); bytes[8] = 0xf0;
+    const { ctx, calls } = fakeCtx();
+    paintGlyph(ctx, b64(bytes), 0, 0, 2, '#fff');
+    expect(calls).toEqual([[0, 1, 4, 1]]);
+  });
+  it('never drops a bit when a bit is smaller than a device pixel', () => {
+    const bytes = Array(512).fill(0); bytes[0] = 0x40; // second bit only
+    const { ctx, calls } = fakeCtx();
+    paintGlyph(ctx, b64(bytes), 0, 0, 1, '#fff');
+    expect(calls).toHaveLength(1);
+    expect(calls[0][2]).toBeGreaterThanOrEqual(1);
   });
 });
 

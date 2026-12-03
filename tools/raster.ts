@@ -2,12 +2,14 @@ import opentype from 'opentype.js';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-export const GRID = 32;
-const PAD = 1;
+import { GLYPH_RES } from '../shared/types';
+
+export const GRID = GLYPH_RES;
+const PAD = 2;
 const FONT_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/bizudgothic/BIZUDGothic-Regular.ttf';
 const FONT_PATH = new URL('./.cache/BIZUDGothic-Regular.ttf', import.meta.url).pathname;
 
-/** BIZ UDGothic (OFL): designed for legibility, so dense 1級 kanji survive 32px. */
+/** BIZ UDGothic (OFL): designed for legibility, so dense 1級 kanji stay readable. */
 export function loadFont(): opentype.Font {
   if (!existsSync(FONT_PATH)) {
     mkdirSync(new URL('./.cache/', import.meta.url).pathname, { recursive: true });
@@ -51,18 +53,36 @@ export function hasGlyph(font: opentype.Font, ch: string): boolean {
   return font.charToGlyph(ch).index !== 0;
 }
 
-/** 32x32 bitmap, row-major, MSB = leftmost; a pixel is set when ≥8 of 16 subsamples are inside. */
+/** GRID×GRID bitmap, row-major, MSB = leftmost; a pixel is set when ≥8 of 16 subsamples are inside. */
 export function rasterize(font: opentype.Font, ch: string): Uint8Array {
   if (!hasGlyph(font, ch)) throw new Error('font lacks ' + ch);
   const ps = polygons(font, ch), out = new Uint8Array(GRID * GRID / 8);
-  // the em square maps to 30px inside a 1px clear border, so strokes that reach the em edge
-  // (dakuten, wide radicals) and the noise's 1px shift never get clipped
+  // the em square maps to GRID-4 px inside a 2px clear border, so strokes that reach the em edge
+  // (dakuten, wide radicals) and the noise's 2px shift never get clipped
   const top = -0.88, EM = GRID - 2 * PAD;
-  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
-    let n = 0;
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (inside(ps, (c - PAD + (i + 0.5) / 4) / EM, top + (r - PAD + (j + 0.5) / 4) / EM)) n++;
-    if (n >= 8) out[r * 4 + (c >> 3)] |= 0x80 >> (c & 7);
+  // scanline: for each subsample row, nonzero-winding spans give the inside samples
+  const SS = 4, cover = new Uint8Array(GRID * GRID);
+  const edges: [number, number, number, number][] = [];
+  for (const p of ps) for (let i = 0; i < p.length; i++) {
+    const [a, b] = p[i], [c, d] = p[(i + 1) % p.length];
+    edges.push([(a * EM) + PAD, (b - top) * EM + PAD, (c * EM) + PAD, (d - top) * EM + PAD]);
   }
+  for (let r = 0; r < GRID; r++) for (let j = 0; j < SS; j++) {
+    const y = r + (j + 0.5) / SS;
+    const xs: [number, number][] = [];
+    for (const [x0, y0, x1, y1] of edges) {
+      if ((y0 <= y && y1 > y) || (y1 <= y && y0 > y)) xs.push([x0 + ((y - y0) / (y1 - y0)) * (x1 - x0), y1 > y0 ? 1 : -1]);
+    }
+    xs.sort((m, n) => m[0] - n[0]);
+    let w = 0;
+    for (let k = 0; k < xs.length - 1; k++) {
+      w += xs[k][1];
+      if (w === 0) continue;
+      const a = xs[k][0], b = xs[k + 1][0];
+      for (let c = Math.max(0, Math.ceil(a * SS - 0.5)); c < GRID * SS && (c + 0.5) / SS < b; c++) cover[r * GRID + (c >> 2)]++;
+    }
+  }
+  for (let i = 0; i < GRID * GRID; i++) if (cover[i] >= 8) out[(i / GRID | 0) * (GRID / 8) + ((i % GRID) >> 3)] |= 0x80 >> ((i % GRID) & 7);
   return out;
 }
 

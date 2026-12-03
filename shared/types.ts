@@ -1,3 +1,6 @@
+/** Bits per side of a glyph bitmap. */
+export const GLYPH_RES = 64;
+
 export type QType = 'yomi' | 'bunyomi' | 'slice' | 'match' | 'kaki' | 'fill' | 'hub' | 'radical' | 'explode';
 export type InputMode = 'tiles' | 'choices' | 'typed' | 'match';
 export type Slot = 'left' | 'right' | 'top' | 'bottom' | 'enclose' | 'hang' | 'wrap';
@@ -35,7 +38,7 @@ export interface Item {
   note?: string;
 }
 
-/** base64 of 128 bytes: 32x32 bitmap, row-major, MSB leftmost */
+/** base64 of 512 bytes: 64x64 bitmap, row-major, MSB leftmost. Drawn into a box of 32 layout units. */
 export type Glyph = string;
 
 export interface QuestionView {

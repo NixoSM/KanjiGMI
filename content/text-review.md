@@ -37,12 +37,12 @@ Every player-facing string I changed, Japanese and English. English lines are wr
 **Step 6** (was: …次は、そうはいかないわよ。 / …The next one won’t be so kind.)
 - 次はそうはいかないわよ。 / Enjoy it. The next one bites.
 - ふふん。本番はここからよ。 / Cute warm-up. Now the real test begins.
-- へえ。じゃあ、これはどうかしら。 / Oh? Then try THIS on for size.
+- へえ。じゃあ、これはどうかしら。 / Oh? Then let's see you handle THIS one.
 
 **Step 7** (was: ちょ、ちょっと待ちなさい。 / W-wait just a moment.)
 - ちょ、ちょっと待って。今のも合ってるの？ / Hold on. Hold ON. That was right too?
 - え、あれ？ 答え、見てないわよね？ / You're not peeking, are you? Turn out your pockets.
-- ふ、ふーん。まあ、たまにはね。 / F-fine. Even a stopped clock, and so on.
+- ふ、ふーん。まあ、たまにはね。 / F-fine. Even a broken clock is right twice a day.
 
 **Step 8 · angry** (was: なっ…正解ですって！？ / W-what?! That’s… correct?!)
 - なっ……正解ですって！？ / Excuse me?! That's... no. That's CORRECT?!
@@ -55,7 +55,7 @@ Every player-facing string I changed, Japanese and English. English lines are wr
 - くっ……今のは、たまたまよ！ / That was a FLUKE and we both know it!
 
 **Step 10** (was: チョークが…折れたじゃない！ / You made me snap the chalk!)
-- もう手加減しないんだから！ / That's it. Gloves off. Chalk out.
+- もう手加減しないんだから！ / That's it. No more Miss Nice Teacher.
 - 本気出すわよ。いいのね！？ / You want hard mode? You GOT hard mode.
 - なんで分かるのよ……！ / HOW. How do you KNOW these?!
 
@@ -107,12 +107,12 @@ Every player-facing string I changed, Japanese and English. English lines are wr
 ## Sensei, after a miss (gloat; 3 per form)
 
 **kind** (was: あらあら、惜しかったわね。 / Oh dear, so close.)
-- あらあら、惜しかったわね。 / Ooh, so close! Close-ish. Same building, anyway.
+- あらあら、惜しかったわね。 / Ooh, so close! Well... not THAT close.
 - ドンマイ。次があるわよ。 / Oops! That's okay. Mistakes are how we learn. Learn faster.
 - うーん、残念。でも悪くないわ。 / Not quite. But I admire the confidence.
 
 **smug** (was: ほらね？ やっぱり。 / See? I knew it.)
-- ほらね？ やっぱり。 / And there it is. Called it.
+- ほらね？ やっぱり。 / And there it is. I knew you'd miss that one.
 - はい、残念でした〜。 / Bzzt! Wrong! Do try to keep up.
 - ふふん、そう来ると思った。 / Exactly the mistake I planned for. Thank you for your cooperation.
 
@@ -151,7 +151,7 @@ Every player-facing string I changed, Japanese and English. English lines are wr
 **angry** (was: 明日は覚えてなさいよ！ / Just you wait until tomorrow!)
 - 明日は覚えてなさいよ！ / This isn't over! I'm going home to study! I mean, to PREPARE!
 - 明日はぜったい、もっと難しくしてやるんだから！ / Tomorrow's quiz will be HARDER. I'm writing it angry.
-- ……次は負けないんだから！ / Rematch. Tomorrow. Bring your A-game. I'm bringing a dictionary.
+- ……次は負けないんだから！ / Rematch. Tomorrow. Come ready. I'm bringing a dictionary.
 
 **scary** (was: 明日も…来るのよね？ / You will… come back tomorrow, yes?)
 - 明日も……来るわよね？ / You'll come back tomorrow. Won't you. You will.
@@ -201,3 +201,7 @@ Every player-facing string I changed, Japanese and English. English lines are wr
 ## Checked and left alone
 
 Everything else in `client/src/i18n.ts` and `about.html` read correctly in both languages: titles, buttons, results, leaderboard, errors, labels.
+
+
+## 2026-12-03 revision
+English idioms a non-native player may not know were replaced with plain wording that keeps the joke (try this on for size, a stopped clock, gloves off, A-game, called it, same building).

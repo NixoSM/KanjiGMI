@@ -1,10 +1,12 @@
-import type { Glyph, QuestionView } from '../../shared/types';
+import { GLYPH_RES, type Glyph, type QuestionView } from '../../shared/types';
 import { layoutBoxes, extent, type Box } from './layouts';
 
 export const CHALK = '#f3f1e7';
 export const YELLOW = '#fbff86';
 export const RED = '#e83b3b';
+/** Layout units per glyph side; the bitmap has GLYPH_RES bits per side. */
 const GRID = 32;
+const ROW = GLYPH_RES / 8;
 
 const cache = new Map<string, Uint8Array>();
 function bits(g: Glyph): Uint8Array {
@@ -17,21 +19,31 @@ function bits(g: Glyph): Uint8Array {
   return b;
 }
 
-/** Paints a 32×32 glyph bitmap, one scale×scale block per set bit. */
+/** Paints a glyph bitmap into a box of 32 layout units; `scale` is device px per layout unit. */
 export function paintGlyph(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y: number, scale: number, color: string) {
-  const b = bits(g);
-  ctx.fillStyle = color;
-  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
-    if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
-  }
+  paintGlyphPart(ctx, g, x, y, scale, color, 0, 0, GRID);
 }
 
-/** Paints the size×size square of a glyph whose top-left bit is (r0, c0). */
+/**
+ * Paints the size×size square (in layout units) of a glyph whose top-left corner is unit (r0, c0).
+ * Runs of set bits become one rectangle; edges snap to device pixels and never shrink below one,
+ * so no stroke disappears when a bit is smaller than a pixel.
+ */
 export function paintGlyphPart(ctx: CanvasRenderingContext2D, g: Glyph, x: number, y: number, scale: number, color: string, r0: number, c0: number, size: number) {
-  const b = bits(g);
+  const b = bits(g), k = GLYPH_RES / GRID, bit = scale / k;
+  const R0 = r0 * k, C0 = c0 * k, N = size * k;
+  const edge = (o: number, i: number) => Math.floor(o + i * bit);
   ctx.fillStyle = color;
-  for (let r = r0; r < r0 + size; r++) for (let c = c0; c < c0 + size; c++) {
-    if ((b[r * 4 + (c >> 3)] >> (7 - (c & 7))) & 1) ctx.fillRect(x + (c - c0) * scale, y + (r - r0) * scale, scale, scale);
+  for (let r = R0; r < R0 + N; r++) {
+    const y0 = edge(y, r - R0), y1 = Math.max(y0 + 1, edge(y, r - R0 + 1));
+    for (let c = C0; c < C0 + N; c++) {
+      if (!((b[r * ROW + (c >> 3)] >> (7 - (c & 7))) & 1)) continue;
+      let e = c;
+      while (e + 1 < C0 + N && (b[r * ROW + ((e + 1) >> 3)] >> (7 - ((e + 1) & 7))) & 1) e++;
+      const x0 = edge(x, c - C0), x1 = Math.max(x0 + 1, edge(x, e - C0 + 1));
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c = e;
+    }
   }
 }
 
