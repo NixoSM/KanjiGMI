@@ -20,7 +20,7 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
   yomi: { ja: '読みを書け', en: 'write the reading' },
   bunyomi: { ja: '傍線部の読みを書け', en: 'read the underlined word' },
   kaki: { ja: '漢字を選べ', en: 'choose the kanji' },
-  hub: { ja: '□に入る漢字は', en: 'which kanji completes all four words?' },
+  hub: { ja: '□に入る漢字は', en: 'find the shared kanji' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -70,7 +70,7 @@ export function dateLabel(day: string): string {
 }
 export const hintFor = (type: QType, n: number) =>
   type === 'kaki' ? tr({ ja: '正しい書き方を選べ', en: 'pick the right spelling' })
-  : type === 'hub' ? tr({ ja: '一字', en: 'one kanji' })
+  : type === 'hub' ? tr({ ja: '一字', en: 'one kanji completes all four words' })
   : current === 'ja' ? `${COUNT[n] ?? n}文字` : `${EN_COUNT[n] ?? n} kana`;
 
 export const T = {
