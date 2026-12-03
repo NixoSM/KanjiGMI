@@ -1,7 +1,12 @@
 import type { QuestionView, RunState, AnswerResult, Glyph } from '../../shared/types';
 import { formOf, BANDS, dayKey } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
-import { paintBoard, paintGlyph, CHALK, type BoardState } from './board';
+import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
+import { boardScale, extent, layoutBoxes } from './layouts';
+import { TypedInput, type TypedState } from './typing';
+import { paintSheet } from './sheet';
+import { renderKanaKeyboard } from './kanakb';
+import { MatchInput } from './match';
 import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
@@ -25,6 +30,11 @@ let boardState: BoardState | undefined;
 let busy = false;
 let advance: (() => void) | undefined;
 let blinkOn = true;
+let typed: TypedInput | undefined;
+let typedState: TypedState = { raw: '', kana: '', rest: '' };
+let matcher: MatchInput | undefined;
+const sheet = $('#sheet') as HTMLCanvasElement;
+const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** when the current question arrived from the server, so its clock counts from then */
 let receivedAt = 0;
 
@@ -33,8 +43,9 @@ let receivedAt = 0;
 function gpFor(): number {
   const dpr = window.devicePixelRatio || 1;
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
-  if (layoutFor(innerWidth) === 'desktop') return Math.max(1, Math.round(2 * u * dpr));
-  return Math.max(1, Math.round((q?.type === 'bunyomi' ? 1 : q?.type === 'hub' ? 1.25 : 1.5) * dpr));
+  const mode = layoutFor(innerWidth);
+  const s = boardScale(q?.layout ?? 'line', mode);
+  return Math.max(1, Math.round((mode === 'desktop' ? s * u : s) * dpr));
 }
 
 function sizeBoard() {
@@ -42,7 +53,12 @@ function sizeBoard() {
   const desktop = layoutFor(innerWidth) === 'desktop';
   const u = parseFloat(getComputedStyle($('#stage')).getPropertyValue('--u')) || 1;
   const cssW = desktop ? 806 * u : Math.min(innerWidth - 36, 420);
-  const cssH = desktop ? 272 * u : q?.type === 'hub' ? 180 : q?.type === 'bunyomi' ? 160 : 140;
+  let cssH = desktop ? 272 * u : q?.layout === 'hub4' ? 180 : q?.layout === 'sentence' ? 160 : 140;
+  if (!desktop && q && boxed(q)) {
+    // phone boards grow to fit the figure, plus answer slots under a sliced word
+    const s = boardScale(q.layout, 'mobile');
+    cssH = Math.ceil((extent(layoutBoxes(q, cssW / s)).h + (q.layout === 'slice' ? 48 : 0) + (q.contextLine ? 4 : 0) + 12) * s);
+  }
   boardcv.style.width = `${cssW}px`; boardcv.style.height = `${cssH}px`;
   boardcv.width = Math.round(cssW * dpr); boardcv.height = Math.round(cssH * dpr);
 }
@@ -166,15 +182,57 @@ function renderTiles() {
   }
 }
 
+function canSubmit() {
+  if (!model) return false;
+  if (model.kind === 'typed') return typedState.kana.length > 0 || typedState.rest.length > 0;
+  if (model.kind === 'match') return !!matcher?.canSubmit();
+  return model.canSubmit();
+}
+
 function syncInput() {
   if (!q || !model || !boardState) return;
   const byId = new Map((q.tiles ?? []).map((t) => [t.id, t.g]));
   boardState.filled = q.tiles ? model.value().map((id) => byId.get(id)!) : [];
-  ($('#go') as HTMLButtonElement).disabled = busy || !model.canSubmit();
-  ($('#erase') as HTMLButtonElement).disabled = busy || model.value().length === 0;
+  if (matcher && !boardState.reveal) { boardState.picks = matcher.pairs(); boardState.held = matcher.held(); }
+  const empty = model.kind === 'typed' ? typedState.raw.length === 0 : model.kind === 'match' ? !matcher?.pairs().length && !matcher?.held() : model.value().length === 0;
+  ($('#go') as HTMLButtonElement).disabled = busy || !canSubmit();
+  ($('#erase') as HTMLButtonElement).disabled = busy || empty;
+  if (model.kind === 'typed') {
+    paintTypedSheet();
+    $('#imehint').hidden = !typed?.imeHint;
+  }
   renderTiles();
   repaint();
 }
+
+function paintTypedSheet() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(sheet.clientWidth * dpr), h = Math.round(sheet.clientHeight * dpr);
+  if (w && (sheet.width !== w || sheet.height !== h)) { sheet.width = w; sheet.height = h; }
+  paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn);
+}
+
+/** Matching on the board: a tap on a word, a reading or its dot picks it up or joins it. */
+function boardTap(e: PointerEvent) {
+  if (!q || q.input !== 'match' || !matcher || busy) return;
+  const r = boardcv.getBoundingClientRect();
+  const px = ((e.clientX - r.left) * boardcv.width) / r.width, py = ((e.clientY - r.top) * boardcv.height) / r.height;
+  const gp = gpFor();
+  const { boxes, ox, oy } = boxFrame(q, boardcv.width, boardcv.height, gp);
+  const u = (px - ox) / gp, v = (py - oy) / gp;
+  const rows = new Map<string, { x0: number; x1: number; y0: number; y1: number }>();
+  for (const b of boxes) {
+    const m = /^(?:dot\.(\w+)|pairs\.(left|right)\.(\d+)\.)/.exec(b.ref ?? '');
+    if (!m) continue;
+    const id = m[1] ?? q.pairs![m[2] as 'left' | 'right'][Number(m[3])].id;
+    const a = rows.get(id) ?? { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    rows.set(id, { x0: Math.min(a.x0, b.x), x1: Math.max(a.x1, b.x + b.w), y0: Math.min(a.y0, b.y), y1: Math.max(a.y1, b.y + b.h) });
+  }
+  for (const [id, a] of rows) {
+    if (u >= a.x0 - 6 && u <= a.x1 + 6 && v >= a.y0 - 6 && v <= a.y1 + 6) { matcher.pick(id); syncInput(); return; }
+  }
+}
+boardcv.addEventListener('pointerdown', boardTap);
 
 function pick(id: string) {
   if (busy || !model) return;
@@ -196,8 +254,27 @@ function showQuestion(next: QuestionView) {
   q = next;
   busy = false;
   if (next._e2e) (window as unknown as { __TEST_ANSWERS__?: unknown }).__TEST_ANSWERS__ = next._e2e;
-  model = new InputModel(q.choices ? 'choices' : 'tiles', (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
+  typed?.detach(); typed = undefined; matcher = undefined;
+  const kind = q.input;
+  model = new InputModel(kind, (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
   boardState = { q, filled: [] };
+  $('#tiles').hidden = kind !== 'tiles';
+  $('#choices').hidden = kind !== 'choices';
+  $('#choices').classList.toggle('many', (q.choices?.length ?? 0) > 4);
+  $('#tiles').classList.toggle('many', (q.tiles?.length ?? 0) > 9);
+  sheet.hidden = kind !== 'typed';
+  $('#imehint').hidden = true;
+  const kb = $('#kanakb');
+  kb.hidden = !(kind === 'typed' && coarse());
+  $('#actions').classList.toggle('kbon', !kb.hidden);
+  if (kind === 'typed') {
+    typedState = { raw: '', kana: '', rest: '' };
+    typed = new TypedInput((st) => { typedState = st; syncInput(); }, () => { if (canSubmit()) submit(false); });
+    typed.attach();
+    if (!kb.hidden) renderKanaKeyboard(kb, (k) => { if (!busy) typed?.press(k); });
+    $('#imehint').textContent = tr(T.imeOff);
+  }
+  if (kind === 'match') matcher = new MatchInput(q.pairs!.left.map((l) => l.id), q.pairs!.right.map((r) => r.id));
   questionText();
   setCount(q.index);
   setMagnets(run!.history, q.index);
@@ -205,7 +282,7 @@ function showQuestion(next: QuestionView) {
   goLabel = T.answer;
   go.textContent = tr(goLabel);
   go.onclick = () => submit(false);
-  $('#erase').hidden = !!q.choices;
+  $('#erase').hidden = kind === 'choices';
   sizeBoard();
   syncInput();
   timer.start(clientRemaining(q.remainingMs, receivedAt, performance.now()));
@@ -224,7 +301,11 @@ async function submit(expired: boolean) {
   busy = true;
   timer.stop();
   syncInput();
-  const pickVal = q.choices ? { choice: model.value()[0] } : { tiles: model.value() };
+  // a timeout sends whatever is there
+  const pickVal = model.kind === 'choices' ? { choice: model.value()[0] }
+    : model.kind === 'typed' ? { typed: typedState.raw }
+    : model.kind === 'match' ? { pairs: matcher?.pairs() ?? [] }
+    : { tiles: model.value() };
   let r: AnswerResult;
   try {
     r = await api.answer(run.runId, q.index, pickVal);
@@ -237,13 +318,16 @@ async function submit(expired: boolean) {
     if (e instanceof ApiError && e.status === 409) return boot();
     return;
   }
+  typed?.detach();
+  $('#imehint').hidden = true;
   const before = run.step;
   run.history.push(r.correct ? 1 : 0);
   run.score = r.score; run.index = q.index + 1;
   setScore(r.score);
   setSlip(q.index, r.pct);
   setTally(run.history.filter((h) => h).length);
-  boardState = { q, filled: boardState?.filled ?? [], reveal: { answer: r.answer, mark: r.correct ? 'right' : 'wrong' } };
+  boardState = { q, filled: boardState?.filled ?? [], picks: boardState?.picks, reveal: { answer: r.answer, mark: r.correct ? 'right' : 'wrong' } };
+  if (model.kind === 'typed') paintTypedSheet();
   repaint();
   setMagnets(run.history, -1);
   if (r.correct) {
@@ -281,6 +365,7 @@ function boardMode(mode: 'question' | 'title') {
   boardcv.hidden = !q; $('#hint').hidden = !q; $('#qhead').hidden = !q; $('#tally').hidden = !q;
   $('#title').hidden = q; $('#results').hidden = q;
   $('#tiles').hidden = !q; $('#choices').hidden = true; $('#actions').hidden = !q;
+  if (!q) { typed?.detach(); typed = undefined; sheet.hidden = true; $('#kanakb').hidden = true; $('#imehint').hidden = true; }
   $('#nbextra').hidden = q; $('#notebook').classList.toggle('extra', !q);
 }
 
@@ -407,21 +492,36 @@ function drawHistogram(cv: HTMLCanvasElement, bins: number[], mine: number) {
 
 /* ---------------- input wiring ---------------- */
 
-$('#erase').onclick = () => { if (!busy) { model?.erase(); syncInput(); } };
+$('#erase').onclick = () => {
+  if (busy || !model) return;
+  if (model.kind === 'typed') typed?.press('Backspace');
+  else if (model.kind === 'match') { matcher?.undo(); syncInput(); }
+  else { model.erase(); syncInput(); }
+};
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
   if (advance && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); advance(); return; }
   if (!model || busy) return;
-  if (e.key === 'Backspace') { e.preventDefault(); model.erase(); syncInput(); return; }
-  if (e.key === 'Enter') { if (model.canSubmit() && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); submit(false); } return; }
-  const id = model.kind === 'choices' ? (/^[1-4]$/.test(e.key) ? model.ids[Number(e.key) - 1] : undefined) : model.keyToId(e.key);
+  if (model.kind === 'typed') return; // TypedInput reads the keys
+  if (e.key === 'Backspace') { e.preventDefault(); $('#erase').click(); return; }
+  if (e.key === 'Enter') { if (canSubmit() && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); submit(false); } return; }
+  if (model.kind === 'match') {
+    // 1–3 pick a word, 4–6 a reading
+    const n = Number(e.key);
+    if (matcher && n >= 1 && n <= 6) { e.preventDefault(); matcher.pick(n <= 3 ? matcher.left[n - 1] : matcher.right[n - 4]); syncInput(); }
+    return;
+  }
+  const n = model.ids.length;
+  const id = model.kind === 'choices' ? (/^[1-9]$/.test(e.key) && Number(e.key) <= n ? model.ids[Number(e.key) - 1] : undefined) : model.keyToId(e.key);
   if (id) { e.preventDefault(); pick(id); }
 });
-for (const el of [boardcv, $('#tiles'), $('#choices'), $('#scene')]) {
+for (const el of [boardcv, $('#tiles'), $('#choices'), $('#scene'), sheet, $('#kanakb')]) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('dragstart', (e) => e.preventDefault());
 }
-setInterval(() => { if (boardState && !boardState.reveal && !reducedMotion()) { blinkOn = !blinkOn; repaint(); } }, 500);
+setInterval(() => {
+  if (boardState && !boardState.reveal && !reducedMotion()) { blinkOn = !blinkOn; repaint(); if (model?.kind === 'typed' && !busy) paintTypedSheet(); }
+}, 500);
 addEventListener('resize', () => relayout());
 
 /* ---------------- boot ---------------- */

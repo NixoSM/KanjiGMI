@@ -33,3 +33,47 @@ describe('InputModel', () => {
     expect(m.keyToId('x')).toBeUndefined();
   });
 });
+
+import { MatchInput } from '../../client/src/match';
+describe('InputModel at the ramp sizes', () => {
+  it('takes a tray of up to 14 tiles and keeps number keys on the first ten', () => {
+    const ids = Array.from({ length: 14 }, (_, i) => `t${i}`);
+    const m = new InputModel('tiles', ids, 5);
+    m.pick('t13');
+    expect(m.value()).toEqual(['t13']);
+    expect(m.keyToId('0')).toBe('t9');
+  });
+});
+
+describe('MatchInput', () => {
+  it('joins a word to a reading, and a second pick for the word replaces its line', () => {
+    const m = new MatchInput(['l0', 'l1', 'l2'], ['r0', 'r1', 'r2']);
+    m.pick('l0'); expect(m.held()).toBe('l0');
+    m.pick('r2');
+    expect(m.pairs()).toEqual([['l0', 'r2']]);
+    m.pick('l0'); m.pick('r1');
+    expect(m.pairs()).toEqual([['l0', 'r1']]);
+  });
+  it('works from either side and frees a reading taken by another word', () => {
+    const m = new MatchInput(['l0', 'l1', 'l2'], ['r0', 'r1', 'r2']);
+    m.pick('r0'); m.pick('l1');
+    m.pick('l2'); m.pick('r0');
+    expect(m.pairs()).toEqual([['l2', 'r0']]);
+  });
+  it('can be answered only with all three lines', () => {
+    const m = new MatchInput(['l0', 'l1', 'l2'], ['r0', 'r1', 'r2']);
+    for (const [l, r] of [['l0', 'r1'], ['l1', 'r2']]) { m.pick(l); m.pick(r); }
+    expect(m.canSubmit()).toBe(false);
+    m.pick('l2'); m.pick('r0');
+    expect(m.canSubmit()).toBe(true);
+    m.undo();
+    expect(m.pairs()).toHaveLength(2);
+    m.clear();
+    expect(m.pairs()).toEqual([]);
+  });
+  it('ignores unknown ids', () => {
+    const m = new MatchInput(['l0'], ['r0']);
+    m.pick('x9');
+    expect(m.held()).toBeUndefined();
+  });
+});

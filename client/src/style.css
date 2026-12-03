@@ -181,6 +181,12 @@ body.mobile { min-height: 100dvh; }
 .kanakb button.erase { background: #9e4539; }
 .kanakb button.submit { background: var(--ychalk); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
 .desktop #sheet { height: calc(64 * var(--u)); }
+.desktop #tiles.many { gap: calc(5 * var(--u)); }
+.desktop #tiles.many .tile { width: calc(36 * var(--u)); height: calc(48 * var(--u)); }
+.desktop #choices.many .choice { height: calc(42 * var(--u)); }
+.desktop #choices.many { gap: calc(4 * var(--u)); }
+.desktop #notebook:has(#choices.many:not([hidden])) #actions, .desktop #notebook:has(#tiles.many:not([hidden])) #actions { margin-top: calc(6 * var(--u)); }
+#actions.kbon { display: none; }
 .mobile #sheet { height: 56px; }
 
 /* one language at a time */
