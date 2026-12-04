@@ -16,7 +16,8 @@ export async function stats(req: Request, env: Env, now: number) {
   const histogram = Array(BINS).fill(0);
   for (const { score } of rows.results) histogram[Math.min(BINS - 1, Math.floor(score / BIN))]++;
   const n = rows.results.length;
-  const out: { day: string; n: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = { day, n, histogram };
+  const h = await env.DB.prepare('SELECT COUNT(*) AS c FROM runs WHERE day = ? AND counted = 1 AND hard = 1').bind(day).first<{ c: number }>();
+  const out: { day: string; n: number; hard: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = { day, n, hard: h?.c ?? 0, histogram };
   const { pid } = playerId(req);
   const me = await env.DB.prepare('SELECT score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day).first<{ score: number; counted: number }>();
   if (me) {

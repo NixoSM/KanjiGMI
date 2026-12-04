@@ -41,10 +41,10 @@ const items: Item[] = [
 const data: StatsData = {
   items,
   runs: [
-    { counted: 1, finished: 1, score: 900, idx: 3 },
-    { counted: 1, finished: 1, score: 500, idx: 3 },
-    { counted: 1, finished: 0, score: 100, idx: 1 },
-    { counted: 0, finished: 1, score: 2000, idx: 3 },
+    { counted: 1, finished: 1, score: 900, idx: 3, hard: 1 },
+    { counted: 1, finished: 1, score: 500, idx: 3, hard: 0 },
+    { counted: 1, finished: 0, score: 100, idx: 1, hard: 1 },
+    { counted: 0, finished: 1, score: 2000, idx: 3, hard: 1 },
   ],
   answers: [
     { idx: 0, correct: 1, ms: 10000, timeout: 0, counted: 1 }, { idx: 0, correct: 1, ms: 20000, timeout: 0, counted: 1 },
@@ -70,6 +70,9 @@ describe('buildReport', () => {
     expect(ended).toContain('Finished: **2**');
     expect(ended).toContain('Repeat plays (not counted): 1');
     expect(ended).toMatch(/Stopped at Q2: 1/);
+  });
+  it('counts the players who chose hard mode', () => {
+    expect(ended).toContain('Hard mode (難): **2** started, 1 finished');
   });
   it('warns that unfinished runs today may still be playing', () => {
     expect(live).toMatch(/still playing/);
