@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import type { Item, Band, Slot, Side } from '../shared/types';
-import { RADICAL_HOSTS, isRadicalSlot } from '../shared/radicals';
+import { RADICAL_FORMS, isRadicalSlot } from '../shared/radicals';
 
 type Parsed = Omit<Item, 'id' | 'band' | 'decoys'> & { decoys?: string[]; hint?: string[] };
 
@@ -161,7 +161,7 @@ const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].
 export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7, slot?: Slot): string[] {
   const r = rng(seed), out: string[] = [];
   // only radicals that sit where the answer sits (へん against へん), drawn as radicals
-  const pool = isRadicalSlot(slot) ? Object.keys(RADICAL_HOSTS[slot]) : RADICAL_POOL;
+  const pool = isRadicalSlot(slot) ? Object.keys(RADICAL_FORMS[slot]) : RADICAL_POOL;
   for (const d of shuffle(pool, r)) {
     if (out.length >= n) break;
     if (d === answer) continue;

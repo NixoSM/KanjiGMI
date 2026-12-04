@@ -1,36 +1,35 @@
 import type { Slot } from './types';
 
 /**
- * Radicals by where they usually sit, each with a host kanji. The board and the tiles show a
- * radical the way it looks inside a kanji (釒 not 金, ⺮ not 竹) by cutting it out of its host,
- * and the decoys for a radical question come only from radicals of the same position
- * (Nicola, 2026-12-04). Every host was checked by eye: a radical whose cut came out broken
- * (力 on the right, 斤, 斗, 冖, 土 at the bottom) is left out rather than shown wrong.
+ * Radicals by where they usually sit, each with the character drawn for it: its own radical form
+ * where Unicode has one (⺮ for 竹 on top, 糹 for 糸 on the left, ⻖ for 阝), otherwise the plain
+ * character, squeezed into the radical's place. Decoys for a radical question come only from
+ * radicals of the same position (Nicola, 2026-12-04).
  */
-export const RADICAL_HOSTS: Record<'left' | 'right' | 'top' | 'bottom', Record<string, string>> = {
+export const RADICAL_FORMS: Record<'left' | 'right' | 'top' | 'bottom', Record<string, string>> = {
   left: {
-    亻: '休', 氵: '海', 扌: '持', 忄: '情', 彳: '往', 木: '村', 糸: '紙', 言: '話', 金: '鉄', 口: '味',
-    日: '明', 月: '服', 目: '眼', 女: '始', 土: '地', 石: '砂', 禾: '秋', 衤: '補', 礻: '社', 犭: '猫',
-    阝: '陸', 足: '路', 車: '転', 馬: '駅', 食: '飲', 貝: '財', 弓: '引', 歹: '残', 耳: '職', 米: '粉',
-    虫: '蚊', 冫: '冷', 王: '理', 牛: '特', 子: '孫', 山: '峠', 巾: '帳', 酉: '配', 火: '灯', 方: '旅',
-    舟: '船', 魚: '鮮', 骨: '髄', 片: '版', 矢: '短', 革: '鞍', 立: '端', 角: '解', 歯: '齢',
+    亻: '亻', 氵: '氵', 扌: '扌', 忄: '忄', 彳: '彳', 木: '木', 糸: '糹', 言: '訁', 金: '金', 口: '口',
+    日: '日', 月: '⺼', 目: '目', 女: '女', 土: '土', 石: '石', 禾: '禾', 衤: '衤', 礻: '礻', 犭: '犭',
+    阝: '⻖', 足: '⻊', 車: '車', 馬: '馬', 食: '飠', 貝: '貝', 弓: '弓', 歹: '歹', 耳: '耳', 米: '米',
+    虫: '虫', 冫: '冫', 王: '⺩', 牛: '牜', 子: '子', 山: '山', 巾: '巾', 酉: '酉', 火: '火', 方: '方',
+    舟: '舟', 魚: '魚', 骨: '骨', 片: '片', 矢: '矢', 革: '革', 立: '立', 角: '角', 歯: '歯',
   },
   right: {
-    刂: '別', 頁: '頭', 阝: '部', 攵: '放', 欠: '歌', 彡: '形', 隹: '雄', 殳: '段',
-    寸: '射', 卩: '印', 見: '視', 鳥: '鳴', 戈: '戦',
+    刂: '刂', 頁: '頁', 阝: '⻏', 攵: '攵', 欠: '欠', 力: '力', 彡: '彡', 隹: '隹', 殳: '殳', 斤: '斤',
+    寸: '寸', 卩: '卩', 見: '見', 鳥: '鳥', 斗: '斗', 戈: '戈',
   },
   top: {
-    艹: '花', 宀: '安', 竹: '箱', 雨: '雪', 穴: '空', 亠: '交', 癶: '発', 罒: '置', 耂: '者',
-    爫: '采', 人: '今', 山: '岸', 日: '最', 田: '男', 比: '皆', 士: '声', 夂: '冬', 立: '章', 西: '要', 羊: '美', 大: '奈', 白: '泉',
+    艹: '艹', 宀: '宀', 竹: '⺮', 雨: '⻗', 穴: '穴', 亠: '亠', 冖: '冖', 癶: '癶', 罒: '罒', 耂: '耂',
+    爫: '爫', 人: '𠆢', 日: '日', 田: '田', 士: '士', 夂: '夂', 立: '立', 西: '覀', 羊: '⺷', 大: '大',
+    白: '白',
   },
   bottom: {
-    心: '思', 灬: '点', 皿: '盆', 儿: '先', 貝: '賞', 女: '妻', 木: '架', 大: '奥', 口: '吾',
-    衣: '装', 手: '掌', 力: '努', 糸: '累',
+    心: '心', 灬: '灬', 皿: '皿', 儿: '儿', 貝: '貝', 女: '女', 木: '木', 土: '土', 大: '大', 口: '口',
+    衣: '衣', 手: '手', 力: '力', 糸: '糸', 石: '石',
   },
 };
 
-export type RadicalSlot = keyof typeof RADICAL_HOSTS;
-export const isRadicalSlot = (s: Slot | undefined): s is RadicalSlot => !!s && s in RADICAL_HOSTS;
-/** The host kanji a radical is cut from, for this position; undefined when it has none. */
-export const radicalHost = (slot: Slot | undefined, radical: string): string | undefined =>
-  isRadicalSlot(slot) ? RADICAL_HOSTS[slot][radical] : undefined;
+export type RadicalSlot = keyof typeof RADICAL_FORMS;
+export const isRadicalSlot = (s: Slot | undefined): s is RadicalSlot => !!s && s in RADICAL_FORMS;
+/** The atlas key of a radical drawn for this position (a bitmap only; the key never leaves the worker). */
+export const radicalKey = (slot: RadicalSlot, radical: string) => `${slot}:${radical}`;

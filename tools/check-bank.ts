@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Item, QType } from '../shared/types';
 import { otherSpellings, PICK_DECOYS, KAKI_KANJI, MIN_RADICAL_DECOYS } from './compile-bank';
-import { RADICAL_HOSTS, isRadicalSlot } from '../shared/radicals';
+import { RADICAL_FORMS, isRadicalSlot } from '../shared/radicals';
 import { yojiTiles, FORMATS, YOJI_PER_DAY, BANDS, dayOk } from '../shared/rules';
 import type { Pins } from './pins';
 
@@ -112,7 +112,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     if (parts.length !== 4 || wholes.length !== 4) errs.push('radical needs 4 whole:part pairs');
     if (it.decoys.length < MIN_RADICAL_DECOYS || it.decoys.length > PICK_DECOYS || new Set(it.decoys).size !== it.decoys.length) errs.push(`radical needs ${MIN_RADICAL_DECOYS}–${PICK_DECOYS} distinct decoys`);
     if (isRadicalSlot(it.slot)) {
-      const pool = RADICAL_HOSTS[it.slot];
+      const pool = RADICAL_FORMS[it.slot];
       for (const d of [it.answer, ...it.decoys]) if (!pool[d]) errs.push(`${d} is not a ${it.slot} radical (shared/radicals.ts)`);
     }
     wholes.forEach((w) => {

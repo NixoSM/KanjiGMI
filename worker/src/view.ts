@@ -1,8 +1,8 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
 import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
-import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, radicalGlyph, withoutRadical, type Rng } from './glyphs';
-import { radicalHost, isRadicalSlot } from '../../shared/radicals';
+import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, withoutRadical, type Rng } from './glyphs';
+import { radicalKey, isRadicalSlot } from '../../shared/radicals';
 import { GLYPH_RES } from '../../shared/types';
 
 /** The private part of a question: which tile id is which character, which choice is right. */
@@ -108,13 +108,12 @@ function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s:
 }
 
 /**
- * A radical as it looks inside a kanji (釒, ⺮), cut out of its host and centred on the tile.
- * A radical with no host for this position (an old loaded item) is drawn whole.
+ * A radical as it looks in place (⺮, 糹, ⻖), drawn from its radical form and centred on the tile.
+ * A radical with no form for this position (an old loaded item) is drawn whole.
  */
 function radicalGlyphs(item: Item, radical: string, rnd: Rng): Glyph[] {
-  const host = radicalHost(item.slot, radical);
-  if (!host || !hasGlyph(host) || !isRadicalSlot(item.slot)) return lineGlyphs(radical, rnd);
-  return [radicalGlyph(host, item.slot, rnd)];
+  const key = isRadicalSlot(item.slot) ? radicalKey(item.slot, radical) : '';
+  return key && hasGlyph(key) ? [glyph(key, rnd)] : lineGlyphs(radical, rnd);
 }
 
 /**

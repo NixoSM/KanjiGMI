@@ -161,12 +161,6 @@ function centerBits(b: Uint8Array): Uint8Array {
   return out;
 }
 
-/** A radical as it looks inside its host kanji, tidied and centred, in chalk. */
-export function radicalGlyph(host: string, slot: Cut, rnd: Rng): Glyph {
-  const clean = cleanBits(host);
-  return chalk(centerBits(cutBits(clean, slot, splitBits(clean, slot), true)), rnd);
-}
-
 /** A kanji with its radical erased, the rest left in place; `size` is the radical's share in bits. */
 export function withoutRadical(ch: string, slot: Cut, rnd: Rng): { g: Glyph; size: number } {
   const clean = cleanBits(ch), size = splitBits(clean, slot);
