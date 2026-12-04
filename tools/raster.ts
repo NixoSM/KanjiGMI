@@ -10,6 +10,18 @@ const FONT_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/bizudg
 const FONT_PATH = new URL('./.cache/BIZUDGothic-Regular.ttf', import.meta.url).pathname;
 
 /** BIZ UDGothic (OFL): designed for legibility, so dense 1級 kanji stay readable. */
+const NOTO_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf';
+const NOTO_PATH = new URL('./.cache/NotoSansJP.ttf', import.meta.url).pathname;
+/** Noto Sans JP (OFL): only for the radical forms (⺮ ⻖ 糹 …) BIZ UDGothic lacks. */
+export function loadRadicalFont(): opentype.Font {
+  if (!existsSync(NOTO_PATH)) {
+    mkdirSync(new URL('./.cache/', import.meta.url).pathname, { recursive: true });
+    execFileSync('curl', ['-sfL', '-o', NOTO_PATH, NOTO_URL]);
+  }
+  const buf = readFileSync(NOTO_PATH);
+  return opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+}
+
 export function loadFont(): opentype.Font {
   if (!existsSync(FONT_PATH)) {
     mkdirSync(new URL('./.cache/', import.meta.url).pathname, { recursive: true });
@@ -46,16 +58,38 @@ export function hasGlyph(font: opentype.Font, ch: string): boolean {
 /** GRID×GRID bitmap, row-major, MSB = leftmost; a pixel is set when ≥8 of 16 subsamples are inside. */
 export function rasterize(font: opentype.Font, ch: string): Uint8Array {
   if (!hasGlyph(font, ch)) throw new Error('font lacks ' + ch);
-  const ps = polygons(font, ch), out = new Uint8Array(GRID * GRID / 8);
   // the em square maps to GRID-4 px inside a 2px clear border, so strokes that reach the em edge
   // (dakuten, wide radicals) and the noise's 2px shift never get clipped
   const top = -0.88, EM = GRID - 2 * PAD;
+  return scan(polygons(font, ch), ([x, y]) => [x * EM + PAD, (y - top) * EM + PAD]);
+}
+
+/**
+ * ch's ink drawn into a box of the grid (x, y, w, h in pixels). `fit` keeps the shape (a radical's
+ * own narrow form); `fill` stretches it to the box, at most `maxStretch` times taller than wide or
+ * the reverse (a full character squeezed into a radical's place).
+ */
+export function rasterizeInto(font: opentype.Font, ch: string, box: { x: number; y: number; w: number; h: number }, mode: 'fit' | 'fill', maxStretch = 2.2): Uint8Array {
+  if (!hasGlyph(font, ch)) throw new Error('font lacks ' + ch);
+  const ps = polygons(font, ch);
+  const xs = ps.flat().map((p) => p[0]), ys = ps.flat().map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let sx = box.w / (x1 - x0), sy = box.h / (y1 - y0);
+  if (mode === 'fit') sx = sy = Math.min(sx, sy);
+  else if (sx / sy > maxStretch) sx = sy * maxStretch;
+  else if (sy / sx > maxStretch) sy = sx * maxStretch;
+  const ox = box.x + (box.w - (x1 - x0) * sx) / 2, oy = box.y + (box.h - (y1 - y0) * sy) / 2;
+  return scan(ps, ([x, y]) => [(x - x0) * sx + ox, (y - y0) * sy + oy]);
+}
+
+function scan(ps: Pt[][], map: (p: Pt) => Pt): Uint8Array {
+  const out = new Uint8Array(GRID * GRID / 8);
   // scanline: for each subsample row, nonzero-winding spans give the inside samples
   const SS = 4, cover = new Uint8Array(GRID * GRID);
   const edges: [number, number, number, number][] = [];
   for (const p of ps) for (let i = 0; i < p.length; i++) {
-    const [a, b] = p[i], [c, d] = p[(i + 1) % p.length];
-    edges.push([(a * EM) + PAD, (b - top) * EM + PAD, (c * EM) + PAD, (d - top) * EM + PAD]);
+    const [a, b] = map(p[i]), [c, d] = map(p[(i + 1) % p.length]);
+    edges.push([a, b, c, d]);
   }
   for (let r = 0; r < GRID; r++) for (let j = 0; j < SS; j++) {
     const y = r + (j + 0.5) / SS;

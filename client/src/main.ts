@@ -1,5 +1,5 @@
 import type { QuestionView, RunState, AnswerResult, Glyph } from '../../shared/types';
-import { formOf, BANDS, dayKey } from '../../shared/rules';
+import { formOf, BANDS, dayKey, nextRollover } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
 import { boardScale, phoneBoard, fitGp } from './layouts';
@@ -138,14 +138,15 @@ function setTally(n: number) {
   $('#tally').replaceChildren(...out);
 }
 
-let lastSlip: [number, number] | undefined;
-function setSlip(index: number, pct: number) {
+let lastSlip: [number, number | undefined] | undefined;
+/** The slip always speaks about the question on the board: its rate so far, then the rate with your answer counted. */
+function setSlip(index: number, pct?: number) {
   const s = $('#slip');
   s.hidden = false;
   lastSlip = [index, pct];
   const l = slipLabel(index, pct);
   s.querySelector('.what')!.textContent = l.what;
-  s.querySelector('.pct')!.textContent = `${pct}%`;
+  s.querySelector('.pct')!.textContent = pct === undefined ? '—' : `${pct}%`;
   s.querySelector('.sub')!.textContent = l.sub;
 }
 
@@ -227,7 +228,7 @@ function paintTypedSheet() {
   if (w && (sheet.width !== w || sheet.height !== h)) { sheet.width = w; sheet.height = h; }
   // kanji the keyboard committed are shown as written, so the player sees what to fix
   if (typedState.bad) paintSheet(sheet, '', typedState.raw, false);
-  else paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn && document.activeElement === answerbox);
+  else paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn && document.activeElement === answerbox, q?.okuri?.g);
 }
 
 /** Matching on the board: a tap on a word, a reading or its dot picks it up or joins it. */
@@ -281,6 +282,7 @@ function questionText() {
 function showQuestion(next: QuestionView) {
   q = next;
   busy = false;
+  setSlip(next.index, next.pct);
   if (next._e2e) Object.assign(window, { __TEST_ANSWERS__: next._e2e, __matchPoint: matchPoint });
   typed?.detach(); typed = undefined; matcher = undefined;
   resetGiveUp();
@@ -295,7 +297,7 @@ function showQuestion(next: QuestionView) {
   $('#choices').classList.toggle('grid', nChoices > 8);
   $('#choices').style.setProperty('--cols', String(Math.ceil(nChoices / 2)));
   // kanji tiles (build the word) sit in two rows like the choices; kana tiles keep one long row
-  const kanjiTiles = q.type === 'kaki' && !!q.tiles;
+  const kanjiTiles = (q.type === 'kaki' || q.type === 'yoji') && !!q.tiles;
   $('#tiles').classList.toggle('kanji', kanjiTiles);
   $('#tiles').classList.toggle('many', !kanjiTiles && (q.tiles?.length ?? 0) > 9);
   $('#tiles').style.setProperty('--cols', String(Math.ceil((q.tiles?.length ?? 0) / 2)));
@@ -495,7 +497,7 @@ function showIntro() {
   nb.innerHTML = `<div class="row"><button type="button" class="pbtn hardbtn" id="hardbtn"><i class="seal" aria-hidden="true">${SEAL}</i><span></span></button><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
     <div class="note">${tr(T.hardHelp)}</div>
     <div class="note">${tr(T.keysHelp)}. <a href="/about.html">${tr(T.about)}</a></div>`;
-  nb.append(clubLine());
+  nb.append(countdownLine(), clubLine());
   const hb = $('#hardbtn');
   const paintHard = () => {
     const on = wantHard();
@@ -517,6 +519,29 @@ function clubLine(): HTMLElement {
   a.href = 'https://discord.gg/vXNvyxU44k'; a.target = '_blank'; a.rel = 'noopener noreferrer';
   a.textContent = 'VN Club Resurrection';
   p.append(tr(T.clubPre), a, tr(T.clubPost));
+  return p;
+}
+
+/** How long until tomorrow's questions, ticking; the page reloads once they are out. */
+function countdownLine(): HTMLElement {
+  const p = document.createElement('div');
+  p.className = 'note countdown';
+  const label = document.createElement('span'), time = document.createElement('b');
+  time.style.fontWeight = 'normal';
+  p.append(label, ' ', time);
+  const due = nextRollover(Date.now());
+  const paint = () => {
+    const left = Math.max(0, due - Date.now()), s = Math.floor(left / 1000);
+    label.textContent = tr(T.nextIn);
+    time.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    return left;
+  };
+  // stops once the line leaves the page; reloads when the new day is out
+  const id = setInterval(() => {
+    if (!p.isConnected) return clearInterval(id);
+    if (paint() === 0) { clearInterval(id); setTimeout(() => location.reload(), 1500); }
+  }, 1000);
+  paint();
   return p;
 }
 
@@ -595,7 +620,7 @@ async function showResults() {
   nb.innerHTML = `<form class="row" id="signform"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="${tr(T.nick)}" aria-label="${tr(T.nick)}"><button type="submit" class="pbtn go" id="sign">${tr(T.sign)}</button></form>
     <div class="row"><button type="button" class="pbtn plain" id="copy">${tr(T.copy)}</button><button type="button" class="pbtn plain" id="saveimg">${tr(T.image)}</button></div>
     <div class="note" id="note" role="status"></div>`;
-  nb.append(clubLine());
+  nb.append(countdownLine(), clubLine());
   const note = $('#note');
   $('#copy').onclick = async () => {
     const text = shareText(run!.day, run!.history, run!.step, run!.score, place ?? { rank: 1, n: 1, topPct: 100 }, getLang(), run!.hard) + `\n${location.origin}`;

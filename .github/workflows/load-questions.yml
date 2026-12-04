@@ -43,7 +43,10 @@ jobs:
           if [ -n "$REPLACE_FROM" ]; then
             [[ "$REPLACE_FROM" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::replace_from must be YYYY-MM-DD"; exit 1; }
             echo "Replacing every day from $REPLACE_FROM onwards"
-            npm run --silent assemble -- --replace-from "$REPLACE_FROM"
+            # items shown on the days that stay are never scheduled again
+            npx wrangler d1 execute kanji-classroom --remote --json --command "SELECT items FROM days WHERE day < '$REPLACE_FROM'" > kept.json
+            npm run --silent assemble -- --replace-from "$REPLACE_FROM" --kept kept.json
+            rm -f kept.json
             exit 0
           fi
           npx wrangler d1 execute kanji-classroom --remote --json --command "SELECT id FROM items" > used.json

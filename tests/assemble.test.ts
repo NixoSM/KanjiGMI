@@ -97,8 +97,33 @@ describe('assemble', () => {
 import { replaceGuard } from '../tools/assemble';
 describe('replaceGuard', () => {
   it('only replaces from today or earlier, so no kept day is still to be played', () => {
-    expect(() => replaceGuard('2026-12-04', '2026-12-03')).toThrow(/future/);
+    expect(() => replaceGuard('2026-12-05', '2026-12-03')).toThrow(/too far ahead/);
+    // tomorrow is fine: the seed then only adds items, so today's live day keeps its own
+    expect(() => replaceGuard('2026-12-04', '2026-12-03')).not.toThrow();
     expect(() => replaceGuard('2026-12-03', '2026-12-03')).not.toThrow();
     expect(() => replaceGuard('2026-1-3', '2026-12-03')).toThrow(/YYYY-MM-DD/);
+  });
+});
+
+describe('hand-placed days', () => {
+  // a few days of slack, since the pinned items leave the pool
+  const items = bank(9);
+  // one day's worth: as many items of each band as the day has slots for it
+  const pinned = [...new Set(BANDS)].flatMap((b) => items.filter((i) => i.band === b).slice(0, BANDS.filter((x) => x === b).length).map((i) => i.id));
+  const days = assemble(items, '2026-12-04', Infinity, 's', new Set(), { '2026-12-05': pinned });
+  it('puts a pinned day on its date, in its order, and generated days around it', () => {
+    expect(days[0].day).toBe('2026-12-04');
+    expect(days[1]).toEqual({ day: '2026-12-05', items: pinned });
+    expect(days[2].day).toBe('2026-12-06');
+  });
+  it('never uses a pinned item on another day', () => {
+    const others = days.filter((d) => d.day !== '2026-12-05').flatMap((d) => d.items);
+    for (const id of pinned) expect(others).not.toContain(id);
+  });
+  it('only adds items when replacing from tomorrow, so the live day keeps its own', () => {
+    const sql = seedSql(items, days.slice(1), { replaceFrom: '2026-12-05', today: '2026-12-04' });
+    expect(sql).toContain('INSERT OR IGNORE INTO items');
+    expect(sql).not.toContain('INSERT OR REPLACE');
+    expect(seedSql(items, days, { replaceFrom: '2026-12-04', today: '2026-12-04' })).toContain('INSERT OR REPLACE INTO items');
   });
 });

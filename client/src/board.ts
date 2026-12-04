@@ -4,6 +4,8 @@ import { layoutBoxes, extent, wrap, SLOTS_BELOW, BELOW, type Box } from './layou
 export const CHALK = '#f3f1e7';
 export const YELLOW = '#fbff86';
 export const RED = '#e83b3b';
+/** Blue chalk: kana that are given, not asked (okurigana). */
+export const GIVEN = '#8ec8f0';
 /** Layout units per glyph side; the bitmap has GLYPH_RES bits per side. */
 const GRID = 32;
 const ROW = GLYPH_RES / 8;
@@ -123,8 +125,12 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
   // the hardest typed questions send no count: no slots while answering, the revealed reading's length after
   const slots = (count: number | undefined, y: number) => {
     const n = count ?? (s.reveal ? s.reveal.answer.length : 0);
-    const sg = slotGp(n), size = 40 * sg;
-    const gap = 6 * sg, total = n * size + (n - 1) * gap, x0 = Math.round((W - total) / 2);
+    // the given okurigana is printed in blue after the slots, so it is plain the answer stops before it
+    const ok = q.okuri?.g ?? [];
+    const sg = slotGp(n + ok.length), size = 40 * sg;
+    const gap = 6 * sg, total = n * size + (n - 1) * gap, okW = ok.length ? ok.length * 34 * sg + 4 * sg : 0;
+    const x0 = Math.round((W - total - okW) / 2);
+    ok.forEach((g, i) => paintGlyph(ctx, g, x0 + total + 6 * sg + i * 34 * sg, y + 4 * sg, sg, GIVEN));
     for (let i = 0; i < n; i++) {
       const x = x0 + i * (size + gap);
       const g = s.reveal ? s.reveal.answer[i] : s.filled[i];
@@ -155,9 +161,12 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
     const hasSlots = q.type !== 'kaki';
     const answerH = hasSlots ? 40 * slotGp(q.answerLen ?? 1) + 4 * gp : s.reveal ? slotSize : 0;
     let y = Math.max(0, Math.round((H - lines.length * lineH - answerH) / 2));
+    const okN = q.okuri?.n ?? 0;
     lines.forEach((l, li) => {
       const inUl = (i: number) => !!underline && underline.line === li && i >= underline.from && i < underline.to;
-      const x0 = row(l, y, (i) => (inUl(i) ? YELLOW : CHALK));
+      // okurigana: the end of the underlined word in a sentence, the end of the word on its own
+      const given = (i: number) => okN > 0 && (underline ? underline.line === li && i >= underline.to - okN && i < underline.to : li === lines.length - 1 && i >= l.length - okN);
+      const x0 = row(l, y, (i) => (given(i) ? GIVEN : inUl(i) ? YELLOW : CHALK));
       if (underline && underline.line === li) {
         ctx.fillStyle = YELLOW;
         const ux = x0 + underline.from * adv, uw = (underline.to - underline.from) * adv - 2 * gp;
@@ -179,6 +188,14 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
 
 type BoxFn = (x: number, y: number, size: number, style: 'solid' | 'dash' | 'dim') => void;
 type SlotsFn = (n: number | undefined, y: number) => { x0: number; w: number; h: number };
+
+/** A dashed chalk frame of any shape (a radical's gap). */
+function dashRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gp: number) {
+  const t = Math.max(1, Math.round(gp * 1.5)), seg = Math.max(2, Math.round(3 * gp));
+  ctx.fillStyle = CHALK;
+  for (let i = 0; i < w; i += seg * 2) { const len = Math.min(seg, w - i); ctx.fillRect(x + i, y, len, t); ctx.fillRect(x + i, y + h - t, len, t); }
+  for (let i = 0; i < h; i += seg * 2) { const len = Math.min(seg, h - i); ctx.fillRect(x, y + i, t, len); ctx.fillRect(x + w - t, y + i, t, len); }
+}
 
 function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: number, gp: number, blinkOn: boolean, box: BoxFn, slots: SlotsFn) {
   const { q } = s;
@@ -209,7 +226,12 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
       }
       continue;
     }
-    if (b.kind === 'glyph') { const g = glyphAt(q, ref); if (g) paintGlyph(ctx, g, X(b.x), Y(b.y), gp * (b.w / 32), CHALK); continue; }
+    if (b.kind === 'glyph') {
+      const g = glyphAt(q, ref);
+      const given = ref.startsWith('slices.') && Number(ref.slice(7)) >= (q.slices?.length ?? 0) - (q.okuri?.n ?? 0);
+      if (g) paintGlyph(ctx, g, X(b.x), Y(b.y), gp * (b.w / 32), given ? GIVEN : CHALK);
+      continue;
+    }
     if (b.kind === 'smear') { paintSmear(ctx, X(b.x), Y(b.y), b.w * gp, b.h * gp, gp, Number(ref.slice(6))); continue; }
     if (b.kind === 'arrow') {
       // chevron pointing into the centre (X□ reads arm → centre) or out of it
@@ -244,10 +266,21 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
       ctx.fillRect(X(b.x), Y(b.y), b.w * gp, b.h * gp);
       continue;
     }
-    const g = shown[0];
-    if (!s.reveal) box(X(b.x), Y(b.y), b.w * gp, g ? 'solid' : blinkOn ? 'dash' : 'dim');
+    // a 四字熟語 has one box per blank (`answer.k`), filled in order; every other layout has one box
+    const k = ref.startsWith('answer.') ? Number(ref.slice(7)) : 0;
+    const g = shown[k];
+    if (ref.startsWith('slot.') && b.w !== b.h) {
+      // a radical's gap: a dashed frame the shape of the missing piece, drawn tight to the kanji
+      if (!s.reveal) dashRect(ctx, X(b.x), Y(b.y), b.w * gp, b.h * gp, gp);
+    } else if (!s.reveal) box(X(b.x), Y(b.y), b.w * gp, g ? 'solid' : k === shown.length && blinkOn ? 'dash' : 'dim');
     if (g) paintGlyph(ctx, g, X(b.x + 4), Y(b.y + 4), gp, ink);
     if (ref === 'answer') mark = { x: X(b.x), y: Y(b.y), w: b.w * gp, h: b.h * gp };
+    if (ref.startsWith('answer.')) {
+      // the red pen rings the whole idiom, given characters included
+      const row = boxes.filter((x) => x.ref?.startsWith('answer.') || x.ref?.startsWith('lines.0.'));
+      const e = extent(row), y0 = Math.min(...row.map((x) => x.y));
+      mark = { x: X(e.x0), y: Y(y0), w: e.w * gp, h: (e.h - y0) * gp };
+    }
     if (ref.startsWith('slot.')) {
       const r = { x: X(b.x), y: Y(b.y), w: b.w * gp, h: b.h * gp };
       mark = mark ? { x: Math.min(mark.x, r.x), y: Math.min(mark.y, r.y), w: Math.max(mark.x + mark.w, r.x + r.w) - Math.min(mark.x, r.x), h: Math.max(mark.y + mark.h, r.y + r.h) - Math.min(mark.y, r.y) } : r;

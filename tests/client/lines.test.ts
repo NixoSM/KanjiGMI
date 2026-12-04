@@ -5,7 +5,7 @@ import { formOf } from '../../shared/rules';
 import type { Form, QType } from '../../shared/types';
 
 const FORMS: Form[] = ['kind', 'smug', 'angry', 'scary', 'ascended', 'void'];
-const TYPES: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode'];
+const TYPES: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode', 'yoji'];
 const all = [...LINES.flat(), ...Object.values(MISS).flat(), ...Object.values(CLOSING).flat(), INTRO];
 
 describe("Sensei's lines", () => {

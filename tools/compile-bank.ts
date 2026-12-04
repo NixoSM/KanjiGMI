@@ -1,13 +1,28 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import type { Item, Band, Slot } from '../shared/types';
+import type { Item, Band, Slot, Side } from '../shared/types';
+import { RADICAL_FORMS, isRadicalSlot } from '../shared/radicals';
 
-type Parsed = Omit<Item, 'id' | 'band' | 'decoys'> & { decoys?: string[] };
+type Parsed = Omit<Item, 'id' | 'band' | 'decoys'> & { decoys?: string[]; hint?: string[] };
 
 /** One hand-written item per line: Y/K/H/B; '#' starts a comment. */
 /** answer plus `answers` when the line lists alternatives (にほん|にっぽん). */
-function reading(field: string): { answer: string; answers?: string[] } {
-  const alts = field.split('|');
-  return alts.length > 1 ? { answer: alts[0], answers: alts } : { answer: alts[0] };
+/** `おもんぱか+る|おもんばか+る`: the stem is asked, the kana after + are given okurigana (the same for every alternative). */
+function reading(field: string): { answer: string; answers?: string[]; okuri?: string } {
+  const alts = field.split('|').map((a) => a.split('+'));
+  const okuri = alts[0][1];
+  const stems = alts.map((a) => a[0]);
+  return { answer: stems[0], ...(stems.length > 1 ? { answers: stems } : {}), ...(okuri ? { okuri } : {}) };
+}
+
+/** Optional trailing fields: `~ひと` puts these kana first among the tile decoys, `@top,left` fixes the slice sides. */
+function extras(rest: string[]): { hint?: string[]; sides?: Side[]; wrong?: string[] } {
+  const out: { hint?: string[]; sides?: Side[]; wrong?: string[] } = {};
+  for (const f of rest) {
+    if (f.startsWith('!')) out.wrong = f.slice(1).split(',');
+    if (f.startsWith('~')) out.hint = [...f.slice(1)];
+    if (f.startsWith('@')) out.sides = f.slice(1).split(',') as Side[];
+  }
+  return out;
 }
 
 /** Splits `a b = c / d e` into [before =, after = up to /, after /]. */
@@ -19,11 +34,16 @@ function eqSplit(rest: string[]): [string[], string, string[] | undefined] {
 /** One hand-written item per line: Y B S M K F H R X; '#' starts a comment. */
 export function parseLine(line: string): Parsed {
   const [tag, ...rest] = line.trim().split(/\s+/);
-  if (tag === 'Y') return { type: 'yomi', prompt: rest[0], ...reading(rest[1]) };
-  if (tag === 'S') return { type: 'slice', prompt: rest[0], ...reading(rest[1]) };
+  if (tag === 'Y') return { type: 'yomi', prompt: rest[0], ...reading(rest[1]), ...extras(rest.slice(2)) };
+  if (tag === 'S') return { type: 'slice', prompt: rest[0], ...reading(rest[1]), ...extras(rest.slice(2)) };
   if (tag === 'B') {
     const s = rest[0], a = [...s].indexOf('【'), b = [...s].indexOf('】');
-    return { type: 'bunyomi', prompt: s.replace('【', '').replace('】', ''), target: [a, b - 1], ...reading(rest[1]) };
+    return { type: 'bunyomi', prompt: s.replace('【', '').replace('】', ''), target: [a, b - 1], ...reading(rest[1]), ...extras(rest.slice(2)) };
+  }
+  if (tag === 'J') {
+    // J 匍匐前進 ほふくぜんしん 0,1 葡 蔔 …: the 四字熟語, its reading, the blanks, then hand-picked decoy kanji
+    const word = [...rest[0]], blanks = rest[2].split(',').map(Number);
+    return { type: 'yoji', prompt: rest[0], reading: rest[1], blanks, answer: blanks.map((i) => word[i]).join(''), decoys: [], kanji: rest.slice(3) };
   }
   if (tag === 'M') {
     const pairs: [string, string][] = [];
@@ -65,7 +85,7 @@ const COMMON = [...'あいうえおかきくけこさしすせそたちつてと
  * Near-miss kana tiles: voicing, small kana, lookalikes, then common kana. Never letters of another valid reading,
  * and never a small ぁぃぅぇぉゎ: they are near-invisible traps on a tile, and no answer needs one.
  */
-export function kanaDecoys(answer: string, readings: Set<string>, seed: string): string[] {
+export function kanaDecoys(answer: string, readings: Set<string>, seed: string, hint: string[] = []): string[] {
   const r = rng(seed), chars = [...answer];
   const need = Math.max(10, chars.length + 4) - chars.length;
   const banned = new Set<string>();
@@ -73,6 +93,8 @@ export function kanaDecoys(answer: string, readings: Set<string>, seed: string):
   const near: string[] = [];
   for (const ch of chars) for (const p of PAIRS) if (p.includes(ch)) for (const v of p) if (v !== ch) near.push(v);
   const out: string[] = [];
+  // hand-picked trap kana (the reading people wrongly give) go first, even when that wrong reading is in the dictionary
+  for (const c of hint) if (!chars.includes(c) && !out.includes(c)) out.push(c);
   for (const c of [...shuffle(near, r), ...shuffle(COMMON, r)]) {
     if (out.length >= need) break;
     if (chars.includes(c) || banned.has(c) || out.includes(c)) continue;
@@ -129,14 +151,18 @@ export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, s
 }
 
 
-/** Radicals offered against the right one. */
+/** A radical's position has fewer radicals than a pick has decoys: 8 is enough for 9 options. */
+export const MIN_RADICAL_DECOYS = 8;
+/** Radicals offered against the right one (positions without a host table). */
 export const RADICAL_POOL = [...'氵扌亻忄艹辶木口日月火土金糸言貝門雨竹宀广疒彳阝刂攵冫礻衤王石目田禾米女子山弓車馬魚鳥虫犭灬心手足'];
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
 /** `n` radicals that, added to any of the parts, never spell some other kanji. */
-export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7): string[] {
+export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7, slot?: Slot): string[] {
   const r = rng(seed), out: string[] = [];
-  for (const d of shuffle(RADICAL_POOL, r)) {
+  // only radicals that sit where the answer sits (へん against へん), drawn as radicals
+  const pool = isRadicalSlot(slot) ? Object.keys(RADICAL_FORMS[slot]) : RADICAL_POOL;
+  for (const d of shuffle(pool, r)) {
     if (out.length >= n) break;
     if (d === answer) continue;
     let bad = false;
@@ -149,7 +175,7 @@ export function radicalDecoys(parts: string[], answer: string, comps: Map<string
     }
     if (!bad) out.push(d);
   }
-  if (out.length < n) throw new Error('not enough radical decoys for ' + answer);
+  if (out.length < Math.min(n, MIN_RADICAL_DECOYS)) throw new Error('not enough radical decoys for ' + answer);
   return out;
 }
 
@@ -225,9 +251,10 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
     if (p.type === 'yomi' || p.type === 'bunyomi' || p.type === 'slice' || p.type === 'explode') {
       const word = p.type === 'bunyomi' ? [...p.prompt].slice(...p.target!).join('') : p.prompt;
       const known = new Set([...(readings.get(word) ?? []), ...(p.answers ?? [p.answer])]);
-      for (const a of p.answers ?? []) known.delete(a);
+      for (const a of p.answers ?? []) known.delete(a + (p.okuri ?? ''));
+      known.delete(p.answer + (p.okuri ?? ''));
       known.add(p.answer);
-      decoys = kanaDecoys(p.answer, known, id);
+      decoys = kanaDecoys(p.answer, known, id, p.hint);
     }
     // within reach of the band, so the decoys look as plausible as the answer
     const near = (k: string) => (levels.get(k) ?? 9) <= band + 2 && (extras?.hasGlyph?.(k) ?? true);
@@ -239,11 +266,12 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
     } else if (extras && p.type === 'fill' && !decoys.length) {
       decoys = fillDecoys(p.prompt, p.answer, new Map([...extras.onyomi].filter(([k]) => near(k))), (w) => readings.has(w), id, PICK_DECOYS, extras.components);
     } else if (extras && p.type === 'radical' && !decoys.length) {
-      decoys = radicalDecoys(p.parts!, p.answer, extras.components, id, PICK_DECOYS);
+      decoys = radicalDecoys(p.parts!, p.answer, extras.components, id, PICK_DECOYS, p.slot);
     } else if (extras && p.type === 'kaki') {
       kanji = kakiKanji(p.answer, p.prompt, decoys, extras.onyomi, extras.components, readings, id, KAKI_KANJI, near);
     }
-    items.push({ id, band, ...p, decoys, ...(kanji ? { kanji } : {}) } as Item);
+    const { hint: _hint, ...item } = p;
+    items.push({ id, band, ...item, decoys, ...(kanji ? { kanji } : {}) } as Item);
   });
   return items;
 }

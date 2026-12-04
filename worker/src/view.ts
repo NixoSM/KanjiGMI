@@ -1,7 +1,9 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
-import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, worthTable, MAX_TILES } from '../../shared/rules';
+import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
-import { glyph, lineGlyphs, makeRng, wipe, type Rng } from './glyphs';
+import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, withoutRadical, type Rng } from './glyphs';
+import { radicalKey, partKey, isRadicalSlot, RADICAL_SHARE } from '../../shared/radicals';
+import { GLYPH_RES } from '../../shared/types';
 
 /** The private part of a question: which tile id is which character, which choice is right. */
 export interface QState {
@@ -39,6 +41,10 @@ export function makeState(item: Item, index: number, rnd: Rng, hard = false): QS
     const len = [...item.answer].length;
     return { seed, tiles: shuffle([...item.answer, ...kakiPool(item).slice(0, Math.max(0, kakiTiles(index) - len))], rnd) };
   }
+  if (item.type === 'yoji') {
+    const len = [...item.answer].length;
+    return { seed, tiles: shuffle([...item.answer, ...(item.kanji ?? []).slice(0, Math.max(0, yojiTiles(len) - len))], rnd) };
+  }
   if (isTyped(index, item.type, hard)) return { seed, typed: true };
   const len = [...item.answer].length;
   const extra = Math.max(0, Math.min(kanaExtra(index), MAX_TILES - len, item.decoys.length));
@@ -73,7 +79,14 @@ function wipes(item: Item): { side: Side; keep: number }[] {
   let h = 0;
   for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const keep = item.band <= 4 ? 18 : 15;
-  return [...item.prompt].map((_, k) => ({ side: SIDES[(h + k) % 4], keep }));
+  const chars = [...item.prompt], stem = chars.length - [...(item.okuri ?? '')].length;
+  // the given okurigana is never erased
+  return chars.map((_, k) => ({ side: item.sides?.[k] ?? SIDES[(h + k) % 4], keep: k >= stem ? 32 : keep }));
+}
+
+/** The given okurigana, for the board (dimmed at the word's end) and the answer row (printed after it). */
+function okuriView(item: Item, rnd: Rng): Pick<QuestionView, 'okuri'> {
+  return item.okuri ? { okuri: { n: [...item.okuri].length, g: lineGlyphs(item.okuri, rnd) } } : {};
 }
 
 /**
@@ -94,6 +107,32 @@ function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s:
   return out;
 }
 
+/**
+ * A radical as it looks in place (⺮, 糹, ⻖), drawn from its radical form and centred on the tile.
+ * A radical with no form for this position (an old loaded item) is drawn whole.
+ */
+function radicalGlyphs(item: Item, radical: string, rnd: Rng): Glyph[] {
+  const key = isRadicalSlot(item.slot) ? radicalKey(item.slot, radical) : '';
+  return key && hasGlyph(key) ? [glyph(key, rnd)] : lineGlyphs(radical, rnd);
+}
+
+/**
+ * Each whole kanji with its radical erased, the rest left where it sits, so the gap shows the
+ * kanji is unfinished; `size` (layout units) is how much of the cell the radical took.
+ */
+function radicalParts(item: Item, rnd: Rng): NonNullable<QuestionView['parts']> {
+  const slot = item.slot!;
+  if (isRadicalSlot(slot) && item.parts!.every((p) => hasGlyph(partKey(slot, p)))) {
+    const size = Math.round(RADICAL_SHARE[slot] * 32);
+    return item.parts!.map((p) => ({ g: glyph(partKey(slot, p), rnd), slot, size }));
+  }
+  if (!isRadicalSlot(slot) || !item.wholes?.every(hasGlyph)) return item.parts!.map((p) => ({ g: glyph(p, rnd), slot }));
+  return item.wholes.map((w) => {
+    const { g, size } = withoutRadical(w, slot, rnd);
+    return { g, slot, size: Math.round((size * 32) / GLYPH_RES) };
+  });
+}
+
 /** What the player sees: glyph bitmaps and opaque ids only. */
 export function render(item: Item, index: number, st: QState, remainingMs: number, hard = false): QuestionView {
   const rnd = makeRng(st.seed);
@@ -101,9 +140,9 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
   const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.type), remainingMs, worth: worthTable(item.band, hard) };
   const tiles = st.tiles?.map((ch, i) => ({ id: `t${i}`, g: glyph(ch, rnd) }));
   const options = [item.answer, ...item.decoys];
-  const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(options[w], rnd) }));
+  const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: item.type === 'radical' ? radicalGlyphs(item, options[w], rnd) : lineGlyphs(options[w], rnd) }));
   // hard mode and the hardest typed questions (bands 7–8) keep the kana count to themselves
-  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length };
+  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length, ...okuriView(item, rnd) };
   switch (item.type) {
     case 'yomi':
       return { ...base, ...reading, layout: 'line', lines: [lineGlyphs(item.prompt, rnd)] };
@@ -133,7 +172,13 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
     case 'hub':
       return { ...base, input: 'choices', layout: item.hub!.length === 8 ? 'hub8' : 'hub4', lines: item.hub!.map((w) => [...w].map((ch) => (ch === '□' ? null : glyph(ch, rnd)))), choices };
     case 'radical':
-      return { ...base, input: 'choices', layout: 'radical', lines: [], parts: item.parts!.map((p) => ({ g: glyph(p, rnd), slot: item.slot! })), choices };
+      return { ...base, input: 'choices', layout: 'radical', lines: [], parts: radicalParts(item, rnd), choices };
+    case 'yoji': {
+      // the four characters with their blanks; with every one blank, the reading goes on top
+      const blanks = new Set(item.blanks ?? []);
+      const cells = [...item.prompt].map((ch, i) => (blanks.has(i) ? null : glyph(ch, rnd)));
+      return { ...base, input: 'tiles', layout: 'yoji', lines: [cells], ...(blanks.size === 4 ? { readingLine: lineGlyphs(item.reading ?? '', rnd) } : {}), tiles, answerLen: blanks.size };
+    }
     case 'explode': {
       const at = scatter(item.parts!.length, item.split ?? Math.ceil(item.parts!.length / 2), rnd);
       return { ...base, ...reading, layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })) };
@@ -170,7 +215,11 @@ export function isCorrect(item: Item, st: QState, sub: Submission): boolean {
     const m = typeof sub.choice === 'string' ? /^c(\d)$/.exec(sub.choice) : null;
     return !!m && st.choices[Number(m[1])] === 0;
   }
-  if (st.typed) return typeof sub.typed === 'string' && matchesReading(sub.typed, item.answers ?? [item.answer]);
+  if (st.typed) {
+    // a typed reading counts with or without the given okurigana (おもんばか or おもんばかる)
+    const stems = item.answers ?? [item.answer];
+    return typeof sub.typed === 'string' && matchesReading(sub.typed, item.okuri ? [...stems, ...stems.map((a) => a + item.okuri)] : stems);
+  }
   const tiles = sub.tiles;
   if (!Array.isArray(tiles) || tiles.length !== [...item.answer].length || new Set(tiles).size !== tiles.length) return false;
   const chars = tiles.map((id) => {

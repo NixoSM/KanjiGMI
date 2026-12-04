@@ -1,7 +1,9 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { loadPins, type Pins } from './pins';
 import { randomBytes } from 'node:crypto';
 import type { Item, QType } from '../shared/types';
-import { BANDS, dayKey } from '../shared/rules';
+import { BANDS, dayKey, dayOk } from '../shared/rules';
+export { dayOk };
 import { loadBank } from './check-bank';
 
 export interface Day { day: string; items: string[] }
@@ -52,16 +54,6 @@ const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
 const TYPED_BAND = 5;
 /** At most this many picks among the typed-half bands, so indices 9–19 hold ≥ 8 reading questions. */
 const LATE_PICKS = 3;
-const MIN_TYPES = 6;
-
-/** The day rules from the spec: variety, the typed tail, and matching only early. */
-export function dayOk(types: QType[]): boolean {
-  for (let i = 1; i < types.length; i++) if (types[i] === types[i - 1]) return false;
-  if (new Set(types).size < MIN_TYPES) return false;
-  if (types.slice(9).filter((t) => READING.has(t)).length < 8) return false;
-  return types.every((t, i) => t !== 'match' || i <= 7);
-}
-
 /** Every way to fill k slots with types, at most ⌈k/2⌉ of one type so the group can alternate. */
 function mixes(k: number): Record<QType, number>[] {
   const out: Record<QType, number>[] = [];
@@ -79,7 +71,22 @@ function mixes(k: number): Record<QType, number>[] {
  * day's overall mix closest to the bank's proportions; then the day is ordered so no
  * two neighbours share a type.
  */
-export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = '', exclude: Set<string> = new Set()): Day[] {
+export function assemble(bank: Item[], start: string, maxDays = Infinity, secret = '', exclude: Set<string> = new Set(), pins: Pins = {}): Day[] {
+  const pinned = new Set(Object.values(pins).flat());
+  const auto = assembleAuto(bank.filter((i) => !pinned.has(i.id) && TYPES.includes(i.type)), start, maxDays, secret, exclude);
+  // hand-placed days take their dates; the generated days fill the dates around them, in order
+  const out: Day[] = [];
+  let k = 0;
+  for (let d = 0; out.length < maxDays; d++) {
+    const day = addDays(start, d);
+    if (pins[day]) out.push({ day, items: [...pins[day]] });
+    else if (k < auto.length) out.push({ day, items: auto[k++].items });
+    else break;
+  }
+  return out;
+}
+
+function assembleAuto(bank: Item[], start: string, maxDays: number, secret: string, exclude: Set<string>): Day[] {
   // The day rules can strand the last days of a tight bank; a few reshuffles usually find a full fit.
   let best: Day[] = [];
   for (let r = 0; r < 60; r++) {
@@ -162,7 +169,8 @@ function assembleOnce(bank: Item[], start: string, maxDays: number, secret: stri
  */
 export function replaceGuard(replaceFrom: string, today: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(replaceFrom)) throw new Error('--replace-from must be YYYY-MM-DD');
-  if (replaceFrom > today) throw new Error(`--replace-from ${replaceFrom} is in the future (today is ${today}); replace from today so no kept day is still live`);
+  // tomorrow is allowed: the seed then only adds items, never rewrites one, so today's live day is untouched
+  if (replaceFrom > addDays(today, 1)) throw new Error(`--replace-from ${replaceFrom} is too far ahead (today is ${today}); replace from today or tomorrow so no kept day is still to come`);
 }
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -171,7 +179,7 @@ const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
  * SQL for the days. A first load replaces everything; a refill (`append`) only adds;
  * `replaceFrom` deletes that day onwards (with its runs, answers and boards) and reloads it.
  */
-export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean; replaceFrom?: string } = {}): string {
+export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean; replaceFrom?: string; today?: string } = {}): string {
   const used = new Set(days.flatMap((d) => d.items));
   let lines: string[], ins: string;
   if (opts.replaceFrom) {
@@ -183,7 +191,8 @@ export function seedSql(bank: Item[], days: Day[], opts: { append?: boolean; rep
       `DELETE FROM runs WHERE day >= ${X};`,
       `DELETE FROM days WHERE day >= ${X};`,
     ];
-    ins = 'INSERT OR REPLACE INTO items';
+    // replacing from tomorrow keeps today live: its items must not change under the players, so only add
+    ins = opts.today && opts.replaceFrom > opts.today ? 'INSERT OR IGNORE INTO items' : 'INSERT OR REPLACE INTO items';
   } else if (opts.append) { lines = []; ins = 'INSERT OR IGNORE INTO items'; }
   else { lines = ['DELETE FROM days;', 'DELETE FROM items;']; ins = 'INSERT INTO items'; }
   for (const it of bank) if (used.has(it.id)) lines.push(`${ins}(id, data) VALUES (${q(it.id)}, ${q(JSON.stringify(it))});`);
@@ -198,11 +207,20 @@ function readIds(path: string): Set<string> {
   return new Set(rows.map((r: string | { id: string }) => (typeof r === 'string' ? r : r.id)));
 }
 
+/** Item ids already scheduled on kept days: `wrangler d1 execute --json` output of `SELECT items FROM days WHERE day < …`. */
+export function readKept(path: string): Set<string> {
+  const j = JSON.parse(readFileSync(path, 'utf8'));
+  const rows: { items: string }[] = Array.isArray(j) ? j.flatMap((r: { results?: { items: string }[] }) => r.results ?? []) : [];
+  return new Set(rows.flatMap((r) => JSON.parse(r.items) as string[]));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
   const exclude = flag('--exclude');
   const replaceFrom = flag('--replace-from');
+  // replacing: never reuse an item that a kept (earlier) day already showed
+  const kept = flag('--kept');
   if (replaceFrom && exclude) throw new Error('--replace-from and --exclude do not mix');
   if (replaceFrom) replaceGuard(replaceFrom, dayKey(Date.now()));
   const start = replaceFrom ?? args[0] ?? dayKey(Date.now());
@@ -212,9 +230,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.warn('ASSEMBLE_SECRET not set: using a random order (set it to make the order reproducible).');
   }
   const bank = Object.values(loadBank()).flat();
-  const used = exclude ? readIds(exclude) : new Set<string>();
-  const days = assemble(bank, start, Infinity, secret, used);
+  const used = exclude ? readIds(exclude) : kept ? readKept(kept) : new Set<string>();
+  const days = assemble(bank, start, Infinity, secret, used, exclude ? {} : loadPins());
   mkdirSync(new URL('../seed/', import.meta.url).pathname, { recursive: true });
-  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days, { append: !!exclude, replaceFrom }));
+  writeFileSync(new URL('../seed/days.sql', import.meta.url).pathname, seedSql(bank, days, { append: !!exclude, replaceFrom, today: dayKey(Date.now()) }));
   console.log(`${days.length} days assembled (last: ${days[days.length - 1]?.day ?? 'none'})${exclude ? `, skipping ${used.size} items already loaded (append-only seed)` : ''}${replaceFrom ? `, replacing ${replaceFrom} onwards` : ''}`);
 }

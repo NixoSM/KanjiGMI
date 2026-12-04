@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, formOf, isTyped, kanaExtra, choiceCount } from '../shared/rules';
+import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, formOf, isTyped, kanaExtra, choiceCount, nextRollover } from '../shared/rules';
 
 describe('rules', () => {
   it('rolls the day over at 04:00 JST', () => {
@@ -59,4 +59,15 @@ describe('rules', () => {
     expect(formOf(18)).toBe('ascended'); expect(formOf(19)).toBe('void');
   });
   it('has 20 bands', () => expect(BANDS.length).toBe(20));
+});
+
+describe('nextRollover', () => {
+  it('is the next 04:00 in Japan', () => {
+    // 2026-12-04 13:00 UTC = 22:00 JST → 2026-12-05 04:00 JST = 2026-12-04 19:00 UTC
+    expect(new Date(nextRollover(Date.UTC(2026, 11, 4, 13))).toISOString()).toBe('2026-12-04T19:00:00.000Z');
+    // 03:59 JST is still yesterday's day: one minute to go
+    expect(nextRollover(Date.UTC(2026, 11, 4, 18, 59)) - Date.UTC(2026, 11, 4, 18, 59)).toBe(60_000);
+    // exactly 04:00 JST opens a new day: the next one is 24 h away
+    expect(nextRollover(Date.UTC(2026, 11, 4, 19)) - Date.UTC(2026, 11, 4, 19)).toBe(86400_000);
+  });
 });

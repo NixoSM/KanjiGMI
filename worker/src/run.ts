@@ -1,4 +1,4 @@
-import type { Item, RunState, AnswerResult, Submission } from '../../shared/types';
+import type { Item, RunState, AnswerResult, Submission, QuestionView } from '../../shared/types';
 import { BANDS, GRACE_MS, dayKey, limitSec, worth, nextStep } from '../../shared/rules';
 import overlay from './overlay.json';
 import { makeRng } from './glyphs';
@@ -53,7 +53,14 @@ async function open(db: D1Database, run: RunRow, now: number): Promise<RunRow> {
 
 async function current(db: D1Database, run: RunRow, now: number) {
   const item = await loadItem(db, run.day, run.idx);
-  return render(item, run.idx, JSON.parse(run.q_state), remaining(item, run.q_started_at, now), !!run.hard);
+  return withPct(db, run.day, render(item, run.idx, JSON.parse(run.q_state), remaining(item, run.q_started_at, now), !!run.hard));
+}
+
+/** The solve rate shown beside a question is that question's own, so far today. */
+async function withPct(db: D1Database, day: string, v: QuestionView): Promise<QuestionView> {
+  const q = await db.prepare('SELECT n, ok FROM qstats WHERE day = ? AND idx = ?').bind(day, v.index).first<{ n: number; ok: number }>();
+  if (q && q.n > 0) v.pct = Math.round((100 * q.ok) / q.n);
+  return v;
 }
 
 async function state(db: D1Database, run: RunRow, now: number): Promise<RunState> {
@@ -123,7 +130,7 @@ async function result(db: D1Database, run: RunRow, index: number, s: Stored, now
   // an unopened next question is only sent by /api/run/next, which starts its clock
   if (!s.done && run.idx === index + 1 && run.q_started_at !== 0) {
     const next = await loadItem(db, run.day, index + 1);
-    out.next = render(next, index + 1, JSON.parse(run.q_state), remaining(next, run.q_started_at, now), !!run.hard);
+    out.next = await withPct(db, run.day, render(next, index + 1, JSON.parse(run.q_state), remaining(next, run.q_started_at, now), !!run.hard));
   }
   return out;
 }

@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Item, QType } from '../shared/types';
-import { otherSpellings, PICK_DECOYS, KAKI_KANJI } from './compile-bank';
+import { otherSpellings, PICK_DECOYS, KAKI_KANJI, MIN_RADICAL_DECOYS } from './compile-bank';
+import { RADICAL_FORMS, isRadicalSlot } from '../shared/radicals';
+import { yojiTiles, FORMATS, YOJI_PER_DAY, BANDS, dayOk } from '../shared/rules';
+import type { Pins } from './pins';
 
 export interface CheckCtx {
   readings: Map<string, Set<string>>;
@@ -22,34 +25,43 @@ function multisetHas(pool: string[], word: string): boolean {
   return true;
 }
 
-function checkReading(word: string, answer: string, decoys: string[], ctx: CheckCtx, errs: string[], warn: (s: string) => void, answers: string[] = [answer]) {
+function checkReading(word: string, answer: string, decoys: string[], ctx: CheckCtx, errs: string[], warn: (s: string) => void, answers: string[] = [answer], okuri = '', wrong: string[] = []) {
   if (!HIRA.test(answer)) errs.push(`answer ${answer} must be hiragana`);
   const need = Math.max(10, answer.length + 4) - answer.length;
   if (decoys.length < need) errs.push(`needs ≥${need} kana decoys, has ${decoys.length}`);
   for (const d of decoys) if (!HIRA.test(d) || [...d].length !== 1) errs.push(`decoy ${d} must be one hiragana`);
   const known = ctx.readings.get(word);
   if (!known) { warn(`WARN missing ${word} (reading not dictionary-checked)`); return; }
-  for (const a of answers) if (!known.has(a)) errs.push(`reading ${a} is not a known reading of ${word} (${[...known].join('/')})`);
+  if (okuri && !word.endsWith(okuri)) errs.push(`${word} does not end with its okurigana ${okuri}`);
+  // the first answer must be in the dictionary; a further accepted reading it lacks (おもんぱかる) is only a warning
+  answers.forEach((a, i) => { if (!known.has(a + okuri)) (i ? warn : (m: string) => errs.push(m))(`reading ${a + okuri} is not a known reading of ${word} (${[...known].join('/')})`); });
   const pool = [...answer, ...decoys];
-  for (const r of known) if (!answers.includes(r) && [...r].length === [...answer].length && multisetHas(pool, r)) errs.push(`tiles also spell ${r}, another reading of ${word}`);
+  for (const full of known) {
+    if (okuri && !full.endsWith(okuri)) continue;
+    if (wrong.includes(full)) continue;
+    const r = okuri ? full.slice(0, -okuri.length) : full;
+    if (!answers.includes(r) && [...r].length === [...answer].length && multisetHas(pool, r)) errs.push(`tiles also spell ${r}, another reading of ${word}`);
+  }
 }
 
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
-export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = () => {}): string[] {
+export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = () => {}, scored = false): string[] {
   const errs: string[] = [];
   if (!/^b[1-8]-\d{3}$/.test(it.id)) errs.push(`bad id ${it.id}`);
-  const types: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode'];
+  const types: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode', 'yoji'];
   if (!types.includes(it.type)) errs.push(`bad type ${it.type}`);
   const answers = it.answers ?? [it.answer];
   if (it.type === 'yomi' || it.type === 'slice') {
     if (it.prompt.includes('□') || !KANJI.test(it.prompt)) errs.push(`${it.type} prompt must contain kanji and no □`);
-    if (it.type === 'slice' && ([...it.prompt].length < 2 || [...it.prompt].length > 3 || ![...it.prompt].every(isKanji))) errs.push('slice word must be 2–3 kanji');
-    checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
+    const stem = [...it.prompt].slice(0, [...it.prompt].length - [...(it.okuri ?? '')].length);
+    if (it.type === 'slice' && (stem.length < 1 || stem.length > 3 || !stem.every(isKanji) || (stem.length === 1 && !it.okuri))) errs.push('slice word must be 2–3 kanji, or kanji with okurigana');
+    if (it.sides && it.sides.length !== [...it.prompt].length) errs.push('slice sides must name one side per character');
+    checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers, it.okuri, it.wrong);
   } else if (it.type === 'bunyomi') {
     const t = it.target;
     if (!t || t[0] < 0 || t[1] > [...it.prompt].length || t[0] >= t[1]) errs.push('target out of range');
-    else checkReading([...it.prompt].slice(t[0], t[1]).join(''), it.answer, it.decoys, ctx, errs, warn, answers);
+    else checkReading([...it.prompt].slice(t[0], t[1]).join(''), it.answer, it.decoys, ctx, errs, warn, answers, it.okuri, it.wrong);
   } else if (it.type === 'match') {
     const pairs = it.pairs ?? [];
     if (it.band > 4) errs.push('match is only used in bands 1–4');
@@ -98,7 +110,11 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
   } else if (it.type === 'radical') {
     const parts = it.parts ?? [], wholes = it.wholes ?? [];
     if (parts.length !== 4 || wholes.length !== 4) errs.push('radical needs 4 whole:part pairs');
-    if (it.decoys.length !== PICK_DECOYS || new Set(it.decoys).size !== PICK_DECOYS) errs.push(`radical needs ${PICK_DECOYS} distinct decoys`);
+    if (it.decoys.length < MIN_RADICAL_DECOYS || it.decoys.length > PICK_DECOYS || new Set(it.decoys).size !== it.decoys.length) errs.push(`radical needs ${MIN_RADICAL_DECOYS}–${PICK_DECOYS} distinct decoys`);
+    if (isRadicalSlot(it.slot)) {
+      const pool = RADICAL_FORMS[it.slot];
+      for (const d of [it.answer, ...it.decoys]) if (!pool[d]) errs.push(`${d} is not a ${it.slot} radical (shared/radicals.ts)`);
+    }
     wholes.forEach((w) => {
       const c = ctx.components.get(w);
       if (!c) warn(`WARN no components for ${w}`);
@@ -112,6 +128,16 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
         for (const [k, kc] of ctx.components) if (sameSet(kc, want)) { errs.push(`decoy ${d} + ${p} makes ${k}`); break; }
       }
     }
+  } else if (it.type === 'yoji') {
+    const word = [...it.prompt], blanks = it.blanks ?? [], kanji = it.kanji ?? [];
+    if (word.length !== 4 || !word.every(isKanji)) errs.push('yoji word must be four kanji');
+    if (!blanks.length || blanks.some((b) => b < 0 || b > 3) || new Set(blanks).size !== blanks.length) errs.push('yoji blanks must be distinct positions 0–3');
+    if (it.answer !== blanks.map((b) => word[b]).join('')) errs.push('yoji answer must be the blank characters in order');
+    const known = ctx.readings.get(it.prompt);
+    if (!known) warn(`WARN missing ${it.prompt}`);
+    else if (!it.reading || !known.has(it.reading)) errs.push(`${it.prompt} does not read ${it.reading}`);
+    if (kanji.length < yojiTiles(blanks.length) - blanks.length || new Set(kanji).size !== kanji.length) errs.push(`yoji needs at least ${yojiTiles(blanks.length) - blanks.length} distinct decoy kanji`);
+    for (const k of kanji) if ([...k].length !== 1 || !isKanji(k) || word.includes(k)) errs.push(`yoji decoy ${k} must be one kanji not in the word`);
   } else if (it.type === 'explode') {
     if ([...it.prompt].length !== 2 || ![...it.prompt].every(isKanji)) errs.push('explode word must be two kanji');
     if ((it.parts ?? []).length < 3) errs.push('explode needs at least 3 pieces');
@@ -125,12 +151,14 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     : [it.prompt, it.answer, ...(it.hub ?? []), ...(it.pairs ?? []).map((p) => p[0])].join('');
   const kanji = [...new Set(graded)].filter(isKanji);
   const lv = Math.max(0, ...kanji.map((k) => ctx.level(k) ?? 8));
+  // a hand-placed (pinned) item has its slot chosen by the difficulty score, not by its kanji grades
+  if (scored) return errs;
   if (lv > it.band + 1) errs.push(`hardest kanji level ${lv} is above band ${it.band}`);
   else if (lv && lv < it.band - 2) warn(`WARN easy kanji (level ${lv}) for band ${it.band}: difficulty must come from the word`);
   return errs;
 }
 
-export function checkBank(bands: Record<number, Item[]>, ctx: CheckCtx) {
+export function checkBank(bands: Record<number, Item[]>, ctx: CheckCtx, pinned: Set<string> = new Set()) {
   const errors: string[] = [], warnings: string[] = [], seen = new Set<string>(), counts: Record<number, number> = {};
   for (const [b, items] of Object.entries(bands)) {
     counts[+b] = items.length;
@@ -138,7 +166,7 @@ export function checkBank(bands: Record<number, Item[]>, ctx: CheckCtx) {
       if (seen.has(it.id)) errors.push(`${it.id}: duplicate id ${it.id}`);
       seen.add(it.id);
       if (it.band !== +b || !it.id.startsWith(`b${b}-`)) errors.push(`${it.id}: band ${it.band} in band${b}.json`);
-      for (const e of checkItem(it, ctx, (w) => warnings.push(`${it.id}: ${w}`))) errors.push(`${it.id}: ${e}`);
+      for (const e of checkItem(it, ctx, (w) => warnings.push(`${it.id}: ${w}`), pinned.has(it.id))) errors.push(`${it.id}: ${e}`);
     }
     const kinds = new Set(items.map((i) => i.type)).size;
     if (kinds < 5) errors.push(`band ${b}: only ${kinds} types (needs at least 5)`);
@@ -173,6 +201,27 @@ export function loadBank(dir = new URL('../content/bank/', import.meta.url).path
   return out;
 }
 
+/**
+ * A hand-placed day is held to more than the generated ones: 20 questions, every format at least
+ * once, 2–3 四字熟語, and the generated days' order rules (`dayOk`).
+ */
+export function checkPinnedDays(pins: Pins, byId: Map<string, Item>, dayOk: (t: QType[]) => boolean): string[] {
+  const out: string[] = [];
+  for (const [day, ids] of Object.entries(pins)) {
+    const items = ids.map((id) => byId.get(id));
+    if (items.some((i) => !i)) { out.push(`${day}: unknown item ${ids.filter((id) => !byId.has(id)).join(' ')}`); continue; }
+    const types = items.map((i) => i!.type);
+    if (ids.length !== BANDS.length) out.push(`${day}: ${ids.length} questions, not ${BANDS.length}`);
+    const missing = FORMATS.filter((f) => !types.includes(f));
+    if (missing.length) out.push(`${day}: missing format(s) ${missing.join(', ')}`);
+    const yoji = types.filter((t) => t === 'yoji').length;
+    if (yoji < YOJI_PER_DAY[0] || yoji > YOJI_PER_DAY[1]) out.push(`${day}: ${yoji} 四字熟語, not ${YOJI_PER_DAY.join('–')}`);
+    if (!dayOk(types)) out.push(`${day}: breaks the day rules (same format twice in a row, too few readings after Q9, or matching after Q8)`);
+    if (new Set(ids).size !== ids.length) out.push(`${day}: an item appears twice`);
+  }
+  return out;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadReadings } = await import('./ipadic');
   const { loadLevels } = await import('./kanji-levels');
@@ -180,7 +229,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadComponents } = await import('./kradfile');
   const font = loadFont(), levels = loadLevels();
   const bands = loadBank();
-  const r = checkBank(bands, { readings: loadReadings(), level: (c) => levels.get(c), hasGlyph: (c) => hasGlyph(font, c), components: loadComponents() });
+  const { loadPins } = await import('./pins');
+  const pinned = new Set(Object.values(loadPins()).flat());
+  const r = checkBank(bands, { readings: loadReadings(), level: (c) => levels.get(c), hasGlyph: (c) => hasGlyph(font, c), components: loadComponents() }, pinned);
+  r.errors.push(...checkPinnedDays(loadPins(), new Map(Object.values(bands).flat().map((i) => [i.id, i])), dayOk));
   writeFileSync(new URL('../content/review.md', import.meta.url).pathname, reviewSheet(bands, r.warnings));
   for (let b = 1; b <= 8; b++) console.log(`band ${b}: ${r.counts[b]}/${TARGETS[b as 1]}`);
   for (const e of r.errors) console.log('ERROR', e);

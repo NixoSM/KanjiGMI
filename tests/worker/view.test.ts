@@ -17,7 +17,11 @@ const slice: Item = { id: 's', band: 6, type: 'slice', prompt: '森林', answer:
 const fill: Item = { id: 'f', band: 3, type: 'fill', prompt: '森□', reading: 'しんりん', answer: '林', decoys: ['子', '太', '山', '木', '空', '海', '女'] };
 const radical: Item = { id: 'r', band: 4, type: 'radical', prompt: '', slot: 'left', wholes: ['林', '林', '林', '林'], parts: ['木', '子', '太', '山'], answer: '木', decoys: ['子', '太', '山', '空', '海', '女', '心'] };
 const explode: Item = { id: 'x', band: 4, type: 'explode', prompt: '森林', answer: 'しんりん', parts: ['木', '木', '木', '木', '木'], split: 3, decoys: KANA };
-const ALL = [yomi, kaki, hub8, match, slice, fill, radical, explode];
+const yoji: Item = { id: 'j', band: 5, type: 'yoji', prompt: '森林木空', reading: 'しんりんきくう', blanks: [0, 1], answer: '森林', decoys: [], kanji: [...'子太山海女目口手足'] };
+const yoji4: Item = { ...yoji, id: 'j4', blanks: [0, 1, 2, 3], answer: '森林木空' };
+const kun: Item = { id: 'u', band: 6, type: 'yomi', prompt: '心る', answer: 'こころ', okuri: 'る', decoys: KANA };
+const kunSlice: Item = { id: 'us', band: 6, type: 'slice', prompt: '森る', answer: 'しん', okuri: 'る', sides: ['top', 'top'], decoys: KANA };
+const ALL = [yomi, kaki, hub8, match, slice, fill, radical, explode, yoji];
 
 const view = (it: Item, index: number) => { const st = makeState(it, index, makeRng(7)); return { st, v: render(it, index, st, 1000) }; };
 const readable = /[぀-ヿ㐀-鿿]/;
@@ -139,7 +143,7 @@ describe('layouts', () => {
     expect(left1 - right0).toBeGreaterThanOrEqual(16);
   });
   it('gives each format its layout and never sends characters', () => {
-    const want = { yomi: 'line', kaki: 'line', hub: 'hub8', match: 'match', slice: 'slice', fill: 'fill', radical: 'radical', explode: 'explode' } as const;
+    const want = { yomi: 'line', kaki: 'line', hub: 'hub8', match: 'match', slice: 'slice', fill: 'fill', radical: 'radical', explode: 'explode', yoji: 'yoji' } as const;
     for (const it of ALL) {
       const v = view(it, 3).v;
       expect(v.layout).toBe(want[it.type as keyof typeof want]);
@@ -149,5 +153,51 @@ describe('layouts', () => {
     expect(view(match, 3).v.pairs!.left).toHaveLength(3);
     expect(view(fill, 3).v.readingLine).toHaveLength(4);
     expect(view(kaki, 3).v.contextLine).toHaveLength(5);
+  });
+});
+
+describe('四字熟語', () => {
+  it('shows the given characters, a box per blank, and kanji tiles; the reading only when all four are blank', () => {
+    const { v } = view(yoji, 9);
+    expect(v).toMatchObject({ type: 'yoji', layout: 'yoji', input: 'tiles', answerLen: 2, limitSec: 90 });
+    expect(v.lines[0].map((g) => g === null)).toEqual([true, true, false, false]);
+    expect(v.tiles).toHaveLength(8);
+    expect(v.readingLine).toBeUndefined();
+    const four = view(yoji4, 15).v;
+    expect(four.readingLine).toBeDefined();
+    expect(four.tiles).toHaveLength(12);
+  });
+  it('is right only with the blanks picked in order', () => {
+    const st = makeState(yoji, 9, makeRng(3));
+    const id = (ch: string) => `t${st.tiles!.indexOf(ch)}`;
+    expect(isCorrect(yoji, st, { tiles: [id('森'), id('林')] })).toBe(true);
+    expect(isCorrect(yoji, st, { tiles: [id('林'), id('森')] })).toBe(false);
+  });
+});
+
+describe('okurigana', () => {
+  it('sends the given kana for the board and the answer row, and counts only the stem', () => {
+    const { v } = view(kun, 9);
+    expect(v.okuri?.n).toBe(1);
+    expect(v.okuri?.g).toHaveLength(1);
+    expect(v.answerLen).toBe(3);
+  });
+  it('accepts the stem with or without the okurigana', () => {
+    const st = makeState(kun, 9, makeRng(1));
+    expect(isCorrect(kun, st, { typed: 'kokoro' })).toBe(true);
+    expect(isCorrect(kun, st, { typed: 'kokororu' })).toBe(true);
+    expect(isCorrect(kun, st, { typed: 'kokorora' })).toBe(false);
+  });
+  it('asks for the stem on tiles', () => {
+    const st = makeState(kun, 2, makeRng(1));
+    const free = st.tiles!.map((ch, i) => ({ ch, id: `t${i}` }));
+    const ids = [...'こころ'].map((ch) => free.splice(free.findIndex((f) => f.ch === ch), 1)[0].id);
+    expect(isCorrect(kun, st, { tiles: ids })).toBe(true);
+  });
+  it('never erases okurigana on a half-erased word, and keeps the chosen sides', () => {
+    const { v } = view(kunSlice, 12);
+    expect(v.slices!.map((s) => s.side)).toEqual(['top', 'top']);
+    expect(v.slices![1].keep).toBe(32);
+    expect(v.slices![0].keep).toBeLessThan(32);
   });
 });

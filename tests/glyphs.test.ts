@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { loadFont, rasterize, buildAtlas } from '../tools/raster';
-import { glyph, makeRng, setAtlas, GLYPH_BYTES } from '../worker/src/glyphs';
+import { glyph, makeRng, setAtlas, GLYPH_BYTES, radicalSplit, cutRadical, centerInk } from '../worker/src/glyphs';
 
 const pop = (b: Uint8Array) => b.reduce((n, v) => n + v.toString(2).replaceAll('0', '').length, 0);
 const dec = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -44,4 +44,25 @@ describe('glyph atlas', () => {
     expect(overlap(b)).toBeGreaterThanOrEqual(0.8 * pop(clean));
   });
   it('throws on a missing glyph', () => expect(() => glyph('鬱', makeRng(1))).toThrow('missing glyph'));
+});
+
+describe('radical cut', () => {
+  beforeAll(() => { setAtlas(buildAtlas(loadFont(), ['往', '花'])); });
+  it('splits a left radical at the gap and keeps each side apart', () => {
+    const g = glyph('往', makeRng(1));
+    const at = radicalSplit(g, 'left');
+    expect(at).toBeGreaterThan(R * 0.2);
+    expect(at).toBeLessThan(R * 0.5);
+    const rest = dec(cutRadical(g, 'left', at, false)), rad = dec(cutRadical(g, 'left', at, true));
+    for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) {
+      if (c < at) expect(bit(rest, r, c)).toBe(0); else expect(bit(rad, r, c)).toBe(0);
+    }
+    expect(pop(rad)).toBeGreaterThan(50);
+  });
+  it('centres a cut-out radical on its tile', () => {
+    const g = glyph('花', makeRng(2));
+    const top = dec(centerInk(cutRadical(g, 'top', radicalSplit(g, 'top'), true)));
+    const rows = [...Array(R).keys()].filter((r) => [...Array(R).keys()].some((c) => bit(top, r, c)));
+    expect(Math.abs(rows[0] - (R - 1 - rows[rows.length - 1]))).toBeLessThanOrEqual(1);
+  });
 });

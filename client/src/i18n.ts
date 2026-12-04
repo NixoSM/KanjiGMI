@@ -26,6 +26,7 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
   hub: { ja: '□に共通して入る漢字は', en: 'one kanji fits every box' },
   radical: { ja: '□に共通して入る部首は', en: 'one piece fits every box' },
   explode: { ja: '部品から熟語を組み立てて読め', en: 'rebuild the word, then read it' },
+  yoji: { ja: '四字熟語を完成させよ', en: 'complete the four-kanji idiom' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -79,6 +80,7 @@ const HINT: Partial<Record<QType, Pair>> = {
   fill: { ja: '読みに合う一字', en: 'one kanji, to match the reading' },
   radical: { ja: '四つの□に同じ部品が入る', en: 'the same piece goes in all four boxes' },
   match: { ja: 'ことばと読みをタップ（キー１〜３・４〜６）', en: 'tap a word, then its reading (keys 1-3, 4-6)' },
+  yoji: { ja: '空いた□を左から順に埋める', en: 'fill the boxes from left to right' },
 };
 /** The line under the board. `typed`: the answer is typed (Q10 onwards). */
 export const hintFor = (type: QType, n: number | undefined, typed = false) => {
@@ -111,6 +113,7 @@ export const T = {
   gaveUp: { ja: 'あきらめるの？', en: 'Giving up already?' },
   hardOff: { ja: 'ハードモード：オフ', en: 'Hard mode: off' },
   hardOn: { ja: 'ハードモード：オン', en: 'Hard mode: on' },
+  nextIn: { ja: '次の問題まで', en: 'New questions in' },
   hardHelp: { ja: '読みは一問目から全部入力、文字数のヒントなし。正解の点数は1.15倍', en: 'Type every reading from question 1, with no letter count. Correct answers score ×1.15' },
   hardLocked: { ja: '今日の挑戦はもう始まっています', en: "Today's run has already started" },
   clubPre: { ja: '日本語でビジュアルノベルを読むのが好きなら、', en: 'If you love reading visual novels in Japanese, join ' },
@@ -161,6 +164,7 @@ export const placeLabel = (p: Place, lang: Lang = current) =>
 export const senseiLabel = (f: Form) => (current === 'ja' ? `先生：${FORM_NAME[f].ja}` : `Sensei: ${FORM_NAME[f].en}`);
 export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} player${n === 1 ? '' : 's'} today`);
 export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
-export const slipLabel = (index: number, pct: number) => current === 'ja'
-  ? { what: `${qTitle(index)}　正解率`, sub: `今日のクラスの${pct}%が正解` }
-  : { what: `Q${index + 1} · solve rate`, sub: `${pct}% of today's class got it` };
+/** pct undefined: nobody has answered this question yet today */
+export const slipLabel = (index: number, pct?: number) => current === 'ja'
+  ? { what: `${qTitle(index)}　正解率`, sub: pct === undefined ? '今日はまだ誰も解いていない' : `今日のクラスの${pct}%が正解` }
+  : { what: `Q${index + 1} · solve rate`, sub: pct === undefined ? 'Nobody has answered it yet today' : `${pct}% of today's class got it` };
