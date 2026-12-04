@@ -163,6 +163,24 @@ function main() {
     week: query(`SELECT day, counted, finished, score FROM runs WHERE day BETWEEN '${addDays(day, -6)}' AND '${day}'`),
   };
   process.stdout.write(buildReport(data, picked));
+  // diagnostic (branch only): runs that share a connection, no ids or hashes printed
+  const shared = query<{ g: string; st: number; hard: number; idx: number; finished: number; score: number; counted: number; fa: number | null; fto: number | null; signed: number }>(
+    `SELECT r.ip_hash AS g, r.rowid AS st, r.hard AS hard, r.idx AS idx, r.finished AS finished, r.score AS score, r.counted AS counted,
+       (SELECT MIN(a.rowid) FROM answers a WHERE a.run_id = r.id) AS fa,
+       (SELECT COALESCE(json_extract(a.result, '$.timeout'), 0) FROM answers a WHERE a.run_id = r.id ORDER BY a.rowid LIMIT 1) AS fto,
+       EXISTS(SELECT 1 FROM leaderboard l WHERE l.run_id = r.id) AS signed
+     FROM runs r WHERE r.day = '${day}' AND r.ip_hash IN (SELECT ip_hash FROM runs WHERE day = '${day}' GROUP BY ip_hash HAVING COUNT(*) > 1)
+     ORDER BY r.ip_hash, r.rowid`);
+  const groups = new Map<string, typeof shared>();
+  for (const r of shared) groups.set(r.g, [...(groups.get(r.g) ?? []), r]);
+  const L = ['', '## Shared connections (diagnostic)', '', '| conn | start order | hard | reached | finished | score | counted | first answer order | first answer timed out | signed |', '|---|---|---|---|---|---|---|---|---|---|'];
+  let n = 0;
+  for (const rs of groups.values()) {
+    n++;
+    rs.forEach((r, i) => L.push(`| ${n} | ${i + 1} | ${r.hard ? 'yes' : ''} | ${r.idx} | ${r.finished ? 'yes' : ''} | ${r.score} | ${r.counted ? 'yes' : ''} | ${r.fa ?? '-'} | ${r.fa == null ? '-' : r.fto ? 'yes' : 'no'} | ${r.signed ? 'yes' : ''} |`));
+  }
+  if (!n) L.push('No connection has more than one run.');
+  process.stdout.write(L.join('\n') + '\n');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
