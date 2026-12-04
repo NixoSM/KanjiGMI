@@ -15,6 +15,7 @@ export class Countdown {
   constructor(private el: HTMLElement, private onExpire: () => void) {}
   start(remainingMs: number) {
     this.stop();
+    this.stoppedAt = undefined;
     this.end = performance.now() + remainingMs;
     const tick = () => {
       const left = this.end - performance.now();
@@ -25,5 +26,8 @@ export class Countdown {
     };
     tick();
   }
-  stop() { clearTimeout(this.handle); }
+  private stoppedAt: number | undefined;
+  stop() { clearTimeout(this.handle); this.stoppedAt ??= Math.max(0, this.end - performance.now()); }
+  /** What is left now, or when the clock was stopped. */
+  left() { return this.stoppedAt ?? Math.max(0, this.end - performance.now()); }
 }

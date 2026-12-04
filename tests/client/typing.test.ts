@@ -1,96 +1,79 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { TypedInput } from '../../client/src/typing';
-import { renderKanaKeyboard, modifyLast } from '../../client/src/kanakb';
+import { NativeInput, normalizeTyped, type TypedState } from '../../client/src/typing';
 
-type S = { raw: string; kana: string; rest: string };
-const key = (k: string, mods: Partial<KeyboardEventInit> = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true, ...mods }));
+describe('normalizeTyped', () => {
+  it('turns romaji into kana, keeping an unfinished tail', () => {
+    expect(normalizeTyped('chuucho')).toEqual({ kana: 'ちゅうちょ', rest: '', bad: false });
+    expect(normalizeTyped('ちゅうch')).toEqual({ kana: 'ちゅう', rest: 'ch', bad: false });
+  });
+  it('folds katakana, full-width letters and spaces', () => {
+    expect(normalizeTyped('チュウチョ')).toMatchObject({ kana: 'ちゅうちょ', bad: false });
+    expect(normalizeTyped('ｃｈｕ')).toMatchObject({ kana: 'ちゅ', bad: false });
+    expect(normalizeTyped('ちゅう ちょ')).toMatchObject({ kana: 'ちゅうちょ', bad: false });
+  });
+  it('flags kanji or symbols the keyboard committed', () => {
+    expect(normalizeTyped('躊躇').bad).toBe(true);
+    expect(normalizeTyped('ちゅう躇').bad).toBe(true);
+    expect(normalizeTyped('ka?').bad).toBe(true);
+  });
+});
 
-describe('TypedInput', () => {
-  let last: S, submitted: number, t: TypedInput;
+describe('NativeInput', () => {
+  let el: HTMLInputElement, last: TypedState, submitted: number, t: NativeInput;
   beforeEach(() => {
+    document.body.innerHTML = '<input id="a">';
+    el = document.querySelector('#a')!;
     submitted = 0;
-    t = new TypedInput((s) => { last = s; }, () => { submitted++; });
+    t = new NativeInput(el, (s) => { last = s; }, () => { submitted++; });
     t.attach();
   });
-  const type = (s: string) => [...s].forEach((c) => key(c));
+  const type = (v: string) => { el.value = v; el.dispatchEvent(new Event('input')); };
 
-  it('turns IME-style romaji into kana as you type', () => {
-    type('onnna');
-    expect(last).toMatchObject({ kana: 'おんな', rest: '' });
-    t.detach();
+  it('is a real text box the phone keyboard can type into, with no autocorrect', () => {
+    expect(el.getAttribute('autocomplete')).toBe('off');
+    expect(el.getAttribute('autocorrect')).toBe('off');
+    expect(el.getAttribute('autocapitalize')).toBe('off');
+    expect(el.getAttribute('spellcheck')).toBe('false');
+    expect(el.getAttribute('enterkeyhint')).toBe('done');
   });
-  it('keeps an unfinished tail dimmed', () => {
-    type('kanj');
-    expect(last).toMatchObject({ kana: 'かん', rest: 'j' });
-    t.detach();
+  it('writes kana into the box as romaji completes', () => {
+    type('kan');
+    expect(el.value).toBe('かn');
+    type('かnji');
+    expect(el.value).toBe('かんじ');
+    expect(last).toMatchObject({ kana: 'かんじ', rest: '', bad: false });
+    expect(t.value()).toBe('かんじ');
   });
-  it('erases the last typed letter', () => {
-    type('kaa'); key('Backspace');
-    expect(last).toMatchObject({ raw: 'ka', kana: 'か' });
-    t.detach();
+  it('leaves the box alone while the keyboard is composing', () => {
+    el.dispatchEvent(new Event('compositionstart'));
+    type('ちゅう');
+    expect(el.value).toBe('ちゅう');
+    type('中');
+    expect(el.value).toBe('中');
+    el.dispatchEvent(new Event('compositionend'));
+    expect(last.bad).toBe(true);
   });
-  it('treats Shift as lowercase and ignores Ctrl combos', () => {
-    key('A', { shiftKey: true }); key('a', { ctrlKey: true });
-    expect(t.value()).toBe('a');
-    t.detach();
-  });
-  it('submits on Enter and swallows keys it handles', () => {
+  it('submits on Enter, but not mid-composition or when the box holds kanji', () => {
     type('ka');
-    const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
-    window.dispatchEvent(e);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
     expect(submitted).toBe(1);
-    expect(e.defaultPrevented).toBe(true);
-    t.detach();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }));
+    expect(submitted).toBe(1);
+    type('火');
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    expect(submitted).toBe(1);
   });
-  it('flags an IME left on, then clears the flag on a plain key', () => {
-    window.dispatchEvent(new Event('compositionstart'));
-    expect(t.imeHint).toBe(true);
-    expect(t.value()).toBe('');
-    key('k');
-    expect(t.imeHint).toBe(false);
-    expect(t.value()).toBe('k');
-    t.detach();
+  it('erases the last character and clears', () => {
+    type('かんじ');
+    t.erase();
+    expect(el.value).toBe('かん');
+    t.clear();
+    expect(el.value).toBe('');
   });
   it('stops listening when detached', () => {
-    t.detach(); key('a');
-    expect(t.value()).toBe('');
-  });
-  it('creates no editable element, so no keyboard can suggest kanji', () => {
-    const root = document.createElement('div');
-    document.body.append(root);
-    renderKanaKeyboard(root, (k) => t.press(k));
-    expect(document.querySelectorAll('input,textarea,[contenteditable]')).toHaveLength(0);
     t.detach();
-  });
-});
-
-describe('the kana keyboard', () => {
-  it('adds dakuten, handakuten and small kana to the last kana', () => {
-    expect(modifyLast('か', '゛')).toBe('が');
-    expect(modifyLast(modifyLast('は', '゛'), '゜')).toBe('ぱ');
-    expect(modifyLast('つ', '小')).toBe('っ');
-    expect(modifyLast('ゃ', '小')).toBe('や');
-    expect(modifyLast('ab', '゛')).toBe('ab');
-  });
-  it('pushes kana and the modifiers through press', () => {
-    const t = new TypedInput(() => {}, () => {});
-    const root = document.createElement('div');
-    renderKanaKeyboard(root, (k) => t.press(k));
-    const tap = (label: string) => [...root.querySelectorAll('button')].find((b) => b.dataset.key === label)!.click();
-    tap('か'); tap('゛'); tap('は'); tap('゛'); tap('゜');
-    expect(t.value()).toBe('がぱ');
-    tap('⌫');
-    expect(t.value()).toBe('が');
-  });
-});
-
-import { paintSheet, PENCIL } from '../../client/src/sheet';
-describe('paintSheet', () => {
-  it('writes the kana and the dimmed tail with fillText, never into the page', () => {
-    const texts: [string, string][] = [];
-    const ctx: any = { fillStyle: '', font: '', textBaseline: '', fillRect() {}, measureText: (s: string) => ({ width: s.length * 10 }), fillText(s: string) { texts.push([s, ctx.fillStyle]); } };
-    paintSheet({ width: 400, height: 60, getContext: () => ctx } as any, 'かん', 'j', true);
-    expect(texts).toEqual([['かん', PENCIL], ['j', expect.not.stringMatching(PENCIL)]]);
+    type('ka');
+    expect(el.value).toBe('ka');
   });
 });

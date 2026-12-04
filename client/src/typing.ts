@@ -1,56 +1,68 @@
 import { toKana } from '../../shared/romaji';
-import { modifyLast, MODIFIERS } from './kanakb';
 
-export interface TypedState { raw: string; kana: string; rest: string }
+export interface TypedState { raw: string; kana: string; rest: string; bad: boolean }
 
 /**
- * Typing without a text field: keys are read from the window and drawn on a canvas, so the
- * page never holds an editable element a phone or IME could offer kanji suggestions for.
+ * What the box holds, as kana: romaji converted the way an IME would, katakana folded to hiragana, full-width
+ * letters and spaces cleaned. `rest` is romaji that may still complete; `bad` means something that is not kana
+ * or romaji (kanji the keyboard committed, a symbol), which can't be sent.
  */
-export class TypedInput {
-  private raw = '';
-  /** an IME is on: keys arrive as compositions, so ask the player to switch it off */
-  imeHint = false;
-  private onKey = (e: KeyboardEvent) => this.key(e);
-  private onComp = () => { this.imeHint = true; this.emit(); };
+export function normalizeTyped(raw: string): { kana: string; rest: string; bad: boolean } {
+  const s = raw.normalize('NFKC').replace(/\s+/g, '');
+  const { kana, rest } = toKana(s, false);
+  return { kana, rest, bad: !/^[a-z'-]*$/.test(rest) };
+}
 
-  constructor(private onChange: (s: TypedState) => void, private onSubmit: () => void, private max = 40) {}
+/**
+ * The answer box: a real text field, so a phone shows its own keyboard and a desktop takes romaji or an IME.
+ * The painted answer sheet behind it shows the writing; the field itself is see-through.
+ */
+export class NativeInput {
+  private composing = false;
+  private onInput = () => { if (!this.composing) this.tidy(); this.emit(); };
+  private onStart = () => { this.composing = true; };
+  private onEnd = () => { this.composing = false; this.tidy(); this.emit(); };
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.isComposing || this.composing) return;
+    e.preventDefault();
+    if (!this.state().bad) this.onSubmit();
+  };
+
+  constructor(private el: HTMLInputElement, private onChange: (s: TypedState) => void, private onSubmit: () => void, max = 40) {
+    for (const [k, v] of Object.entries({ autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', lang: 'ja', inputmode: 'text' })) el.setAttribute(k, v);
+    el.maxLength = max;
+  }
 
   attach() {
-    window.addEventListener('keydown', this.onKey);
-    window.addEventListener('compositionstart', this.onComp);
-  }
-  detach() {
-    window.removeEventListener('keydown', this.onKey);
-    window.removeEventListener('compositionstart', this.onComp);
-  }
-
-  private key(e: KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    const k = e.key;
-    if (k === 'Enter' || k === 'Backspace' || /^[a-zA-Z'-]$/.test(k)) {
-      e.preventDefault();
-      this.press(k);
-    }
-  }
-
-  /** One key from the hardware keyboard or the kana keyboard. */
-  press(k: string) {
-    if (k === 'Enter' || k === 'こたえる') { this.onSubmit(); return; }
-    this.imeHint = false;
-    if (k === 'Backspace' || k === '⌫') this.raw = [...this.raw].slice(0, -1).join('');
-    else if (MODIFIERS.includes(k)) {
-      const { kana, rest } = toKana(this.raw, false);
-      if (!rest) this.raw = modifyLast(kana, k);
-    } else if (this.raw.length < this.max) this.raw += k.toLowerCase();
+    this.el.value = '';
+    this.el.addEventListener('input', this.onInput);
+    this.el.addEventListener('compositionstart', this.onStart);
+    this.el.addEventListener('compositionend', this.onEnd);
+    this.el.addEventListener('keydown', this.onKey);
     this.emit();
   }
-
-  private emit() {
-    const { kana, rest } = toKana(this.raw, false);
-    this.onChange({ raw: this.raw, kana, rest });
+  detach() {
+    this.el.removeEventListener('input', this.onInput);
+    this.el.removeEventListener('compositionstart', this.onStart);
+    this.el.removeEventListener('compositionend', this.onEnd);
+    this.el.removeEventListener('keydown', this.onKey);
+    this.composing = false;
   }
 
-  value() { return this.raw; }
-  clear() { this.raw = ''; this.imeHint = false; this.emit(); }
+  /** Writes finished romaji back into the box as kana, so the box always shows what will be sent. */
+  private tidy() {
+    const { kana, rest, bad } = normalizeTyped(this.el.value);
+    if (bad) return;
+    const next = kana + rest;
+    if (next !== this.el.value) this.el.value = next;
+  }
+
+  private state(): TypedState { return { raw: this.el.value, ...normalizeTyped(this.el.value) }; }
+  private emit() { this.onChange(this.state()); }
+
+  /** What to send: the kana and any unfinished romaji (the server decides whether a lone n is ん). */
+  value() { const s = this.state(); return s.kana + s.rest; }
+  erase() { this.el.value = [...this.el.value].slice(0, -1).join(''); this.emit(); }
+  clear() { this.el.value = ''; this.emit(); }
+  focus() { this.el.focus({ preventScroll: true }); }
 }

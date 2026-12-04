@@ -19,6 +19,10 @@ describe('shareText', () => {
     expect(shareText('2026-12-03', H, 11, 903, { rank: 1, n: 1, topPct: 100 }, 'en').split('\n')[2]).toBe('Sensei: angry | 903 pts | #1 of 1');
     expect(shareText('2026-12-03', H, 11, 903, { rank: 2, n: 7, topPct: 29 }, 'ja').split('\n')[2]).toBe('先生：激怒 ｜ 903点 ｜ 7人中2位');
   });
+  it('marks a hard run', () => {
+    expect(shareText('2026-12-03', H, 11, 612, { rank: 23, n: 100, topPct: 23 }, 'ja', true).split('\n')[0]).toBe('放課後の漢字テスト 12/03 【難】');
+    expect(shareText('2026-12-03', H, 11, 612, { rank: 23, n: 100, topPct: 23 }, 'en', true).split('\n')[0]).toBe('After-school Kanji Test 12/03 [HARD]');
+  });
   it('never names the exam it is modelled on', () => {
     const all = [shareText('2026-12-03', H, 5, 1, { rank: 50, n: 100, topPct: 50 }, 'ja'), shareText('2026-12-03', H, 5, 1, { rank: 50, n: 100, topPct: 50 }, 'en'), JSON.stringify(LINES), JSON.stringify(MISS)].join();
     expect(all).not.toMatch(/漢検|漢字検定|kanken|kentei/i);

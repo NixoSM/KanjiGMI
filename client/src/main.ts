@@ -3,9 +3,9 @@ import { formOf, BANDS, dayKey } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
 import { boardScale, phoneBoard, fitGp } from './layouts';
-import { TypedInput, type TypedState } from './typing';
+import { NativeInput, type TypedState } from './typing';
 import { paintSheet } from './sheet';
-import { renderKanaKeyboard } from './kanakb';
+import { worthNow, countUp } from './worth';
 import { MatchInput } from './match';
 import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
@@ -31,11 +31,18 @@ let boardState: BoardState | undefined;
 let busy = false;
 let advance: (() => void) | undefined;
 let blinkOn = true;
-let typed: TypedInput | undefined;
-let typedState: TypedState = { raw: '', kana: '', rest: '' };
+let typed: NativeInput | undefined;
+let typedState: TypedState = { raw: '', kana: '', rest: '', bad: false };
+const answerbox = $('#answerbox') as HTMLInputElement;
+const sheetwrap = $('#sheetwrap');
+const HARD_KEY = 'kanji-hard';
+function wantHard() { try { return localStorage.getItem(HARD_KEY) === '1'; } catch { return false; } }
+function setWantHard(on: boolean) { try { localStorage.setItem(HARD_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } }
 let matcher: MatchInput | undefined;
 const sheet = $('#sheet') as HTMLCanvasElement;
 const coarse = () => matchMedia('(pointer: coarse)').matches;
+/** the score as shown, which counts up after a correct answer */
+let shownScore = 0;
 /** when the current question arrived from the server, so its clock counts from then */
 let receivedAt = 0;
 
@@ -97,7 +104,7 @@ function say(l: Line) {
   $('#bubble .en').textContent = ja ? '' : l.en;
 }
 
-function setScore(n: number) { $$('.score').forEach((e) => (e.textContent = String(n).padStart(4, '0'))); }
+function setScore(n: number) { shownScore = n; $$('.score').forEach((e) => (e.textContent = String(n).padStart(4, '0'))); }
 function setCount(i: number) { $$('.count').forEach((e) => (e.textContent = `${Math.min(i + 1, 20)}/20`)); }
 
 function setMagnets(history: (0 | 1)[], current: number) {
@@ -168,8 +175,9 @@ function renderTiles() {
       b.type = 'button'; b.className = 'choice' + (model!.used(c.id) ? ' on' : '');
       b.setAttribute('aria-label', `${tr(T.choice)} ${k + 1}`);
       b.setAttribute('aria-pressed', String(model!.used(c.id)));
-      const key = document.createElement('span'); key.className = 'key'; key.textContent = String(k + 1);
-      b.append(key, glyphCanvas(c.g, '#2e222f'));
+      // number keys reach the first nine
+      if (k < 9) { const key = document.createElement('span'); key.className = 'key'; key.textContent = String(k + 1); b.append(key); }
+      b.append(glyphCanvas(c.g, '#2e222f'));
       b.onclick = () => pick(c.id);
       return b;
     }));
@@ -191,7 +199,7 @@ function renderTiles() {
 
 function canSubmit() {
   if (!model) return false;
-  if (model.kind === 'typed') return typedState.kana.length > 0 || typedState.rest.length > 0;
+  if (model.kind === 'typed') return !typedState.bad && (typedState.kana.length > 0 || typedState.rest.length > 0);
   if (model.kind === 'match') return !!matcher?.canSubmit();
   return model.canSubmit();
 }
@@ -204,9 +212,10 @@ function syncInput() {
   const empty = model.kind === 'typed' ? typedState.raw.length === 0 : model.kind === 'match' ? !matcher?.pairs().length && !matcher?.held() : model.value().length === 0;
   ($('#go') as HTMLButtonElement).disabled = busy || !canSubmit();
   ($('#erase') as HTMLButtonElement).disabled = busy || empty;
+  ($('#giveup') as HTMLButtonElement).disabled = busy;
   if (model.kind === 'typed') {
     paintTypedSheet();
-    $('#imehint').hidden = !typed?.imeHint;
+    $('#imehint').hidden = !typedState.bad;
   }
   renderTiles();
   repaint();
@@ -216,7 +225,9 @@ function paintTypedSheet() {
   const dpr = window.devicePixelRatio || 1;
   const w = Math.round(sheet.clientWidth * dpr), h = Math.round(sheet.clientHeight * dpr);
   if (w && (sheet.width !== w || sheet.height !== h)) { sheet.width = w; sheet.height = h; }
-  paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn);
+  // kanji the keyboard committed are shown as written, so the player sees what to fix
+  if (typedState.bad) paintSheet(sheet, '', typedState.raw, false);
+  else paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn && document.activeElement === answerbox);
 }
 
 /** Matching on the board: a tap on a word, a reading or its dot picks it up or joins it. */
@@ -272,24 +283,32 @@ function showQuestion(next: QuestionView) {
   busy = false;
   if (next._e2e) Object.assign(window, { __TEST_ANSWERS__: next._e2e, __matchPoint: matchPoint });
   typed?.detach(); typed = undefined; matcher = undefined;
+  resetGiveUp();
   const kind = q.input;
   model = new InputModel(kind, (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
   boardState = { q, filled: [] };
   $('#tiles').hidden = kind !== 'tiles';
   $('#choices').hidden = kind !== 'choices';
-  $('#choices').classList.toggle('many', (q.choices?.length ?? 0) > 4);
-  $('#tiles').classList.toggle('many', (q.tiles?.length ?? 0) > 9);
-  sheet.hidden = kind !== 'typed';
+  const nChoices = q.choices?.length ?? 0;
+  $('#choices').classList.toggle('many', nChoices > 4);
+  // 9, 12 or 16 single kanji: a grid of two rows on a desk, four columns on a phone
+  $('#choices').classList.toggle('grid', nChoices > 8);
+  $('#choices').style.setProperty('--cols', String(Math.ceil(nChoices / 2)));
+  // kanji tiles (build the word) sit in two rows like the choices; kana tiles keep one long row
+  const kanjiTiles = q.type === 'kaki' && !!q.tiles;
+  $('#tiles').classList.toggle('kanji', kanjiTiles);
+  $('#tiles').classList.toggle('many', !kanjiTiles && (q.tiles?.length ?? 0) > 9);
+  $('#tiles').style.setProperty('--cols', String(Math.ceil((q.tiles?.length ?? 0) / 2)));
+  sheetwrap.hidden = kind !== 'typed';
   $('#imehint').hidden = true;
-  const kb = $('#kanakb');
-  kb.hidden = !(kind === 'typed' && coarse());
-  $('#actions').classList.toggle('kbon', !kb.hidden);
+  $('#imehint').textContent = tr(T.kanaOnly);
   if (kind === 'typed') {
-    typedState = { raw: '', kana: '', rest: '' };
-    typed = new TypedInput((st) => { typedState = st; syncInput(); }, () => { if (canSubmit()) submit(false); });
+    typedState = { raw: '', kana: '', rest: '', bad: false };
+    typed = new NativeInput(answerbox, (st) => { typedState = st; syncInput(); }, () => { if (canSubmit()) submit(false); });
     typed.attach();
-    if (!kb.hidden) renderKanaKeyboard(kb, (k) => { if (!busy) typed?.press(k); });
-    $('#imehint').textContent = tr(T.imeOff);
+    answerbox.disabled = false;
+    // a phone opens its keyboard on a tap, not on its own; a desk can start typing at once
+    if (!coarse()) typed.focus();
   }
   if (kind === 'match') matcher = new MatchInput(q.pairs!.left.map((l) => l.id), q.pairs!.right.map((r) => r.id));
   questionText();
@@ -310,23 +329,86 @@ function syncClock() {
   const src = $('#timerplate .clock');
   mobileClock.textContent = src.textContent;
   mobileClock.className = src.className;
+  syncWorth();
+}
+
+/** 配点: what a correct answer earns right now. Steady for 5 s, then it drops with the clock. */
+function syncWorth() {
+  const live = !!q && !busy && !!q.worth;
+  $('#worthplate').hidden = !live;
+  for (const el of $$('.worth')) {
+    el.hidden = !live && el.closest('#topbar') !== null;
+    if (!live || !q) continue;
+    const left = timer.left();
+    const n = worthNow(q.worth, q.limitSec, left);
+    el.textContent = `+${n}`;
+    el.classList.toggle('full', q.limitSec * 1000 - left < q.worth.flatMs);
+  }
+}
+
+/* ---------------- giving up ---------------- */
+
+let giveUpArmed = 0;
+function resetGiveUp() {
+  clearTimeout(giveUpArmed); giveUpArmed = 0;
+  const b = $('#giveup');
+  b.textContent = tr(T.giveUp);
+  b.classList.remove('armed');
+}
+$('#giveup').onclick = () => {
+  if (busy || !q) return;
+  if (!giveUpArmed) {
+    // the first tap only asks; the second, within 3 s, hands in a blank sheet
+    const b = $('#giveup');
+    b.textContent = tr(T.giveUpSure);
+    b.classList.add('armed');
+    giveUpArmed = window.setTimeout(resetGiveUp, 3000);
+    return;
+  }
+  resetGiveUp();
+  void submit(false, true);
+};
+
+/** The points a correct answer earned, rising from the notebook to the score, then the score counts up. */
+function showGain(gained: number, from: number, to: number) {
+  const target = layoutFor(innerWidth) === 'desktop' ? $('#scoreplate b') : $('#topbar .score');
+  if (reducedMotion() || gained <= 0) { setScore(to); return; }
+  const go = $('#go').getBoundingClientRect(), t = target.getBoundingClientRect();
+  const g = document.createElement('div');
+  g.className = 'gain';
+  g.textContent = `+${gained}`;
+  document.body.append(g);
+  const x0 = go.left + go.width / 2, y0 = go.top, x1 = t.left + t.width / 2, y1 = t.top + t.height / 2;
+  g.style.left = `${x0}px`; g.style.top = `${y0}px`;
+  const anim = g.animate([
+    { transform: 'translate(-50%, -50%)', opacity: 0 },
+    { transform: 'translate(-50%, -150%)', opacity: 1, offset: 0.2 },
+    { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.7)`, opacity: 0.9, offset: 0.85 },
+    { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.6)`, opacity: 0 },
+  ], { duration: 900, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  anim.onfinish = () => {
+    g.remove();
+    target.classList.add('bump');
+    countUp(from, to, 500, setScore, () => target.classList.remove('bump'));
+  };
 }
 setInterval(syncClock, 250);
 
-async function submit(expired: boolean) {
+async function submit(expired: boolean, giveUp = false) {
   if (busy || !q || !model || !run) return;
   busy = true;
   timer.stop();
   syncInput();
+  syncWorth();
   // a timeout sends whatever is there
   const pickVal = model.kind === 'choices' ? { choice: model.value()[0] }
-    : model.kind === 'typed' ? { typed: typedState.raw }
+    : model.kind === 'typed' ? { typed: typed?.value() ?? '' }
     : model.kind === 'match' ? { pairs: matcher?.pairs() ?? [] }
     : { tiles: model.value() };
   let r: AnswerResult;
   try {
-    r = await api.answer(run.runId, q.index, pickVal);
-    receivedAt = performance.now();
+    // lazy: the next question comes from /api/run/next when the player moves on, and its clock starts then
+    r = await api.answer(run.runId, q.index, { ...pickVal, ...(giveUp ? { giveUp: true } : {}), lazy: true });
   } catch (e) {
     busy = false;
     if (expired && !(e instanceof ApiError)) { setTimeout(() => submit(true), 1500); return; }
@@ -336,14 +418,13 @@ async function submit(expired: boolean) {
     return;
   }
   typed?.detach();
+  answerbox.blur(); answerbox.disabled = true;
   $('#imehint').hidden = true;
-  // the kana keyboard steps aside so the notebook's next button shows
-  $('#kanakb').hidden = true;
-  $('#actions').classList.remove('kbon');
   const before = run.step;
   run.history.push(r.correct ? 1 : 0);
+  const scoreBefore = shownScore;
   run.score = r.score; run.index = q.index + 1;
-  setScore(r.score);
+  if (r.correct) showGain(r.gained, scoreBefore, r.score); else setScore(r.score);
   setSlip(q.index, r.pct);
   setTally(run.history.filter((h) => h).length);
   boardState = { q, filled: boardState?.filled ?? [], picks: boardState?.picks, reveal: { answer: r.answer, figure: r.figure, mark: r.correct ? 'right' : 'wrong' } };
@@ -358,7 +439,8 @@ async function submit(expired: boolean) {
     stage.set(before, r.pct);
     // a different gloat for each miss in a run, the same for everyone on the day
     const gloat = miss(formOf(before), daySeed(run.day) + q.index);
-    say(expired || r.timeout ? { ja: `${T.timeUp.ja}${gloat.ja}`, en: `${T.timeUp.en} ${gloat.en}` } : gloat);
+    const lead = r.gaveUp ? T.gaveUp : expired || r.timeout ? T.timeUp : undefined;
+    say(lead ? { ja: `${lead.ja}${gloat.ja}`, en: `${lead.en} ${gloat.en}` } : gloat);
     await wait(reducedMotion() ? 600 : 1100);
     run.step = r.step;
     stage.set(r.step, r.pct);
@@ -376,7 +458,14 @@ async function submit(expired: boolean) {
   });
   advance = undefined;
   if (r.done) { run.done = true; return showResults(); }
-  showQuestion(r.next!);
+  go.disabled = true;
+  let next = r.next;
+  for (let attempt = 0; !next && attempt < 3; attempt++) {
+    try { next = await api.next(run.runId); } catch { await wait(1200); }
+  }
+  if (!next) { say(T.lineDropped); return boot(); }
+  receivedAt = performance.now();
+  showQuestion(next);
 }
 
 /* ---------------- intro & results ---------------- */
@@ -386,7 +475,7 @@ function boardMode(mode: 'question' | 'title') {
   boardcv.hidden = !q; $('#hint').hidden = !q; $('#qhead').hidden = !q; $('#tally').hidden = !q;
   $('#title').hidden = q; $('#results').hidden = q;
   $('#tiles').hidden = !q; $('#choices').hidden = true; $('#actions').hidden = !q;
-  if (!q) { typed?.detach(); typed = undefined; sheet.hidden = true; $('#kanakb').hidden = true; $('#imehint').hidden = true; }
+  if (!q) { typed?.detach(); typed = undefined; sheetwrap.hidden = true; $('#imehint').hidden = true; $('#worthplate').hidden = true; for (const w of $$('#topbar .worth')) w.hidden = true; }
   $('#nbextra').hidden = q; $('#notebook').classList.toggle('extra', !q);
 }
 
@@ -403,16 +492,40 @@ function showIntro() {
   r.append(p);
   say(INTRO);
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
+  nb.innerHTML = `<div class="row"><button type="button" class="pbtn hardbtn" id="hardbtn"><i class="seal" aria-hidden="true">${tr(T.hard)}</i><span></span></button><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
+    <div class="note">${tr(T.hardHelp)}</div>
     <div class="note">${tr(T.keysHelp)}. <a href="/about.html">${tr(T.about)}</a></div>`;
+  nb.append(clubLine());
+  const hb = $('#hardbtn');
+  const paintHard = () => {
+    const on = wantHard();
+    hb.classList.toggle('on', on);
+    hb.setAttribute('aria-pressed', String(on));
+    hb.querySelector('span')!.textContent = tr(on ? T.hardOn : T.hardOff);
+  };
+  hb.onclick = () => { setWantHard(!wantHard()); paintHard(); };
+  paintHard();
   $('#begin').onclick = () => begin();
   ($('#begin') as HTMLButtonElement).focus({ preventScroll: true });
 }
 
+/** One line inviting players to the visual-novel reading club on Discord. */
+function clubLine(): HTMLElement {
+  const p = document.createElement('div');
+  p.className = 'note club';
+  const a = document.createElement('a');
+  a.href = 'https://discord.gg/vXNvyxU44k'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.textContent = 'VN Club Resurrection';
+  p.append(tr(T.clubPre), a, tr(T.clubPost));
+  return p;
+}
+
+function markHard(on: boolean) { document.body.classList.toggle('hard', on); }
+
 async function begin() {
   ($('#begin') as HTMLButtonElement).disabled = true;
   try {
-    run = await api.start();
+    run = await api.start(wantHard());
     receivedAt = performance.now();
   } catch (e) {
     say(e instanceof ApiError && e.status === 503
@@ -424,6 +537,7 @@ async function begin() {
 }
 
 function enter(r: RunState) {
+  markHard(r.hard);
   $('#date').textContent = dateLabel(r.day);
   setScore(r.score);
   setTally(r.history.filter((h) => h).length);
@@ -451,7 +565,7 @@ async function showResults() {
   const res = $('#results');
   res.innerHTML = '';
   const left = document.createElement('div');
-  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small></div>
+  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small>${run.hard ? `<i class="seal">${tr(T.hard)}</i>` : ''}</div>
     <p class="top">${place ? placeLabel(place) : tr(T.rankUnknown)}</p>
     <p>${senseiLabel(form)}</p>`;
   const hist = document.createElement('canvas');
@@ -465,6 +579,7 @@ async function showResults() {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.textContent = e.nick;
     const sc = document.createElement('b'); sc.textContent = String(e.score); sc.style.fontWeight = 'normal';
+    if (e.hard) { const seal = document.createElement('i'); seal.className = 'seal'; seal.textContent = tr(T.hard); seal.title = tr(T.hardOn); name.append(' ', seal); }
     li.append(name, sc);
     if (board?.me && board.me.rank === rank + 1) li.className = 'me';
     ol.append(li);
@@ -480,13 +595,14 @@ async function showResults() {
   nb.innerHTML = `<form class="row" id="signform"><input id="nick" maxlength="12" autocomplete="nickname" placeholder="${tr(T.nick)}" aria-label="${tr(T.nick)}"><button type="submit" class="pbtn go" id="sign">${tr(T.sign)}</button></form>
     <div class="row"><button type="button" class="pbtn plain" id="copy">${tr(T.copy)}</button><button type="button" class="pbtn plain" id="saveimg">${tr(T.image)}</button></div>
     <div class="note" id="note" role="status"></div>`;
+  nb.append(clubLine());
   const note = $('#note');
   $('#copy').onclick = async () => {
-    const text = shareText(run!.day, run!.history, run!.step, run!.score, place ?? { rank: 1, n: 1, topPct: 100 }, getLang()) + `\n${location.origin}`;
+    const text = shareText(run!.day, run!.history, run!.step, run!.score, place ?? { rank: 1, n: 1, topPct: 100 }, getLang(), run!.hard) + `\n${location.origin}`;
     try { await navigator.clipboard.writeText(text); note.textContent = tr(T.copied); } catch { note.textContent = text; }
   };
   $('#saveimg').onclick = () => {
-    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, place: place ?? { rank: 1, n: 1, topPct: 100 }, histogram: stats?.histogram ?? [], mine: run!.score }, getLang());
+    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, place: place ?? { rank: 1, n: 1, topPct: 100 }, histogram: stats?.histogram ?? [], mine: run!.score, hard: run!.hard }, getLang());
     const a = document.createElement('a'); a.download = `kanji-${run!.day}.png`; a.href = cv.toDataURL('image/png'); a.click();
   };
   if (board?.me) { ($('#nick') as HTMLInputElement).disabled = true; ($('#sign') as HTMLButtonElement).disabled = true; note.textContent = tr(T.alreadyOn); }
@@ -520,7 +636,7 @@ function drawHistogram(cv: HTMLCanvasElement, bins: number[], mine: number) {
 
 $('#erase').onclick = () => {
   if (busy || !model) return;
-  if (model.kind === 'typed') typed?.press('Backspace');
+  if (model.kind === 'typed') { typed?.erase(); if (!coarse()) typed?.focus(); }
   else if (model.kind === 'match') { matcher?.undo(); syncInput(); }
   else { model.erase(); syncInput(); }
 };
@@ -541,7 +657,7 @@ document.addEventListener('keydown', (e) => {
   const id = model.kind === 'choices' ? (/^[1-9]$/.test(e.key) && Number(e.key) <= n ? model.ids[Number(e.key) - 1] : undefined) : model.keyToId(e.key);
   if (id) { e.preventDefault(); pick(id); }
 });
-for (const el of [boardcv, $('#tiles'), $('#choices'), $('#scene'), sheet, $('#kanakb')]) {
+for (const el of [boardcv, $('#tiles'), $('#choices'), $('#scene'), sheet]) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   el.addEventListener('dragstart', (e) => e.preventDefault());
 }
