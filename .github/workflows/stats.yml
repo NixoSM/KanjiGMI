@@ -3,6 +3,7 @@
 # It only reads. It never creates the database, updates tables, or changes any data.
 # This repo is public, so anyone can open run pages: the words and answers of a day
 # are shown only once that day is over.
+# Tip: the report is on the run's Summary page, below the job box.
 name: Stats
 on:
   workflow_dispatch:
