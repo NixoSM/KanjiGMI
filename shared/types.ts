@@ -37,6 +37,8 @@ export interface Item {
   context?: string;
   /** kana decoys (readings), or the maximum ranked list of wrong options (kaki 4, others 7) */
   decoys: string[];
+  /** kaki: decoy kanji mixed with the answer's own kanji on the tiles, ranked */
+  kanji?: string[];
   note?: string;
 }
 
@@ -49,6 +51,8 @@ export interface QuestionView {
   type: QType;
   limitSec: number;
   remainingMs: number;
+  /** what a correct answer is worth: `full` up to `flatMs`, then falling linearly to `base` at the limit */
+  worth: { full: number; base: number; flatMs: number };
   lines: (Glyph | null)[][];
   underline?: { line: number; from: number; to: number };
   tiles?: { id: string; g: Glyph }[];
@@ -78,11 +82,12 @@ export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode';
 
 /** What the client posts as an answer (besides runId and index). */
-export interface Submission { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] }
+export interface Submission { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][]; giveUp?: boolean }
 
 export interface AnswerResult {
   correct: boolean;
   timeout: boolean;
+  gaveUp?: boolean;
   answer: Glyph[];
   /** radical, slice, explode: the real kanji to draw in place of the puzzle */
   figure?: Glyph[];
@@ -90,6 +95,7 @@ export interface AnswerResult {
   score: number;
   gained: number;
   step: number;
+  /** absent when the client asked for a lazy answer: it fetches the next question with /api/run/next */
   next?: QuestionView;
   done: boolean;
 }
@@ -101,6 +107,7 @@ export interface RunState {
   step: number;
   score: number;
   history: (0 | 1)[];
+  hard: boolean;
   question?: QuestionView;
   done: boolean;
 }

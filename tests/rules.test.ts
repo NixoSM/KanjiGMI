@@ -1,21 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { BANDS, dayKey, limitSec, scoreFor, nextStep, formOf, isTyped, kanaExtra, choiceCount } from '../shared/rules';
+import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, formOf, isTyped, kanaExtra, choiceCount } from '../shared/rules';
 
 describe('rules', () => {
   it('rolls the day over at 04:00 JST', () => {
     expect(dayKey(Date.parse('2026-12-03T18:59:00Z'))).toBe('2026-12-03');
     expect(dayKey(Date.parse('2026-12-03T19:00:00Z'))).toBe('2026-12-04');
   });
-  it('gives lenient time limits', () => {
-    expect(limitSec(4, 'yomi', 0)).toBe(90);
-    expect(limitSec(5, 'yomi', 8)).toBe(120);
-    expect(limitSec(5, 'bunyomi', 8)).toBe(150);
-  });
-  it('gives typed questions 15 extra seconds', () => {
-    expect(limitSec(5, 'yomi', 9)).toBe(limitSec(5, 'yomi', 8) + 15);
-    expect(limitSec(5, 'kaki', 9)).toBe(limitSec(5, 'kaki', 8));
-    // a word to rebuild from its parts before it can be read gets 20 s more
-    expect(limitSec(5, 'explode', 3)).toBe(limitSec(5, 'yomi', 3) + 20);
+  it('gives reading questions 30 s and kanji picks 2 min', () => {
+    for (const t of ['yomi', 'bunyomi', 'slice', 'explode', 'match'] as const) expect(limitSec(t)).toBe(30);
+    for (const t of ['kaki', 'fill', 'hub', 'radical'] as const) expect(limitSec(t)).toBe(120);
   });
   it('types reading answers from Q10 on', () => {
     expect(isTyped(8, 'yomi')).toBe(false);
@@ -27,21 +20,34 @@ describe('rules', () => {
     expect(isTyped(9, 'kaki')).toBe(false);
     expect(isTyped(15, 'radical')).toBe(false);
   });
+  it('types every reading answer from Q1 in hard mode, never a pick', () => {
+    expect(isTyped(0, 'yomi', true)).toBe(true);
+    expect(isTyped(0, 'slice', true)).toBe(true);
+    expect(isTyped(0, 'kaki', true)).toBe(false);
+    expect(isTyped(0, 'match', true)).toBe(false);
+    expect(isTyped(0, 'yomi')).toBe(false);
+  });
   it('grows the tile pool and the choices', () => {
     expect(kanaExtra(0)).toBe(2);
     expect(kanaExtra(5)).toBe(4);
     expect(kanaExtra(8)).toBe(7);
-    expect(choiceCount(0, 'hub')).toBe(4);
-    expect(choiceCount(4, 'fill')).toBe(5);
-    expect(choiceCount(7, 'radical')).toBe(6);
-    expect(choiceCount(9, 'hub')).toBe(8);
-    expect(choiceCount(2, 'kaki')).toBe(4);
-    expect(choiceCount(9, 'kaki')).toBe(5);
+    expect(choiceCount(0, 'fill')).toBe(9);
+    expect(choiceCount(5, 'hub')).toBe(9);
+    expect(choiceCount(6, 'hub')).toBe(12);
+    expect(choiceCount(11, 'radical')).toBe(12);
+    expect(choiceCount(12, 'radical')).toBe(16);
+    expect(kakiTiles(8)).toBe(12);
+    expect(kakiTiles(9)).toBe(14);
   });
-  it('scores band plus a first-third speed bonus', () => {
-    expect(scoreFor(3, 0, 90)).toBe(45);
-    expect(scoreFor(3, 30_000, 90)).toBe(30);
-    expect(scoreFor(3, 60_000, 90)).toBe(30);
+  it('keeps full points for 5 s, then falls to the base at the limit', () => {
+    expect(worth(4, 0, 30, false)).toBe(60);
+    expect(worth(4, 5000, 30, false)).toBe(60);
+    expect(worth(4, 17_500, 30, false)).toBe(50);
+    expect(worth(4, 30_000, 30, false)).toBe(40);
+    expect(worth(4, 99_000, 30, false)).toBe(40);
+    expect(worth(4, 0, 30, true)).toBe(69);
+    expect(worth(4, 30_000, 30, true)).toBe(46);
+    expect(worthTable(4, false)).toEqual({ full: 60, base: 40, flatMs: 5000 });
   });
   it('moves Sensei one step and clamps', () => {
     expect(nextStep(0, false)).toBe(0);
