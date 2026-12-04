@@ -3,9 +3,10 @@ import type { Form, QType } from './types';
 export const BANDS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8] as const;
 export const GRACE_MS = 3000;
 
-/** The day rolls over at 04:00 JST (UTC+9). */
+/** The day rolls over at midnight JST (UTC+9); it was 04:00 until 2026-12-04 (Nicola). */
+const DAY_SHIFT = 9 * 3600_000;
 export function dayKey(t: number): string {
-  return new Date(t + (9 - 4) * 3600_000).toISOString().slice(0, 10);
+  return new Date(t + DAY_SHIFT).toISOString().slice(0, 10);
 }
 
 const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
@@ -91,8 +92,8 @@ export function dayOk(types: QType[]): boolean {
   return types.every((t, i) => t !== 'match' || i <= 7);
 }
 
-/** When the next day's questions open (04:00 JST), as epoch ms. */
+/** When the next day's questions open (midnight JST), as epoch ms. */
 export function nextRollover(now: number): number {
-  const DAY = 86400_000, shift = (9 - 4) * 3600_000;
-  return Math.floor((now + shift) / DAY) * DAY + DAY - shift;
+  const DAY = 86400_000;
+  return Math.floor((now + DAY_SHIFT) / DAY) * DAY + DAY - DAY_SHIFT;
 }

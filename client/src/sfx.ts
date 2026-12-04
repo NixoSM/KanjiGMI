@@ -23,7 +23,7 @@ export function tickCue(leftMs: number, lastSec: number): number | undefined {
 }
 
 const KEY = 'kanji-sound';
-const VOLUME = 0.5;
+const VOLUME = 0.3;
 
 type Ctx = AudioContext;
 const defaultCtx = (): Ctx | undefined => {

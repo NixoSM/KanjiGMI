@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: 'Day to report, YYYY-MM-DD (Japan date; days start at 04:00). Leave empty for today.'
+        description: 'Day to report, YYYY-MM-DD (Japan date; days start at midnight). Leave empty for today.'
         required: false
 concurrency:
   group: stats

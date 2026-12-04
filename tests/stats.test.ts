@@ -5,10 +5,10 @@ import type { Item } from '../shared/types';
 const NOW = Date.parse('2026-12-04T09:00:00Z'); // 18:00 JST on 2026-12-04
 
 describe('resolveDay', () => {
-  it('defaults to the current game day, which rolls at 04:00 JST', () => {
+  it('defaults to the current game day, which rolls at midnight JST', () => {
     expect(resolveDay('', NOW)).toEqual({ day: '2026-12-04', ended: false });
-    expect(resolveDay(undefined, Date.parse('2026-12-04T18:59:00Z'))).toEqual({ day: '2026-12-04', ended: false });
-    expect(resolveDay('  ', Date.parse('2026-12-04T19:00:00Z'))).toEqual({ day: '2026-12-05', ended: false });
+    expect(resolveDay(undefined, Date.parse('2026-12-04T14:59:00Z'))).toEqual({ day: '2026-12-04', ended: false });
+    expect(resolveDay('  ', Date.parse('2026-12-04T15:00:00Z'))).toEqual({ day: '2026-12-05', ended: false });
   });
   it('marks past days as ended', () => {
     expect(resolveDay('2026-12-03', NOW)).toEqual({ day: '2026-12-03', ended: true });

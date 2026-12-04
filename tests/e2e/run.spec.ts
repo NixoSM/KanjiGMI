@@ -118,3 +118,49 @@ test('hard mode types from Q1, shows what an answer is worth, and lets you give 
   await expect(page.locator('#bubble .en')).toContainText('Giving up already?');
   await expect(page.locator('#go')).toHaveText('next');
 });
+
+test('a right answer shows and sounds its points even with reduced motion; the worth plate keeps its width', async ({ browser, isMobile }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile, hasTouch: isMobile });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    try { localStorage.setItem('kanji-lang', 'en'); localStorage.setItem('kanji-hard', '0'); } catch {}
+    (window as any).__sounds = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a: any[]) { (window as any).__sounds++; return start.apply(this, a as any); };
+  });
+  await page.goto('/');
+  await page.locator('#begin').click();
+  // the plate is as wide for +9 as for +138
+  const plate = page.locator(isMobile ? '#topbar .worth' : '#worthplate');
+  await expect(page.locator('.worth:visible').first()).toHaveText(/^\+\d+$/);
+  const widthFor = async (t: string) => { await page.evaluate((t) => document.querySelectorAll('.worth').forEach((e) => (e.textContent = t)), t); return (await plate.boundingBox())!.width; };
+  expect(await widthFor('+9')).toBeCloseTo(await widthFor('+138'), 0);
+  await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
+  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__);
+  if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
+  else for (const t of a.tiles) await page.locator('#tiles .tile').nth(Number(t.slice(1))).click();
+  const before = await page.evaluate(() => (window as any).__sounds);
+  await page.locator('#go').click();
+  await expect(page.locator('.gain')).toHaveText(/^\+\d+$/);
+  // the right-answer chime and the points sound
+  await expect.poll(() => page.evaluate(() => (window as any).__sounds - 0)).toBeGreaterThanOrEqual(before + 2);
+  await context.close();
+});
+
+test('a full leaderboard and your rank stay on the blackboard', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the phone board grows to fit');
+  const day = '2026-12-04';
+  await page.route('**/api/run/start', (r) => r.fulfill({ json: { runId: 'r', day, index: 20, step: 10, score: 853, history: Array(20).fill(1), hard: false, done: true } }));
+  await page.route('**/api/day/stats*', (r) => r.fulfill({ json: { day, n: 21, histogram: Array(30).fill(1), mine: { score: 853, counted: true, rank: 12, of: 21 } } }));
+  const names = ['tism', 'まちやす', 'finster', 'jeff', 'aimi', '生姜', 'vinicius', 'Taki', 'Frisk', ':0iq:'];
+  await page.route('**/api/leaderboard*', (r) => r.fulfill({ json: { top: names.map((nick, i) => ({ nick, score: 1400 - i * 60, hard: i === 1 })), me: { rank: 12, score: 853 } } }));
+  await page.goto('/');
+  await page.locator('#begin').click();
+  await expect(page.locator('#results li')).toHaveCount(10);
+  // both columns end above the chalk ledge (the results box is the board's writing area)
+  const results = (await page.locator('#results').boundingBox())!;
+  for (const col of ['#results > div:first-child > :last-child', '#results .lb > :last-child']) {
+    const box = (await page.locator(col).boundingBox())!;
+    expect(box.y + box.height, col).toBeLessThanOrEqual(results.y + results.height + 1);
+  }
+});

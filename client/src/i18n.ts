@@ -170,3 +170,11 @@ export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` 
 export const slipLabel = (index: number, pct?: number) => current === 'ja'
   ? { what: `${qTitle(index)}　正解率`, sub: pct === undefined ? '今日はまだ誰も解いていない' : `今日のクラスの${pct}%が正解` }
   : { what: `Q${index + 1} · solve rate`, sub: pct === undefined ? 'Nobody has answered it yet today' : `${pct}% of today's class got it` };
+
+/** A countdown spelled out (4h 27m 05s, 4時間27分05秒), so 4:27 is never read as minutes. */
+export function untilLabel(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  const ss = String(s % 60).padStart(2, '0');
+  const [uh, um, us, sep] = current === 'ja' ? ['時間', '分', '秒', ''] : ['h', 'm', 's', ' '];
+  return [h ? `${h}${uh}` : '', h || m ? `${m}${um}` : '', `${ss}${us}`].filter(Boolean).join(sep);
+}

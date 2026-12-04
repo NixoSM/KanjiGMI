@@ -11,7 +11,7 @@ import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
-import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, SEAL, type Lang } from './i18n';
+import { ASK, FORM_COLOR, T, tr, getLang, setLang, untilLabel, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, SEAL, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 import { Sfx, CUES, formCue, tickCue, type Cue } from './sfx';
 
@@ -394,27 +394,42 @@ $('#giveup').onclick = () => {
 
 /** The points a correct answer earned, rising from the notebook to the score, then the score counts up. */
 function showGain(gained: number, from: number, to: number) {
-  const target = layoutFor(innerWidth) === 'desktop' ? $('#scoreplate b') : $('#topbar .score');
-  if (reducedMotion() || gained <= 0) { setScore(to); return; }
+  const desk = layoutFor(innerWidth) === 'desktop';
+  const target = desk ? $('#scoreplate b') : $('#topbar .score');
+  const plate = desk ? $('#scoreplate') : target.parentElement!;
+  if (gained <= 0) { setScore(to); return; }
   const go = $('#go').getBoundingClientRect(), t = target.getBoundingClientRect();
   const g = document.createElement('div');
   g.className = 'gain';
   g.textContent = `+${gained}`;
   document.body.append(g);
+  // the score lights up and counts, with its sound: the part that must happen with or without motion
+  const land = () => {
+    sfx.play('gain');
+    target.classList.add('bump');
+    plate.classList.remove('flash'); void plate.offsetWidth; plate.classList.add('flash');
+    countUp(from, to, 600, setScore, () => target.classList.remove('bump'));
+  };
+  if (reducedMotion()) {
+    // no travel: the points fade in beside the score and fade out
+    g.classList.add('still');
+    g.style.left = `${t.right + 12}px`; g.style.top = `${t.top + t.height / 2}px`;
+    g.style.transform = 'translate(0, -50%)';
+    const a = g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 1400 });
+    a.onfinish = () => g.remove();
+    land();
+    return;
+  }
   const x0 = go.left + go.width / 2, y0 = go.top, x1 = t.left + t.width / 2, y1 = t.top + t.height / 2;
   g.style.left = `${x0}px`; g.style.top = `${y0}px`;
   const anim = g.animate([
-    { transform: 'translate(-50%, -50%)', opacity: 0 },
-    { transform: 'translate(-50%, -150%)', opacity: 1, offset: 0.2 },
-    { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.7)`, opacity: 0.9, offset: 0.85 },
+    { transform: 'translate(-50%, -50%) scale(.8)', opacity: 0 },
+    { transform: 'translate(-50%, -170%) scale(1.25)', opacity: 1, offset: 0.25 },
+    { transform: 'translate(-50%, -170%) scale(1.25)', opacity: 1, offset: 0.4 },
+    { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.7)`, opacity: 0.9, offset: 0.9 },
     { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(.6)`, opacity: 0 },
-  ], { duration: 900, easing: 'cubic-bezier(.3,.7,.3,1)' });
-  anim.onfinish = () => {
-    g.remove();
-    target.classList.add('bump');
-    sfx.play('gain');
-    countUp(from, to, 500, setScore, () => target.classList.remove('bump'));
-  };
+  ], { duration: 1200, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  anim.onfinish = () => { g.remove(); land(); };
 }
 setInterval(syncClock, 250);
 
@@ -556,9 +571,9 @@ function countdownLine(): HTMLElement {
   p.append(label, ' ', time);
   const due = nextRollover(Date.now());
   const paint = () => {
-    const left = Math.max(0, due - Date.now()), s = Math.floor(left / 1000);
+    const left = Math.max(0, due - Date.now());
     label.textContent = tr(T.nextIn);
-    time.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    time.textContent = untilLabel(left);
     return left;
   };
   // stops once the line leaves the page; reloads when the new day is out
@@ -624,7 +639,7 @@ async function showResults() {
   drawHistogram(hist, stats?.histogram ?? Array(30).fill(0), run.score);
   const n = document.createElement('p'); n.className = 'muted'; n.textContent = playersLabel(stats?.n ?? 0);
   left.append(n, hist);
-  const right = document.createElement('div');
+  const right = document.createElement('div'); right.className = 'lb';
   right.innerHTML = `<p>${tr(T.todaysBoard)}</p>`;
   const ol = document.createElement('ol');
   for (const [rank, e] of (board?.top ?? []).slice(0, 10).entries()) {

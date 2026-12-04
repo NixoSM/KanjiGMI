@@ -135,21 +135,21 @@ describe('POST /api/run/answer', () => {
     expect(late.json).toMatchObject({ correct: false, timeout: true, gained: 0 });
   });
 
-  it('keeps the day a run started on across the 04:00 JST rollover', async () => {
-    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T18:59:50Z') };
-    // that instant is 03:59 JST on 12-11, still day 12-10
+  it('keeps the day a run started on across the midnight JST rollover', async () => {
+    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T14:59:50Z') };
+    // that instant is 23:59 JST on 12-10, still day 12-10
     const s = await call(c, 'POST', '/api/run/start');
     expect(s.json.day).toBe(DAY);
-    c.now = Date.parse('2026-12-10T19:00:10Z');
+    c.now = Date.parse('2026-12-10T15:00:10Z');
     const r = await call(c, 'POST', '/api/run/answer', { runId: s.json.runId, index: 0, ...(await rightAnswer(s.json.runId, ITEMS[0])) });
     expect(r.json.correct).toBe(true);
     expect(r.json.next.index).toBe(1);
   });
 
-  it('resumes a run after a reload across the 04:00 JST rollover', async () => {
-    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T18:59:50Z') };
+  it('resumes a run after a reload across the midnight JST rollover', async () => {
+    const c: Client = { ip: '1.1.1.1', now: Date.parse('2026-12-10T14:59:50Z') };
     const s = await call(c, 'POST', '/api/run/start');
-    c.now = Date.parse('2026-12-10T19:00:10Z');
+    c.now = Date.parse('2026-12-10T15:00:10Z');
     const again = await call(c, 'POST', '/api/run/start');
     expect(again.json.runId).toBe(s.json.runId);
     expect(again.json.day).toBe(DAY);
