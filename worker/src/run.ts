@@ -92,7 +92,7 @@ export async function start(req: Request, env: Env, now: number): Promise<{ body
   const day = dayKey(now);
   let run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ?').bind(pid, day).first<RunRow>();
   if (!run) {
-    // a reload just after the 04:00 JST rollover resumes yesterday's unfinished run
+    // a reload just after the midnight JST rollover resumes yesterday's unfinished run
     run = await env.DB.prepare('SELECT * FROM runs WHERE pid = ? AND day = ? AND finished = 0 AND q_started_at > ?')
       .bind(pid, dayKey(now - 86400_000), now - 3600_000).first<RunRow>();
   }
