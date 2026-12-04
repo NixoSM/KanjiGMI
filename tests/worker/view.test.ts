@@ -10,7 +10,7 @@ beforeAll(() => setAtlas(atlas as Record<string, string>));
 const KANA = ['そ', 'あ', 'か', 'ま', 'さ', 'た', 'な', 'は', 'や', 'ら', 'わ', 'け', 'せ'];
 const yomi: Item = { id: 'y', band: 5, type: 'yomi', prompt: '心', answer: 'こころ', decoys: KANA };
 const onna: Item = { id: 'o', band: 5, type: 'yomi', prompt: '女', answer: 'おんな', decoys: KANA };
-const kaki: Item = { id: 'k', band: 5, type: 'kaki', prompt: 'こころ', context: '―をこめる', answer: '心', decoys: ['子', '太', '山', '木'] };
+const kaki: Item = { id: 'k', band: 5, type: 'kaki', prompt: 'こころ', context: '―をこめる', answer: '心', decoys: ['子', '太', '山', '木'], kanji: [...'子太山木林空海女目口手足森'] };
 const hub8: Item = { id: 'h', band: 6, type: 'hub', prompt: '', hub: ['□林', '□空', '海□', '木□', '□山', '□子', '□太', '□木'], answer: '森', decoys: ['子', '太', '山', '木', '林', '空', '海'] };
 const match: Item = { id: 'm', band: 2, type: 'match', prompt: '', answer: '', pairs: [['森', 'もり'], ['林', 'はやし'], ['空', 'そら']], decoys: [] };
 const slice: Item = { id: 's', band: 6, type: 'slice', prompt: '森林', answer: 'しんりん', decoys: KANA };
@@ -34,11 +34,24 @@ describe('the input ramp', () => {
     expect(typed.answerLen).toBe(3);
   });
   it('shows ramp-sized picks for kanji answers', () => {
-    expect(view(kaki, 0).v.choices).toHaveLength(4);
-    expect(view(kaki, 9).v.choices).toHaveLength(5);
-    expect(view(hub8, 0).v.choices).toHaveLength(4);
-    expect(view(hub8, 9).v.choices).toHaveLength(8);
+    expect(view(kaki, 0).v).toMatchObject({ input: 'tiles', answerLen: 1 });
+    expect(view(kaki, 0).v.choices).toBeUndefined();
+    expect(view(kaki, 0).v.tiles).toHaveLength(12);
+    expect(view(kaki, 9).v.tiles).toHaveLength(14);
+    const longHub = { ...hub8, decoys: [...'子太山木林空海女目口手足心花人'] };
+    expect(view(longHub, 0).v.choices).toHaveLength(9);
+    expect(view(longHub, 9).v.choices).toHaveLength(12);
+    expect(view(longHub, 13).v.choices).toHaveLength(16);
+    expect(view(hub8, 13).v.choices).toHaveLength(8);
     expect(view(hub8, 9).v.layout).toBe('hub8');
+  });
+  it('still renders and checks a question in flight from before the change', () => {
+    const old = { seed: 7, choices: [3, 0, 1, 2] };
+    const v = render(kaki, 2, old, 1000);
+    expect(v.input).toBe('choices');
+    expect(v.choices).toHaveLength(4);
+    expect(isCorrect(kaki, old, { choice: 'c1' })).toBe(true);
+    expect(isCorrect(kaki, old, { choice: 'c0' })).toBe(false);
   });
 });
 

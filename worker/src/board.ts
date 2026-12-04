@@ -56,8 +56,9 @@ export async function postBoard(req: Request, env: Env) {
 
 export async function getBoard(req: Request, env: Env, now: number) {
   const day = dayParam(new URL(req.url), now);
-  const top = await env.DB.prepare('SELECT nick, score FROM leaderboard WHERE day = ? ORDER BY score DESC, rowid ASC LIMIT 100').bind(day).all<{ nick: string; score: number }>();
-  const out: { top: { nick: string; score: number }[]; me?: { rank: number; score: number } } = { top: top.results };
+  const top = await env.DB.prepare('SELECT l.nick, l.score, r.hard FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE l.day = ? ORDER BY l.score DESC, l.rowid ASC LIMIT 100')
+    .bind(day).all<{ nick: string; score: number; hard: number | null }>();
+  const out: { top: { nick: string; score: number; hard: boolean }[]; me?: { rank: number; score: number } } = { top: top.results.map((r) => ({ nick: r.nick, score: r.score, hard: !!r.hard })) };
   const { pid } = playerId(req);
   const mine = await env.DB.prepare('SELECT l.score FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE r.pid = ? AND l.day = ?').bind(pid, day).first<{ score: number }>();
   if (mine) {

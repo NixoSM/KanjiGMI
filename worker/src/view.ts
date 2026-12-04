@@ -1,5 +1,5 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
-import { limitSec, isTyped, kanaExtra, choiceCount, MAX_TILES } from '../../shared/rules';
+import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
 import { glyph, lineGlyphs, makeRng, wipe, type Rng } from './glyphs';
 
@@ -22,14 +22,24 @@ function shuffle<T>(a: T[], rnd: Rng): T[] {
   return a;
 }
 
-const PICKS = new Set(['kaki', 'fill', 'hub', 'radical']);
+const PICKS = new Set(['fill', 'hub', 'radical']);
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-export function makeState(item: Item, index: number, rnd: Rng): QState {
+/** kaki: the decoy kanji, from the item's ranked list, or else the kanji of its decoy words. */
+function kakiPool(item: Item): string[] {
+  const mine = [...item.answer];
+  return [...new Set(item.kanji ?? item.decoys.flatMap((w) => [...w]))].filter((k) => !mine.includes(k));
+}
+
+export function makeState(item: Item, index: number, rnd: Rng, hard = false): QState {
   const seed = Math.floor(rnd() * 2 ** 32);
   if (item.type === 'match') return { seed, match: shuffle(range(item.pairs!.length), rnd) };
   if (PICKS.has(item.type)) return { seed, choices: shuffle(range(Math.min(choiceCount(index, item.type), item.decoys.length + 1)), rnd) };
-  if (isTyped(index, item.type)) return { seed, typed: true };
+  if (item.type === 'kaki') {
+    const len = [...item.answer].length;
+    return { seed, tiles: shuffle([...item.answer, ...kakiPool(item).slice(0, Math.max(0, kakiTiles(index) - len))], rnd) };
+  }
+  if (isTyped(index, item.type, hard)) return { seed, typed: true };
   const len = [...item.answer].length;
   const extra = Math.max(0, Math.min(kanaExtra(index), MAX_TILES - len, item.decoys.length));
   return { seed, tiles: shuffle([...item.answer, ...item.decoys.slice(0, extra)], rnd) };
@@ -85,15 +95,15 @@ function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s:
 }
 
 /** What the player sees: glyph bitmaps and opaque ids only. */
-export function render(item: Item, index: number, st: QState, remainingMs: number): QuestionView {
+export function render(item: Item, index: number, st: QState, remainingMs: number, hard = false): QuestionView {
   const rnd = makeRng(st.seed);
   const typed = !!st.typed;
-  const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.band, item.type, index), remainingMs };
+  const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.type), remainingMs, worth: worthTable(item.band, hard) };
   const tiles = st.tiles?.map((ch, i) => ({ id: `t${i}`, g: glyph(ch, rnd) }));
   const options = [item.answer, ...item.decoys];
   const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(options[w], rnd) }));
-  // the hardest typed questions (bands 7–8) keep the kana count to themselves
-  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && item.band >= 7 ? undefined : [...item.answer].length };
+  // hard mode and the hardest typed questions (bands 7–8) keep the kana count to themselves
+  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length };
   switch (item.type) {
     case 'yomi':
       return { ...base, ...reading, layout: 'line', lines: [lineGlyphs(item.prompt, rnd)] };
@@ -112,8 +122,12 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
         pairs: { left: pairs.map((p, i) => ({ id: `l${i}`, g: lineGlyphs(p[0], rnd) })), right: st.match!.map((k, j) => ({ id: `r${j}`, g: lineGlyphs(pairs[k][1], rnd) })) },
       };
     }
-    case 'kaki':
-      return { ...base, input: 'choices', layout: 'line', lines: [lineGlyphs(item.prompt, rnd)], choices, contextLine: [...(item.context ?? '')].map((ch) => (ch === '―' ? null : glyph(ch, rnd))) };
+    case 'kaki': {
+      const context = { layout: 'line' as const, lines: [lineGlyphs(item.prompt, rnd)], contextLine: [...(item.context ?? '')].map((ch) => (ch === '―' ? null : glyph(ch, rnd))) };
+      // a question in flight when build-the-word shipped still has its whole-word choices
+      if (st.choices) return { ...base, ...context, input: 'choices', choices };
+      return { ...base, ...context, input: 'tiles', tiles, answerLen: [...item.answer].length };
+    }
     case 'fill':
       return { ...base, input: 'choices', layout: 'fill', lines: [[...item.prompt].map((ch) => (ch === '□' ? null : glyph(ch, rnd)))], readingLine: lineGlyphs(item.reading ?? '', rnd), choices };
     case 'hub':
