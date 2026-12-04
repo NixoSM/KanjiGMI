@@ -84,7 +84,7 @@ npx wrangler d1 execute kanji-classroom --remote --file seed/days.sql
 npm run deploy
 ```
 
-The day turns over at 04:00 JST. Everything fits the Workers and D1 free tiers at small scale.
+The day turns over at midnight JST. Everything fits the Workers and D1 free tiers at small scale.
 
 ## Credits
 

@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, formOf, isTyped, kanaExtra, choiceCount, nextRollover } from '../shared/rules';
 
 describe('rules', () => {
-  it('rolls the day over at 04:00 JST', () => {
-    expect(dayKey(Date.parse('2026-12-03T18:59:00Z'))).toBe('2026-12-03');
-    expect(dayKey(Date.parse('2026-12-03T19:00:00Z'))).toBe('2026-12-04');
+  it('rolls the day over at midnight JST', () => {
+    expect(dayKey(Date.parse('2026-12-03T14:59:00Z'))).toBe('2026-12-03');
+    expect(dayKey(Date.parse('2026-12-03T15:00:00Z'))).toBe('2026-12-04');
   });
   it('gives reading questions 30 s and kanji picks 2 min', () => {
     for (const t of ['yomi', 'bunyomi', 'slice', 'explode', 'match'] as const) expect(limitSec(t)).toBe(30);
@@ -62,12 +62,12 @@ describe('rules', () => {
 });
 
 describe('nextRollover', () => {
-  it('is the next 04:00 in Japan', () => {
-    // 2026-12-04 13:00 UTC = 22:00 JST → 2026-12-05 04:00 JST = 2026-12-04 19:00 UTC
-    expect(new Date(nextRollover(Date.UTC(2026, 11, 4, 13))).toISOString()).toBe('2026-12-04T19:00:00.000Z');
-    // 03:59 JST is still yesterday's day: one minute to go
-    expect(nextRollover(Date.UTC(2026, 11, 4, 18, 59)) - Date.UTC(2026, 11, 4, 18, 59)).toBe(60_000);
-    // exactly 04:00 JST opens a new day: the next one is 24 h away
-    expect(nextRollover(Date.UTC(2026, 11, 4, 19)) - Date.UTC(2026, 11, 4, 19)).toBe(86400_000);
+  it('is the next midnight in Japan', () => {
+    // 2026-12-04 13:00 UTC = 22:00 JST → 2026-12-05 00:00 JST = 2026-12-04 15:00 UTC
+    expect(new Date(nextRollover(Date.UTC(2026, 11, 4, 13))).toISOString()).toBe('2026-12-04T15:00:00.000Z');
+    // 23:59 JST: one minute to go
+    expect(nextRollover(Date.UTC(2026, 11, 4, 14, 59)) - Date.UTC(2026, 11, 4, 14, 59)).toBe(60_000);
+    // exactly midnight JST opens a new day: the next one is 24 h away
+    expect(nextRollover(Date.UTC(2026, 11, 4, 15)) - Date.UTC(2026, 11, 4, 15)).toBe(86400_000);
   });
 });

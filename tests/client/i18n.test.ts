@@ -22,3 +22,15 @@ describe('one language at a time', () => {
     for (const p of Object.values(T)) expect(p.en).not.toMatch(/·/);
   });
 });
+
+describe('untilLabel', () => {
+  it('spells out hours and minutes so 4:27 cannot pass for minutes', async () => {
+    const { untilLabel } = await import('../../client/src/i18n');
+    setLang('en');
+    expect(untilLabel((4 * 3600 + 27 * 60 + 5) * 1000)).toBe('4h 27m 05s');
+    expect(untilLabel((27 * 60 + 5) * 1000)).toBe('27m 05s');
+    setLang('ja');
+    expect(untilLabel((4 * 3600 + 27 * 60 + 5) * 1000)).toBe('4時間27分05秒');
+    expect(untilLabel(9000)).toBe('09秒');
+  });
+});
