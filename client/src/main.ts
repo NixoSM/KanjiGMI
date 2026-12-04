@@ -13,11 +13,15 @@ import { api, ApiError, type Stats, type Board } from './api';
 import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
 import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, SEAL, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
+import { Sfx, CUES, formCue, tickCue, type Cue } from './sfx';
 
 const MAYU_HAPPY = new URL('../assets/mayu-happy.png', import.meta.url).href;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const $$ = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sfx = new Sfx(Object.fromEntries(CUES.map((c) => [c, new URL(`../assets/sfx/${c}.mp3`, import.meta.url).href])) as Record<Cue, string>);
+/** the last of the final five seconds already beeped for this question */
+let lastTick = 6;
 
 const stage = new Stage($('#scene') as HTMLCanvasElement);
 const boardcv = $('#boardcv') as HTMLCanvasElement;
@@ -247,10 +251,19 @@ function boardTap(e: PointerEvent) {
     rows.set(id, { x0: Math.min(a.x0, b.x), x1: Math.max(a.x1, b.x + b.w), y0: Math.min(a.y0, b.y), y1: Math.max(a.y1, b.y + b.h) });
   }
   for (const [id, a] of rows) {
-    if (u >= a.x0 - 6 && u <= a.x1 + 6 && v >= a.y0 - 6 && v <= a.y1 + 6) { matcher.pick(id); syncInput(); return; }
+    if (u >= a.x0 - 6 && u <= a.x1 + 6 && v >= a.y0 - 6 && v <= a.y1 + 6) { matchPick(id); return; }
   }
 }
 boardcv.addEventListener('pointerdown', boardTap);
+
+/** A matching pick: a bubble when it joins a line, a click when it only picks up the dot. */
+function matchPick(id: string) {
+  if (!matcher) return;
+  const held = matcher.held();
+  matcher.pick(id);
+  sfx.play(held && !matcher.held() ? 'link' : 'pick');
+  syncInput();
+}
 
 /** Local end-to-end tests only: where on screen a matching item's dot is. */
 function matchPoint(id: string) {
@@ -264,7 +277,9 @@ function matchPoint(id: string) {
 
 function pick(id: string) {
   if (busy || !model) return;
+  const had = model.value().join();
   model.pick(id);
+  if (model.value().join() !== had) sfx.play('pick');
   syncInput();
 }
 
@@ -321,6 +336,8 @@ function showQuestion(next: QuestionView) {
   $('#erase').hidden = kind === 'choices';
   sizeBoard();
   syncInput();
+  lastTick = 6;
+  sfx.play('chalk');
   timer.start(clientRemaining(q.remainingMs, receivedAt, performance.now()));
   syncClock();
 }
@@ -329,6 +346,10 @@ function syncClock() {
   const src = $('#timerplate .clock');
   mobileClock.textContent = src.textContent;
   mobileClock.className = src.className;
+  if (q && !busy) {
+    const s = tickCue(timer.left(), lastTick);
+    if (s !== undefined) { lastTick = s; sfx.play('tick'); }
+  }
   syncWorth();
 }
 
@@ -389,6 +410,7 @@ function showGain(gained: number, from: number, to: number) {
   anim.onfinish = () => {
     g.remove();
     target.classList.add('bump');
+    sfx.play('gain');
     countUp(from, to, 500, setScore, () => target.classList.remove('bump'));
   };
 }
@@ -431,7 +453,10 @@ async function submit(expired: boolean, giveUp = false) {
   if (model.kind === 'typed') paintTypedSheet();
   repaint();
   setMagnets(run.history, -1);
+  sfx.play(r.correct ? 'right' : r.gaveUp || expired || r.timeout ? 'timeup' : 'wrong');
   if (r.correct) {
+    const rise = formCue(before, r.step);
+    if (rise) setTimeout(() => sfx.play(rise), 450);
     run.step = r.step;
     stage.set(r.step, r.pct);
     say(line(r.step, true, daySeed(run.day)));
@@ -457,7 +482,7 @@ async function submit(expired: boolean, giveUp = false) {
     go.onclick = () => advance?.();
   });
   advance = undefined;
-  if (r.done) { run.done = true; return showResults(); }
+  if (r.done) { run.done = true; sfx.play('end'); return showResults(); }
   go.disabled = true;
   let next = r.next;
   for (let attempt = 0; !next && attempt < 3; attempt++) {
@@ -503,7 +528,7 @@ function showIntro() {
     hb.setAttribute('aria-pressed', String(on));
     hb.querySelector('span')!.textContent = tr(on ? T.hardOn : T.hardOff);
   };
-  hb.onclick = () => { setWantHard(!wantHard()); paintHard(); };
+  hb.onclick = () => { setWantHard(!wantHard()); if (wantHard()) { sfx.unlock(); sfx.play('hard'); } paintHard(); };
   paintHard();
   $('#begin').onclick = () => begin();
   ($('#begin') as HTMLButtonElement).focus({ preventScroll: true });
@@ -524,6 +549,8 @@ function markHard(on: boolean) { document.body.classList.toggle('hard', on); }
 
 async function begin() {
   ($('#begin') as HTMLButtonElement).disabled = true;
+  sfx.unlock();
+  sfx.play('start');
   try {
     run = await api.start(wantHard());
     receivedAt = performance.now();
@@ -637,8 +664,8 @@ function drawHistogram(cv: HTMLCanvasElement, bins: number[], mine: number) {
 $('#erase').onclick = () => {
   if (busy || !model) return;
   if (model.kind === 'typed') { typed?.erase(); if (!coarse()) typed?.focus(); }
-  else if (model.kind === 'match') { matcher?.undo(); syncInput(); }
-  else { model.erase(); syncInput(); }
+  else if (model.kind === 'match') { if (matcher?.pairs().length || matcher?.held()) sfx.play('unpick'); matcher?.undo(); syncInput(); }
+  else { if (model.value().length) sfx.play('unpick'); model.erase(); syncInput(); }
 };
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -650,7 +677,7 @@ document.addEventListener('keydown', (e) => {
   if (model.kind === 'match') {
     // 1–3 pick a word, 4–6 a reading
     const n = Number(e.key);
-    if (matcher && n >= 1 && n <= 6) { e.preventDefault(); matcher.pick(n <= 3 ? matcher.left[n - 1] : matcher.right[n - 4]); syncInput(); }
+    if (matcher && n >= 1 && n <= 6) { e.preventDefault(); matchPick(n <= 3 ? matcher.left[n - 1] : matcher.right[n - 4]); }
     return;
   }
   const n = model.ids.length;
@@ -679,6 +706,7 @@ function staticText() {
     btn.setAttribute('aria-label', tr(T.langSwitchLabel));
   }
   document.title = tr(T.title);
+  paintSound();
 }
 
 function switchLang(l: Lang) {
@@ -699,6 +727,20 @@ function switchLang(l: Lang) {
   if (keep) say(keep);
 }
 for (const btn of $$('.langbtn')) btn.onclick = () => switchLang(getLang() === 'ja' ? 'en' : 'ja');
+
+/* ---------------- sound ---------------- */
+
+function paintSound() {
+  for (const b of $$('.soundbtn')) {
+    b.classList.toggle('off', sfx.muted);
+    b.setAttribute('aria-pressed', String(!sfx.muted));
+    b.setAttribute('aria-label', tr(sfx.muted ? T.soundOff : T.soundOn));
+    b.title = tr(sfx.muted ? T.soundOff : T.soundOn);
+  }
+}
+for (const b of $$('.soundbtn')) b.onclick = () => { sfx.setMuted(!sfx.muted); sfx.unlock(); paintSound(); };
+// browsers keep audio asleep until the first gesture
+for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => sfx.unlock(), { capture: true });
 
 async function boot() {
   setLang(getLang());
