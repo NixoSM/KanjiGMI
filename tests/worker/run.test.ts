@@ -264,11 +264,11 @@ describe('harder and fairer', () => {
     expect(a.json.gained).toBe(15);
   });
 
-  it('gives up: the answer is shown, no points, Sensei steps back', async () => {
+  it('gives up: the answer is shown, no points, Sensei keeps her form', async () => {
     const { c, runId } = await started();
     await call(c, 'POST', '/api/run/answer', { runId, index: 0, ...(await rightAnswer(runId, ITEMS[0])) });
     const r = await call(c, 'POST', '/api/run/answer', { runId, index: 1, giveUp: true, ...(await rightAnswer(runId, ITEMS[1])) });
-    expect(r.json).toMatchObject({ correct: false, gaveUp: true, gained: 0, step: 0, timeout: false });
+    expect(r.json).toMatchObject({ correct: false, gaveUp: true, gained: 0, step: 1, timeout: false });
     expect(r.json.answer).toHaveLength(1);
   });
 

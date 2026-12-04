@@ -65,7 +65,8 @@ export function worthTable(band: number, hard: boolean): { full: number; base: n
 }
 
 export function nextStep(step: number, correct: boolean): number {
-  return correct ? Math.min(19, step + 1) : Math.max(0, step - 1);
+  // a miss never undoes her transformation (Nicola, 2026-12-05): she only advances
+  return correct ? Math.min(19, step + 1) : step;
 }
 
 export function formOf(step: number): Form {

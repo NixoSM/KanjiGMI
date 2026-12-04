@@ -114,7 +114,7 @@ export const LINES: Line[][] = [
   ],
 ];
 
-/** What she says when you miss, per form: the gloat before she steps back. */
+/** What she says when you miss, per form: her gloat (she keeps her form). */
 export const MISS: Record<Form, Line[]> = {
   kind: [
     { ja: 'あらあら、惜しかったわね。', en: 'Ooh, so close! Well... not THAT close.' },

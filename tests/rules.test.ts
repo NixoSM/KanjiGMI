@@ -52,7 +52,7 @@ describe('rules', () => {
   it('moves Sensei one step and clamps', () => {
     expect(nextStep(0, false)).toBe(0);
     expect(nextStep(19, true)).toBe(19);
-    expect(nextStep(5, false)).toBe(4);
+    expect(nextStep(5, false)).toBe(5);
   });
   it('maps steps to forms', () => {
     expect(formOf(3)).toBe('kind'); expect(formOf(4)).toBe('smug');
