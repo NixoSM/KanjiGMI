@@ -148,7 +148,7 @@ export const MISS: Record<Form, Line[]> = {
   ],
 };
 
-export const INTRO: Line = { ja: '放課後の小テストよ。二十問、逃げずに解きなさい。', en: "After-school quiz. Twenty questions. Nobody leaves until I say so." };
+export const INTRO: Line = { ja: '難にする勇気は……ないわよね？', en: "Hard mode? No, you wouldn't dare." };
 
 export const CLOSING: Record<Form, Line[]> = {
   kind: [

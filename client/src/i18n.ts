@@ -100,7 +100,7 @@ export const T = {
   answer: { ja: 'こたえる', en: 'answer' },
   next: { ja: 'つぎへ', en: 'next' },
   finish: { ja: '放課後へ', en: 'finish' },
-  start: { ja: 'はじめる', en: 'start' },
+  start: { ja: 'はじめる', en: 'Start' },
   langSwitch: { ja: 'English', en: '日本語' },
   langSwitchLabel: { ja: 'Switch to English', en: '日本語に切り替える' },
   soundOn: { ja: '音：オン（押すと消音）', en: 'Sound on (click to mute)' },
@@ -113,10 +113,12 @@ export const T = {
   giveUp: { ja: '白紙で出す', en: 'Give up' },
   giveUpSure: { ja: '本当に？', en: 'Sure?' },
   gaveUp: { ja: 'あきらめるの？', en: 'Giving up already?' },
-  hardOff: { ja: 'ハードモード：オフ', en: 'Hard mode: off' },
-  hardOn: { ja: 'ハードモード：オン', en: 'Hard mode: on' },
   nextIn: { ja: '次の問題まで', en: 'New questions in' },
-  hardHelp: { ja: '読みは一問目から全部入力、文字数のヒントなし。正解の点数は1.15倍', en: 'Type every reading from question 1, with no letter count. Correct answers score ×1.15' },
+  hardMark: { ja: '難モード', en: 'Hard mode (難)' },
+  /** the hanko stands in for {} */
+  startHard: { ja: '{}ではじめる', en: 'Start on {}' },
+  doorHelp: { ja: '十問目から読みを入力、ヒントあり', en: 'Readings typed from question 10, with hints' },
+  hardDoorHelp: { ja: '一問目から全部入力、ヒントなし、点数1.15倍', en: 'Every reading typed, no hints, ×1.15 points' },
   hardLocked: { ja: '今日の挑戦はもう始まっています', en: "Today's run has already started" },
   clubPre: { ja: '日本語でビジュアルノベルを読むのが好きなら、', en: 'If you love reading visual novels in Japanese, join ' },
   clubPost: { ja: 'へどうぞ', en: '' },
@@ -165,6 +167,9 @@ export const placeLabel = (p: Place, lang: Lang = current) =>
     : (lang === 'ja' ? `上位${p.topPct}%` : `top ${p.topPct}%`);
 export const senseiLabel = (f: Form) => (current === 'ja' ? `先生：${FORM_NAME[f].ja}` : `Sensei: ${FORM_NAME[f].en}`);
 export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} player${n === 1 ? '' : 's'} today`);
+export const hardCountLabel = (n: number) => (n === 0
+  ? (current === 'ja' ? 'まだ誰も難を選んでいない' : 'Nobody has dared 難 yet today')
+  : (current === 'ja' ? `今日の難挑戦者 ${n}人` : `${n} chose 難 today`));
 export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
 /** pct undefined: nobody has answered this question yet today */
 export const slipLabel = (index: number, pct?: number) => current === 'ja'

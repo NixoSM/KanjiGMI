@@ -39,6 +39,7 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
 
   await page.goto('/');
   await page.locator('#begin').click();
+  let resumed = false;
   for (let i = 0; i < 20; i++) {
     await expect(page.locator('#qno')).toBeVisible();
     // the board's own text, without the chrome (question number, prompt, hint, date)
@@ -47,8 +48,10 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
       b.querySelectorAll('#qhead, #hint, #date, #duty, [hidden]').forEach((e) => e.remove());
       return b.innerText;
     }));
-    if (i === 9) {
-      await expect(page.locator('#sheet')).toBeVisible();
+    // the first typed question from Q10 (Q10 itself may be a pick, such as 四字熟語)
+    await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
+    if (i >= 9 && !resumed && await page.locator('#sheet').isVisible()) {
+      resumed = true;
       if (isMobile) expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       // a reload mid-question resumes the same question with an empty sheet
       const qno = await page.locator('#qno').innerText();
@@ -64,6 +67,7 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
     await expect(page.locator('#go')).toBeEnabled();
     await page.locator('#go').click();
   }
+  expect(resumed, 'no typed question from Q10 on').toBe(true);
   await expect(page.locator('#copy')).toBeVisible({ timeout: 15_000 });
   // Japanese UI shows no English chrome
   await expect(page.locator('#copy')).toHaveText('結果をコピー');
@@ -102,12 +106,14 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
 
 test('hard mode types from Q1, shows what an answer is worth, and lets you give up', async ({ page, context }) => {
   await context.clearCookies();
-  await page.addInitScript(() => { try { localStorage.setItem('kanji-lang', 'en'); localStorage.setItem('kanji-hard', '0'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('kanji-lang', 'en'); } catch {} });
   await page.goto('/');
   await expect(page.locator('#nbextra .club a')).toHaveAttribute('href', 'https://discord.gg/vXNvyxU44k');
-  await page.locator('#hardbtn').click();
-  await expect(page.locator('#hardbtn')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#begin').click();
+  // both doors are on the title, with the hard one explained and a live count of who chose it
+  await expect(page.locator('#beginhard')).toHaveAccessibleName('Start on 難');
+  await expect(page.locator('#hardhelp')).toHaveText('Every reading typed, no hints, ×1.15 points');
+  await expect(page.locator('#hardcount')).toHaveText('Nobody has dared 難 yet today');
+  await page.locator('#beginhard').click();
   await expect(page.locator('body')).toHaveClass(/hard/);
   await expect(page.locator('.worth:visible').first()).toHaveText(/^\+\d+$/);
   // in hard mode the first answer is typed, even though Q1 is normally tiles
@@ -123,7 +129,7 @@ test('a right answer shows and sounds its points even with reduced motion; the w
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile, hasTouch: isMobile });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    try { localStorage.setItem('kanji-lang', 'en'); localStorage.setItem('kanji-hard', '0'); } catch {}
+    try { localStorage.setItem('kanji-lang', 'en'); } catch {}
     (window as any).__sounds = 0;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a: any[]) { (window as any).__sounds++; return start.apply(this, a as any); };

@@ -279,12 +279,22 @@ html[lang="en"] .mobile #bubble .en { font-size: 15px; }
 /* ---------- hard mode: a red hanko ---------- */
 .seal { display: inline-grid; place-items: center; font-style: normal; color: #e83b3b; box-shadow: inset 0 0 0 2px #e83b3b; padding: 0 .25em; line-height: 1.3; font-size: .8em; vertical-align: .1em; }
 #results .score .seal { font-size: .3em; margin-left: .4em; vertical-align: .6em; box-shadow: inset 0 0 0 3px #e83b3b; padding: .1em .3em; }
-.pbtn.hardbtn { flex: 1.4; display: flex; align-items: center; justify-content: center; gap: 10px; background: #e8e6dc; box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 0 #9babb2; }
-.pbtn.hardbtn .seal { font-size: 18px; width: 30px; height: 30px; padding: 0; box-shadow: inset 0 0 0 3px #e83b3b; }
-.pbtn.hardbtn.on { color: #fff; background: #9e2835; box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 0 var(--redd); }
-.pbtn.hardbtn.on .seal { color: #9e2835; background: #fff; box-shadow: inset 0 0 0 3px #fff; }
-.pbtn.hardbtn:focus-visible { outline: 3px solid #4d9be6; outline-offset: 2px; }
-.desktop .pbtn.hardbtn .seal { font-size: calc(18 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.door { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.door .pbtn, .mobile #nbextra .door .pbtn { flex: none; width: 100%; }
+.doorhelp { font-size: 13px; line-height: 1.35; color: var(--plum); }
+.door.hard .doorhelp { color: #9e2835; }
+.pbtn.hardgo { display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; background: #9e2835;
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 0 #5a1420; }
+.pbtn.hardgo .seal { font-size: 18px; width: 30px; height: 30px; padding: 0; color: #9e2835; background: #fff; box-shadow: inset 0 0 0 3px #fff; transform: rotate(-8deg); }
+.pbtn.hardgo:hover:not(:disabled) .seal { transform: rotate(-14deg) scale(1.08); }
+.pbtn.hardgo:disabled, .door .pbtn.plain:disabled { opacity: .55; cursor: default; }
+#nbextra .hardcount { color: #9e2835; font-size: 14px; }
+.desktop .doors { gap: calc(12 * var(--u)); }
+.desktop .doorhelp { font-size: calc(13 * var(--u)); }
+.desktop #nbextra .hardcount { font-size: calc(14 * var(--u)); }
+.desktop .pbtn.hardgo .seal { font-size: calc(18 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .pbtn.hardgo:hover .seal { transform: rotate(-8deg); } }
 body.hard #notebook::after { content: '難'; position: absolute; right: 8px; top: -14px; width: 28px; height: 28px; display: grid; place-items: center;
   font-size: 18px; color: #e83b3b; background: var(--paper); box-shadow: inset 0 0 0 3px #e83b3b; transform: rotate(-8deg); }
 body.hard #notebook.extra::after { display: none; }
