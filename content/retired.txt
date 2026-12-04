@@ -1,0 +1,3 @@
+# Words already shown to players outside the kept days (e.g. on a replaced day): never scheduled again.
+# One word per line, as the question asks it (the bracketed word of a sentence item).
+心太

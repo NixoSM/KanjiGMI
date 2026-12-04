@@ -1,5 +1,5 @@
 import type { Item, RunState, AnswerResult, Submission, QuestionView } from '../../shared/types';
-import { BANDS, GRACE_MS, dayKey, limitSec, worth, nextStep } from '../../shared/rules';
+import { BANDS, GRACE_MS, POSITION_BANDS_FROM, dayKey, limitSec, worth, nextStep } from '../../shared/rules';
 import overlay from './overlay.json';
 import { makeRng } from './glyphs';
 import { makeState, render as renderView, answerGlyphs, figureGlyphs, isCorrect, e2ePick, type QState } from './view';
@@ -30,7 +30,9 @@ async function loadItem(db: D1Database, day: string, idx: number): Promise<Item>
   if (!r) throw new HttpError(500, 'missing item');
   const item: Item = JSON.parse(r.data);
   // loaded days keep their old decoy lists in D1; the bundled overlay carries the grown ones
-  return { ...item, ...(overlay as Record<string, Partial<Item>>)[item.id] };
+  const merged = { ...item, ...(overlay as Record<string, Partial<Item>>)[item.id] };
+  // days built by the difficulty score place a word by how hard it plays, not by its kanji: points follow the slot
+  return day >= POSITION_BANDS_FROM ? { ...merged, band: BANDS[idx] } : merged;
 }
 
 const remaining = (item: Item, startedAt: number, now: number) => Math.max(0, limitSec(item.type) * 1000 - (now - startedAt));

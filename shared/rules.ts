@@ -2,6 +2,8 @@ import type { Form, QType } from './types';
 
 export const BANDS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8] as const;
 export const GRACE_MS = 3000;
+/** From this day on, days come from the difficulty score, so a question's band (its points, its hints) is its slot's. */
+export const POSITION_BANDS_FROM = '2026-12-06';
 
 /** The day rolls over at midnight JST (UTC+9); it was 04:00 until 2026-12-04 (Nicola). */
 const DAY_SHIFT = 9 * 3600_000;
