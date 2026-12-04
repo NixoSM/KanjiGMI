@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import { call, seed, T0, DAY, type Client } from './helpers';
+import { call, seed, items, rightAnswer, T0, DAY, type Client } from './helpers';
 
 const db = () => (env as any).DB as D1Database;
 
@@ -11,7 +11,60 @@ async function finished(c: Client, score: number, counted = 1): Promise<string> 
   return r.json.runId;
 }
 
+/** Starts a run and answers its first question for real. */
+async function answerFirst(c: Client): Promise<string> {
+  const r = await call(c, 'POST', '/api/run/start');
+  const a = await call(c, 'POST', '/api/run/answer', { runId: r.json.runId, index: 0, ...(await rightAnswer(r.json.runId, items()[0])) });
+  expect(a.status).toBe(200);
+  return r.json.runId;
+}
+const countedOf = async (id: string) => (await db().prepare('SELECT counted FROM runs WHERE id = ?').bind(id).first<{ counted: number }>())!.counted;
+
 beforeEach(seed);
+
+describe('who counts on a shared connection', () => {
+  it('a run left on question 1 gives its place to the first run on that connection to answer', async () => {
+    const idle: Client = { ip: '8.0.0.1', now: T0 };
+    const idleRun = (await call(idle, 'POST', '/api/run/start')).json.runId; // e.g. an in-app browser tab
+    const b: Client = { ip: '8.0.0.1', now: T0 + 1000 };
+    const bRun = await answerFirst(b);
+    expect(await countedOf(bRun)).toBe(1);
+    expect(await countedOf(idleRun)).toBe(0);
+    expect((await call(b, 'GET', '/api/day/stats')).json.n).toBe(0); // b has not finished yet
+    await db().prepare('UPDATE runs SET finished = 1, idx = 20 WHERE id = ?').bind(bRun).run();
+    expect((await call(b, 'GET', '/api/day/stats')).json.mine.counted).toBe(true);
+    expect((await call(b, 'POST', '/api/leaderboard', { runId: bRun, nick: 'b' })).status).toBe(200);
+  });
+
+  it('a later run never takes the place of one that answered first', async () => {
+    const a: Client = { ip: '8.0.0.2', now: T0 };
+    const aRun = await answerFirst(a);
+    const b: Client = { ip: '8.0.0.2', now: T0 + 1000 };
+    const bRun = await answerFirst(b);
+    expect(await countedOf(aRun)).toBe(1);
+    expect(await countedOf(bRun)).toBe(0);
+    await db().prepare('UPDATE runs SET finished = 1, idx = 20 WHERE id = ?').bind(bRun).run();
+    expect((await call(b, 'GET', '/api/day/stats')).json.mine.counted).toBe(false);
+    expect((await call(b, 'POST', '/api/leaderboard', { runId: bRun, nick: 'b' })).status).toBe(409);
+  });
+
+  it('repairs a finished run that was marked uncounted only because an idle run started first', async () => {
+    const idle: Client = { ip: '8.0.0.3', now: T0 };
+    const idleRun = (await call(idle, 'POST', '/api/run/start')).json.runId;
+    const b: Client = { ip: '8.0.0.3', now: T0 };
+    const bRun = await finished(b, 922, 0);
+    await db().prepare('INSERT INTO answers(run_id, idx, correct, ms, result) VALUES (?, 0, 1, 1000, ?)').bind(bRun, '{}').run();
+    const st = await call(b, 'GET', '/api/day/stats');
+    expect(st.json.mine.counted).toBe(true);
+    expect(st.json.n).toBe(1);
+    expect(await countedOf(idleRun)).toBe(0);
+    expect((await call(b, 'POST', '/api/leaderboard', { runId: bRun, nick: 'friend' })).status).toBe(200);
+    // a replay in yet another browser cannot sign afterwards
+    const c: Client = { ip: '8.0.0.3', now: T0 };
+    const cRun = await finished(c, 1500, 0);
+    expect((await call(c, 'POST', '/api/leaderboard', { runId: cRun, nick: 'again' })).status).toBe(409);
+  });
+});
 
 describe('GET /api/day/stats', () => {
   it('builds the histogram from counted, finished runs only', async () => {
@@ -80,6 +133,7 @@ describe('leaderboard', () => {
   });
 
   it('lets only the first (counted) run of the day sign', async () => {
+    await answerFirst({ ip: '4.0.0.9', now: T0 }); // another browser on this connection played first
     const c: Client = { ip: '4.0.0.9', now: T0 };
     const runId = await finished(c, 999, 0);
     expect((await call(c, 'POST', '/api/leaderboard', { runId, nick: 'again' })).status).toBe(409);

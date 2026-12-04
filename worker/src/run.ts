@@ -4,6 +4,7 @@ import overlay from './overlay.json';
 import { makeRng } from './glyphs';
 import { makeState, render as renderView, answerGlyphs, figureGlyphs, isCorrect, e2ePick, type QState } from './view';
 import { playerId, ipHash } from './ident';
+import { claimCount } from './claim';
 
 export interface Env { DB: D1Database; SALT?: string; NOW_OVERRIDE?: string; E2E?: string }
 
@@ -170,6 +171,8 @@ export async function answer(req: Request, env: Env, now: number): Promise<Answe
   if (!done) nextState = JSON.stringify(makeState(await loadItem(env.DB, run.day, index + 1), index + 1, makeRng(), !!run.hard));
 
   const db = env.DB;
+  // the first run on this connection to answer takes the counted place from a run that never answered
+  if (!run.counted && index === 0) await claimCount(db, run);
   const stmts = [
     db.prepare('UPDATE runs SET idx = ?, step = ?, score = ?, history = history || ?, q_started_at = ?, q_state = ?, finished = ? WHERE id = ? AND idx = ?')
       .bind(index + 1, step, score, correct ? '1' : '0', lazy && !done ? 0 : now, nextState, done ? 1 : 0, run.id, index),

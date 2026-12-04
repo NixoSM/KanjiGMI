@@ -139,7 +139,7 @@ export const T = {
   copied: { ja: 'コピーしました', en: 'Copied' },
   signed: { ja: '書きました', en: 'Signed' },
   alreadyOn: { ja: '名簿に記入済み', en: 'Already on the board' },
-  alreadyToday: { ja: '名簿に載るのは、一日一回目の挑戦だけです', en: 'Only your first run of the day goes on the board' },
+  alreadyToday: { ja: 'この回線では今日すでに挑戦済みです(名簿は一回線一名)', en: 'This connection already played today. One board entry per connection' },
   badNick: { ja: 'その名前は使えません', en: 'Pick another name' },
   lineDropped: { ja: '…あら、通信が途切れたみたい。もう一度。', en: 'Hm, the line dropped. Try again.' },
   noSet: { ja: '今日の問題は、まだ黒板に書いていないの。', en: "Today's questions aren't on the board yet." },

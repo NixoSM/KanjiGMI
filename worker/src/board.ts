@@ -2,6 +2,7 @@ import { dayKey } from '../../shared/rules';
 import { playerId } from './ident';
 import { HttpError, type Env } from './run';
 import { blocked } from './blocklist';
+import { claimCount } from './claim';
 
 const BIN = 50, BINS = 30;
 
@@ -12,14 +13,16 @@ function dayParam(url: URL, now: number): string {
 
 export async function stats(req: Request, env: Env, now: number) {
   const day = dayParam(new URL(req.url), now);
+  const { pid } = playerId(req);
+  const me = await env.DB.prepare('SELECT id, day, ip_hash, score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day)
+    .first<{ id: string; day: string; ip_hash: string; score: number; counted: number }>();
+  if (me && !me.counted) await claimCount(env.DB, me);
   const rows = await env.DB.prepare('SELECT score FROM runs WHERE day = ? AND counted = 1 AND finished = 1').bind(day).all<{ score: number }>();
   const histogram = Array(BINS).fill(0);
   for (const { score } of rows.results) histogram[Math.min(BINS - 1, Math.floor(score / BIN))]++;
   const n = rows.results.length;
   const h = await env.DB.prepare('SELECT COUNT(*) AS c FROM runs WHERE day = ? AND counted = 1 AND hard = 1').bind(day).first<{ c: number }>();
   const out: { day: string; n: number; hard: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = { day, n, hard: h?.c ?? 0, histogram };
-  const { pid } = playerId(req);
-  const me = await env.DB.prepare('SELECT score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day).first<{ score: number; counted: number }>();
   if (me) {
     const better = rows.results.filter((r) => r.score > me.score).length;
     const total = n + (me.counted ? 0 : 1);
@@ -43,7 +46,7 @@ export async function postBoard(req: Request, env: Env) {
     : null;
   if (!run) throw new HttpError(404, 'no such run');
   if (!run.finished) throw new HttpError(409, 'run not finished');
-  if (!run.counted) throw new HttpError(409, 'only the first run of the day can sign');
+  if (!(await claimCount(env.DB, run))) throw new HttpError(409, 'only the first run of the day can sign');
   const nick = cleanNick(body.nick);
   if (!nick || blocked(nick)) throw new HttpError(400, 'bad nickname');
   try {
