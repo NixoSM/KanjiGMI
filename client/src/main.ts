@@ -11,7 +11,7 @@ import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
-import { ASK, FORM_COLOR, T, tr, getLang, setLang, untilLabel, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, SEAL, type Lang } from './i18n';
+import { ASK, FORM_COLOR, T, tr, getLang, setLang, untilLabel, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, hardCountLabel, slipLabel, SEAL, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 import { Sfx, CUES, formCue, tickCue, type Cue } from './sfx';
 
@@ -39,9 +39,6 @@ let typed: NativeInput | undefined;
 let typedState: TypedState = { raw: '', kana: '', rest: '', bad: false };
 const answerbox = $('#answerbox') as HTMLInputElement;
 const sheetwrap = $('#sheetwrap');
-const HARD_KEY = 'kanji-hard';
-function wantHard() { try { return localStorage.getItem(HARD_KEY) === '1'; } catch { return false; } }
-function setWantHard(on: boolean) { try { localStorage.setItem(HARD_KEY, on ? '1' : '0'); } catch { /* storage blocked */ } }
 let matcher: MatchInput | undefined;
 const sheet = $('#sheet') as HTMLCanvasElement;
 const coarse = () => matchMedia('(pointer: coarse)').matches;
@@ -534,21 +531,25 @@ function showIntro() {
   r.append(p);
   say(INTRO);
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn hardbtn" id="hardbtn"><i class="seal" aria-hidden="true">${SEAL}</i><span></span></button><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
-    <div class="note">${tr(T.hardHelp)}</div>
+  // two equal doors: the hard one is never hidden behind a toggle
+  nb.innerHTML = `<div class="doors">
+      <div class="door"><button type="button" class="pbtn plain" id="begin">${tr(T.start)}</button><div class="doorhelp" id="beginhelp">${tr(T.doorHelp)}</div></div>
+      <div class="door hard"><button type="button" class="pbtn hardgo" id="beginhard" aria-describedby="hardhelp" aria-label="${tr(T.startHard).replace('{}', SEAL)}">${tr(T.startHard).split('{}').map((s) => s ? `<span>${s}</span>` : '').join(`<i class="seal" aria-hidden="true">${SEAL}</i>`)}</button><div class="doorhelp" id="hardhelp">${tr(T.hardDoorHelp)}</div></div>
+    </div>
+    <div class="note hardcount" id="hardcount" hidden></div>
     <div class="note">${tr(T.keysHelp)}. <a href="/about.html">${tr(T.about)}</a></div>`;
+  ($('#begin') as HTMLButtonElement).setAttribute('aria-describedby', 'beginhelp');
   nb.append(countdownLine(), clubLine());
-  const hb = $('#hardbtn');
-  const paintHard = () => {
-    const on = wantHard();
-    hb.classList.toggle('on', on);
-    hb.setAttribute('aria-pressed', String(on));
-    hb.querySelector('span')!.textContent = tr(on ? T.hardOn : T.hardOff);
-  };
-  hb.onclick = () => { setWantHard(!wantHard()); if (wantHard()) { sfx.unlock(); sfx.play('hard'); } paintHard(); };
-  paintHard();
-  $('#begin').onclick = () => begin();
+  $('#begin').onclick = () => begin(false);
+  $('#beginhard').onclick = () => begin(true);
   ($('#begin') as HTMLButtonElement).focus({ preventScroll: true });
+  const day = dayKey(Date.now());
+  api.stats(day).then((s) => {
+    const el = document.getElementById('hardcount');
+    if (!el || typeof s.hard !== 'number') return;
+    el.textContent = hardCountLabel(s.hard);
+    el.hidden = false;
+  }).catch(() => { /* the count is a nicety; the doors work without it */ });
 }
 
 /** One line inviting players to the visual-novel reading club on Discord. */
@@ -587,17 +588,18 @@ function countdownLine(): HTMLElement {
 
 function markHard(on: boolean) { document.body.classList.toggle('hard', on); }
 
-async function begin() {
-  ($('#begin') as HTMLButtonElement).disabled = true;
+async function begin(hard: boolean) {
+  const doors = [$('#begin'), $('#beginhard')] as HTMLButtonElement[];
+  for (const d of doors) d.disabled = true;
   sfx.unlock();
-  sfx.play('start');
+  sfx.play(hard ? 'hard' : 'start');
   try {
-    run = await api.start(wantHard());
+    run = await api.start(hard);
     receivedAt = performance.now();
   } catch (e) {
     say(e instanceof ApiError && e.status === 503
       ? T.noSet : T.lineDropped);
-    ($('#begin') as HTMLButtonElement).disabled = false;
+    for (const d of doors) d.disabled = false;
     return;
   }
   enter(run);
@@ -646,7 +648,7 @@ async function showResults() {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.textContent = e.nick;
     const sc = document.createElement('b'); sc.textContent = String(e.score); sc.style.fontWeight = 'normal';
-    if (e.hard) { const seal = document.createElement('i'); seal.className = 'seal'; seal.textContent = SEAL; seal.title = tr(T.hardOn); name.append(' ', seal); }
+    if (e.hard) { const seal = document.createElement('i'); seal.className = 'seal'; seal.textContent = SEAL; seal.title = tr(T.hardMark); name.append(' ', seal); }
     li.append(name, sc);
     if (board?.me && board.me.rank === rank + 1) li.className = 'me';
     ol.append(li);

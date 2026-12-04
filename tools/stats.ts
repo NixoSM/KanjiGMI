@@ -9,7 +9,7 @@ import { dayKey } from '../shared/rules';
 export interface StatsData {
   /** The day's questions in order, or null when no day is loaded. */
   items: Item[] | null;
-  runs: { counted: number; finished: number; score: number; idx: number }[];
+  runs: { counted: number; finished: number; score: number; idx: number; hard?: number }[];
   answers: { idx: number; correct: number; ms: number; timeout: number | boolean; counted: number }[];
   /** Board rows for the day, best first. */
   board: { nick: string; score: number }[];
@@ -79,6 +79,8 @@ export function buildReport(d: StatsData, opts: { day: string; ended: boolean })
   else {
     L.push(`- Players: **${counted.length}** (first run of the day per connection; these are the ones the game counts)`);
     L.push(`- Finished: **${done.length}** (${pct(done.length, counted.length)}%)`);
+    const hard = counted.filter((r) => r.hard);
+    L.push(`- Hard mode (難): **${hard.length}** started, ${hard.filter((r) => r.finished).length} finished`);
     if (repeats) L.push(`- Repeat plays (not counted): ${repeats}`);
     const stops = new Map<number, number>();
     for (const r of counted) if (!r.finished) stops.set(r.idx, (stops.get(r.idx) ?? 0) + 1);
@@ -155,7 +157,7 @@ function main() {
   }
   const data: StatsData = {
     items,
-    runs: query(`SELECT counted, finished, score, idx FROM runs WHERE day = '${day}'`),
+    runs: query(`SELECT counted, finished, score, idx, hard FROM runs WHERE day = '${day}'`),
     answers: query(`SELECT a.idx AS idx, a.correct AS correct, a.ms AS ms, COALESCE(json_extract(a.result, '$.timeout'), 0) AS timeout, r.counted AS counted FROM answers a JOIN runs r ON r.id = a.run_id WHERE r.day = '${day}'`),
     board: query(`SELECT nick, score FROM leaderboard WHERE day = '${day}' ORDER BY score DESC`),
     week: query(`SELECT day, counted, finished, score FROM runs WHERE day BETWEEN '${addDays(day, -6)}' AND '${day}'`),

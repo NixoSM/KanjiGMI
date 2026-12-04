@@ -37,6 +37,16 @@ describe('GET /api/day/stats', () => {
   });
 });
 
+describe('hard-mode count', () => {
+  it('counts the players who started on 難 today, first runs only', async () => {
+    await call({ ip: '4.0.0.1', now: T0 }, 'POST', '/api/run/start', { hard: true });
+    await call({ ip: '4.0.0.2', now: T0 }, 'POST', '/api/run/start');
+    await call({ ip: '4.0.0.1', now: T0 }, 'POST', '/api/run/start', { hard: true }); // same IP again: not counted
+    const r = await call({ ip: '4.0.0.9', now: T0 }, 'GET', '/api/day/stats');
+    expect(r.json.hard).toBe(1);
+  });
+});
+
 describe('leaderboard', () => {
   it('cleans the nickname', async () => {
     const c: Client = { ip: '3.0.0.1', now: T0 };

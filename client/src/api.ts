@@ -14,7 +14,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 import type { Place } from './i18n';
-export interface Stats { day: string; n: number; histogram: number[]; mine?: Place & { score: number; counted: boolean } }
+export interface Stats { day: string; n: number; hard?: number; histogram: number[]; mine?: Place & { score: number; counted: boolean } }
 export interface Board { top: { nick: string; score: number; hard?: boolean }[]; me?: { rank: number; score: number } }
 
 export const api = {
