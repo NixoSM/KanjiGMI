@@ -1,0 +1,44 @@
+# Shows how one day of the game went: players, scores, how each question did, and the board.
+# Run it by hand: Actions tab > Stats > Run workflow. The report appears on the run's page.
+# It only reads. It never creates the database, updates tables, or changes any data.
+# This repo is public, so anyone can open run pages: the words and answers of a day
+# are shown only once that day is over.
+name: Stats
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Day to report, YYYY-MM-DD (Japan date; days start at 04:00). Leave empty for today.'
+        required: false
+concurrency:
+  group: stats
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DAY: ${{ inputs.day }}
+    steps:
+      - name: Check the repository secrets are set
+        run: |
+          missing=""
+          for s in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do [ -n "${!s}" ] || missing="$missing $s"; done
+          [ -z "$missing" ] || { echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Find the database (never creates one)
+        run: |
+          id=$(npx wrangler d1 list --json | node tools/d1-id.mjs)
+          [ -n "$id" ] || { echo "::error::No kanji-classroom database found. Run the Deploy Action first."; exit 1; }
+          sed -i "s/REPLACE_WITH_YOUR_D1_ID/$id/" wrangler.toml
+      - name: Build the report
+        run: |
+          npm run --silent stats > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "Done: open the run's Summary page to read the report."

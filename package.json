@@ -9,6 +9,7 @@
     "test": "vitest run && vitest run -c vitest.workers.config.ts",
     "check-bank": "tsx tools/check-bank.ts",
     "assemble": "tsx tools/assemble.ts",
+    "stats": "tsx tools/stats.ts",
     "atlas": "tsx tools/build-atlas.ts",
     "test:unit": "vitest run",
     "test:worker": "vitest run -c vitest.workers.config.ts",

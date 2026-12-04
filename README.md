@@ -70,6 +70,7 @@ The easy way is GitHub Actions; nothing needs to be installed on your computer.
 2. In GitHub, under **Settings > Secrets and variables > Actions**, add four repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SALT` (any long random string) and `ASSEMBLE_SECRET` (another long random string; keep it private, it decides the day order).
 3. **Actions > Deploy > Run workflow** builds the game, creates the database on the first run, and puts it online at `kanji.<your-subdomain>.workers.dev`. It also runs by itself on every push to `main`.
 4. **Actions > Load questions > Run workflow** loads the question days (pick the launch date the first time). Run it again after adding questions to the bank; it only ever appends days after the last one loaded.
+5. **Actions > Stats > Run workflow** shows how a day went: players, scores, each question's solve rate and time, and the board. Leave the day empty for today. It only reads. Words and answers appear only once the day is over, because this repo's run pages are public.
 
 By hand instead:
 
