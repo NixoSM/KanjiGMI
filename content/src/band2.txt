@@ -1,5 +1,5 @@
 # Band 2 (Q3-4): upper-elementary kanji, tricky readings
-Y 重複 ちょうふく
+Y 重複 ちょうふく|じゅうふく
 Y 田舎 いなか
 Y 迷子 まいご
 Y 素人 しろうと

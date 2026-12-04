@@ -64,7 +64,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     else checkReading([...it.prompt].slice(t[0], t[1]).join(''), it.answer, it.decoys, ctx, errs, warn, answers, it.okuri, it.wrong);
   } else if (it.type === 'match') {
     const pairs = it.pairs ?? [];
-    if (it.band > 4) errs.push('match is only used in bands 1–4');
+    if (it.band > 6) errs.push('match is only used in bands 1–6'); // placed at Q1–Q8 by dayOk; rarer ateji are fine there
     if (pairs.length !== 3) errs.push('match needs 3 pairs');
     if (new Set(pairs.map((p) => p[0])).size !== pairs.length || new Set(pairs.map((p) => p[1])).size !== pairs.length) errs.push('match words and readings must be distinct');
     for (const [w, r] of pairs) {
