@@ -70,9 +70,9 @@ describe('checkItem: new formats', () => {
     ['樹', new Set(['木', '士', '口', '寸'])], ['檀', new Set(['木', '亠', '回', '旦'])], ['澍', new Set(['氵', '木', '士', '口', '寸'])],
   ]);
   const c2: CheckCtx = { readings: r2, level: () => 2, hasGlyph: () => true, components: comps };
-  const match = (band: 1 | 5): Item => ({ id: `b${band}-001`, band, type: 'match', prompt: '', answer: '', pairs: [['晦', 'つごもり'], ['朔', 'ついたち'], ['十六夜', 'いざよい']], decoys: [] });
+  const match = (band: 1 | 7): Item => ({ id: `b${band}-001`, band, type: 'match', prompt: '', answer: '', pairs: [['晦', 'つごもり'], ['朔', 'ついたち'], ['十六夜', 'いざよい']], decoys: [] });
   it('accepts a matching set in band 1', () => expect(checkItem(match(1), c2)).toEqual([]));
-  it('rejects a matching set above band 4', () => expect(checkItem(match(5), c2).join()).toMatch(/band/));
+  it('rejects a matching set above band 6', () => expect(checkItem(match(7), c2).join()).toMatch(/band/));
   it('rejects a fill decoy that also makes a word', () => {
     const f: Item = { id: 'b3-001', band: 3, type: 'fill', prompt: '待□', reading: 'たいぐう', answer: '遇', decoys: ['偶', '隅', '寓', '宮', '愚', '遭', '禺'] };
     expect(checkItem(f, c2).join()).toMatch(/decoy 偶/);
