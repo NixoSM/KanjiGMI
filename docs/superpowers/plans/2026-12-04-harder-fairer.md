@@ -75,6 +75,7 @@
 - [ ] Notebook: `#giveup` button, two taps within 3 s, then `submit` with `giveUp`. Sensei line `T.gaveUp` (ja: 「あきらめるの？」, en: "Giving up already?").
 - [ ] Answers send `lazy:true`; on advance call `api.next(runId)` then `showQuestion`.
 - [ ] Indicator: `+NN` under the clock on the timer plate (desktop) and in the top bar (phone), updated with the clock. On a correct answer, a chalk `+NN` rises from the notebook to the score plate (~700 ms, ease-out, fade), then the score counts up; reduced motion skips the motion.
+- [ ] Discord line on the title and results screens (Nicola, 2026-12-04): en "If you love reading visual novels in Japanese, join <VN Club Resurrection>", ja 「日本語でビジュアルノベルを読むのが好きなら、<VN Club Resurrection>へどうぞ」; the name links to https://discord.gg/vXNvyxU44k (new tab, rel=noopener).
 - [ ] `npm run test:unit`, `npm run typecheck` pass. Commit.
 
 ### Task 5: Client — native text box, kaki tiles and many choices

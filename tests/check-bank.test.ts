@@ -23,12 +23,20 @@ describe('checkItem', () => {
     expect(checkItem(yomi({ id: 'b3-002', prompt: '此処', answer: 'ここ', decoys: ['ご', 'そ', 'こ', 'け', 'か', 'き', 'く', 'が'] }), ctx)).toEqual([]);
   });
   it('allows homophone words as writing decoys', () => {
-    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['機弁', '危弁', '詭便', '奇弁'] };
+    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['機弁', '危弁', '詭便', '奇弁'], kanji: [...'危奇便鬼器紀記帰起軌期季'] };
     expect(checkItem(k, ctx)).toEqual([]);
   });
   it('rejects a writing decoy that is a word with another reading', () => {
     const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['理解', '危弁', '詭便', '奇弁'] };
     expect(checkItem(k, ctx).join()).toMatch(/decoy 理解/);
+  });
+  it('flags tiles that spell another word with the reading', () => {
+    const k: Item = { id: 'b3-003', band: 3, type: 'kaki', prompt: 'きべん', context: '―を弄する', answer: '詭弁', decoys: ['機弁', '危弁', '詭便', '奇弁'], kanji: [...'機奇便鬼器紀記帰起軌期季'] };
+    expect(checkItem(k, ctx).join()).toMatch(/also spell 機弁/);
+  });
+  it('wants 15 decoys on a pick', () => {
+    const h: Item = { id: 'b3-004', band: 3, type: 'hub', prompt: '', hub: ['理□', '□決', '分□', '見□'], answer: '解', decoys: ['朝', '海'] };
+    expect(checkItem(h, ctx).join()).toMatch(/15 distinct decoys/);
   });
   it('flags a hub decoy that completes two compounds', () => {
     const h: Item = { id: 'b3-004', band: 3, type: 'hub', prompt: '', hub: ['理□', '□決', '分□', '見□'], answer: '解', decoys: ['論', '朝', '海', '空', '山', '川', '花'] };

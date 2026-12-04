@@ -81,21 +81,38 @@ export function kanaDecoys(answer: string, readings: Set<string>, seed: string):
   return out;
 }
 
-/** 7 kanji that each complete at most one of the hub compounds. */
-export function hubDecoys(hub: string[], answer: string, pool: string[], isWord: (w: string) => boolean, seed: string): string[] {
+const jaccard = (a: Set<string>, b: Set<string>) => { let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n); };
+
+/** Kanji that share pieces with `k`, most alike first (at least a quarter of their pieces in common). */
+export function lookalikes(k: string, comps: Map<string, Set<string>>, allow: (c: string) => boolean): string[] {
+  const mine = comps.get(k);
+  if (!mine) return [];
+  const out: [string, number][] = [];
+  for (const [c, cc] of comps) {
+    if (c === k || !allow(c)) continue;
+    const j = jaccard(mine, cc);
+    if (j >= 0.25) out.push([c, j]);
+  }
+  return out.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c);
+}
+
+/** `n` kanji that each complete at most one of the hub compounds: lookalikes of the answer first, then the band's pool. */
+export function hubDecoys(hub: string[], answer: string, pool: string[], isWord: (w: string) => boolean, seed: string, n = 7, looks: string[] = []): string[] {
   const r = rng(seed), out: string[] = [];
-  for (const k of shuffle([...new Set(pool)], r)) {
-    if (out.length >= 7) break;
+  const shuffled = shuffle([...new Set(pool)], r);
+  for (const k of [...looks.slice(0, Math.floor(n / 3)), ...shuffled]) {
+    if (out.length >= n) break;
+    if (out.includes(k)) continue;
     if (k === answer) continue;
     if (hub.filter((h) => isWord(h.replace('□', k))).length > 1) continue;
     out.push(k);
   }
-  if (out.length < 7) throw new Error('not enough hub decoys for ' + answer);
+  if (out.length < n) throw new Error('not enough hub decoys for ' + answer);
   return out;
 }
 
-/** 7 kanji for a fill-the-box item: homophones first (they sound right), then near-homophones, never one that makes a word. */
-export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, string[]>, isWord: (w: string) => boolean, seed: string): string[] {
+/** `n` kanji for a fill-the-box item: homophones first (they sound right), then lookalikes, then near-homophones; never one that makes a word. */
+export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, string[]>, isWord: (w: string) => boolean, seed: string, n = 7, comps?: Map<string, Set<string>>): string[] {
   const r = rng(seed), mine = onyomi.get(answer) ?? [];
   const ok = (k: string) => k !== answer && !isWord(prompt.replace('□', k));
   const same: string[] = [], near: string[] = [], rest: string[] = [];
@@ -105,8 +122,9 @@ export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, s
     else if (ons.some((o) => mine.some((m) => m[0] === o[0] && (m.startsWith(o) || o.startsWith(m))))) near.push(k);
     else rest.push(k);
   }
-  const out = [...shuffle(same, r), ...shuffle(near, r), ...shuffle(rest, r)].slice(0, 7);
-  if (out.length < 7) throw new Error('not enough fill decoys for ' + prompt);
+  const looks = comps ? lookalikes(answer, comps, (k) => onyomi.has(k) && ok(k)).slice(0, Math.ceil(n / 3)) : [];
+  const out = [...new Set([...shuffle(same, r), ...looks, ...shuffle(near, r), ...shuffle(rest, r)])].slice(0, n);
+  if (out.length < n) throw new Error('not enough fill decoys for ' + prompt);
   return out;
 }
 
@@ -115,11 +133,11 @@ export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, s
 export const RADICAL_POOL = [...'氵扌亻忄艹辶木口日月火土金糸言貝門雨竹宀广疒彳阝刂攵冫礻衤王石目田禾米女子山弓車馬魚鳥虫犭灬心手足'];
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
-/** 7 radicals that, added to any of the parts, never spell some other kanji. */
-export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string): string[] {
+/** `n` radicals that, added to any of the parts, never spell some other kanji. */
+export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7): string[] {
   const r = rng(seed), out: string[] = [];
   for (const d of shuffle(RADICAL_POOL, r)) {
-    if (out.length >= 7) break;
+    if (out.length >= n) break;
     if (d === answer) continue;
     let bad = false;
     for (const p of new Set(parts)) {
@@ -131,11 +149,70 @@ export function radicalDecoys(parts: string[], answer: string, comps: Map<string
     }
     if (!bad) out.push(d);
   }
-  if (out.length < 7) throw new Error('not enough radical decoys for ' + answer);
+  if (out.length < n) throw new Error('not enough radical decoys for ' + answer);
   return out;
 }
 
-export interface Extras { components: Map<string, Set<string>>; onyomi: Map<string, string[]> }
+/** Every ordered pick of `len` tiles (each tile used once) other than `answer` that `readings` lists with `reading`. */
+export function otherSpellings(tiles: string[], len: number, reading: string, answer: string, readings: Map<string, Set<string>>): string[] {
+  const out: string[] = [];
+  const used = tiles.map(() => false);
+  const rec = (w: string, depth: number) => {
+    if (depth === len) { if (w !== answer && readings.get(w)?.has(reading)) out.push(w); return; }
+    for (let i = 0; i < tiles.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; rec(w + tiles[i], depth + 1); used[i] = false;
+    }
+  };
+  rec('', 0);
+  return out;
+}
+
+/**
+ * `n` decoy kanji for building a word from tiles: the kanji of the hand-written decoy words first (the curated
+ * traps), then, taking turns between the answer's kanji, their homophones and lookalikes. A candidate is dropped
+ * when it would let another ordered pick of tiles spell a dictionary word with the same reading.
+ */
+export function kakiKanji(answer: string, reading: string, decoyWords: string[], onyomi: Map<string, string[]>, comps: Map<string, Set<string>>,
+  readings: Map<string, Set<string>>, seed: string, n = 12, allow: (k: string) => boolean = () => true): string[] {
+  const r = rng(seed), mine = [...answer];
+  const traps = [...new Set(decoyWords.flatMap((w) => [...w]))].filter((k) => !mine.includes(k));
+  // a kanji outside the on'yomi table (躊) borrows its part of the reading from the best split of the prompt
+  const known = new Set([...onyomi.values()].flat());
+  const chars = [...reading];
+  let parts: string[] | undefined;
+  if (mine.length === 2) for (let i = 1; i < chars.length && !parts; i++) {
+    const a = chars.slice(0, i).join(''), b = chars.slice(i).join('');
+    if (known.has(a) && known.has(b)) parts = [a, b];
+  }
+  const lists = mine.map((k, pos) => {
+    const ons = onyomi.get(k) ?? (parts ? [parts[pos]] : []);
+    const homo = shuffle([...onyomi].filter(([c, o]) => c !== k && allow(c) && o.some((x) => ons.includes(x))).map(([c]) => c), r);
+    const looks = lookalikes(k, comps, (c) => allow(c) && onyomi.has(c));
+    const both: string[] = [];
+    for (let i = 0; i < Math.max(homo.length, looks.length); i++) { if (homo[i]) both.push(homo[i]); if (looks[i]) both.push(looks[i]); }
+    return both;
+  });
+  const turns: string[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (l[i]) turns.push(l[i]);
+  const rest = shuffle([...onyomi.keys()].filter(allow), r);
+  const out: string[] = [];
+  for (const k of [...traps, ...turns, ...rest]) {
+    if (out.length >= n) break;
+    if (mine.includes(k) || out.includes(k)) continue;
+    if (otherSpellings([...mine, ...out, k], mine.length, reading, answer, readings).length) continue;
+    out.push(k);
+  }
+  if (out.length < n) throw new Error('not enough kanji tiles for ' + answer);
+  return out;
+}
+
+export interface Extras { components: Map<string, Set<string>>; onyomi: Map<string, string[]>; hasGlyph?: (ch: string) => boolean }
+
+/** Options per fill, hub or radical item (16 at most on screen, the answer included). */
+export const PICK_DECOYS = 15;
+/** Decoy kanji per build-the-word item (14 tiles at most, the answer's two included). */
+export const KAKI_KANJI = 12;
 
 export function compileBand(band: Band, src: string, readings: Map<string, Set<string>>, levels: Map<string, number>, extras?: Extras): Item[] {
   const items: Item[] = [];
@@ -151,14 +228,22 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
       for (const a of p.answers ?? []) known.delete(a);
       known.add(p.answer);
       decoys = kanaDecoys(p.answer, known, id);
-    } else if (p.type === 'hub' && !p.decoys) decoys = hubDecoys(p.hub!, p.answer, pool, (w) => readings.has(w), id);
-    else if (extras && !decoys.length) {
-      // within reach of the band, so the decoys look as plausible as the answer
-      const near = (k: string) => (levels.get(k) ?? 9) <= band + 2;
-      if (p.type === 'fill') decoys = fillDecoys(p.prompt, p.answer, new Map([...extras.onyomi].filter(([k]) => near(k))), (w) => readings.has(w), id);
-      if (p.type === 'radical') decoys = radicalDecoys(p.parts!, p.answer, extras.components, id);
     }
-    items.push({ id, band, ...p, decoys } as Item);
+    // within reach of the band, so the decoys look as plausible as the answer
+    const near = (k: string) => (levels.get(k) ?? 9) <= band + 2 && (extras?.hasGlyph?.(k) ?? true);
+    let kanji: string[] | undefined;
+    if (p.type === 'hub') {
+      const looks = extras ? lookalikes(p.answer, extras.components, (k) => near(k) && levels.has(k)) : [];
+      const own = p.decoys ?? [];
+      decoys = [...own, ...hubDecoys(p.hub!, p.answer, pool, (w) => readings.has(w), id, PICK_DECOYS, looks).filter((k) => !own.includes(k))].slice(0, PICK_DECOYS);
+    } else if (extras && p.type === 'fill' && !decoys.length) {
+      decoys = fillDecoys(p.prompt, p.answer, new Map([...extras.onyomi].filter(([k]) => near(k))), (w) => readings.has(w), id, PICK_DECOYS, extras.components);
+    } else if (extras && p.type === 'radical' && !decoys.length) {
+      decoys = radicalDecoys(p.parts!, p.answer, extras.components, id, PICK_DECOYS);
+    } else if (extras && p.type === 'kaki') {
+      kanji = kakiKanji(p.answer, p.prompt, decoys, extras.onyomi, extras.components, readings, id, KAKI_KANJI, near);
+    }
+    items.push({ id, band, ...p, decoys, ...(kanji ? { kanji } : {}) } as Item);
   });
   return items;
 }
@@ -168,7 +253,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadLevels, loadOnyomi } = await import('./kanji-levels');
   const { loadComponents } = await import('./kradfile');
   const readings = loadReadings(), levels = loadLevels();
-  const extras = { components: loadComponents(), onyomi: loadOnyomi() };
+  const { loadFont, hasGlyph } = await import('./raster');
+  const font = loadFont();
+  const extras = { components: loadComponents(), onyomi: loadOnyomi(), hasGlyph: (c: string) => hasGlyph(font, c) };
   for (let b = 1; b <= 8; b++) {
     const src = new URL(`../content/src/band${b}.txt`, import.meta.url).pathname;
     if (!existsSync(src)) continue;

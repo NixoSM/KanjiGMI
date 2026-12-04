@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLine, kanaDecoys, hubDecoys, fillDecoys, radicalDecoys } from '../tools/compile-bank';
+import { parseLine, kanaDecoys, hubDecoys, fillDecoys, radicalDecoys, lookalikes, kakiKanji } from '../tools/compile-bank';
 
 describe('compile-bank', () => {
   it('parses each line type', () => {
@@ -70,5 +70,36 @@ describe('compile-bank: decoys for picked kanji', () => {
     expect(d).toHaveLength(7);
     expect(d).not.toContain('木');
     expect(d).not.toContain('氵');
+  });
+  it('ranks lookalikes by shared pieces', () => {
+    expect(lookalikes('樹', comps, (k) => k !== '樺').slice(0, 2).sort()).toEqual(['吉', '村']);
+    expect(lookalikes('樹', comps, () => true)[0]).toBe('樺');
+  });
+  it('grows the fill decoys with lookalikes after the homophones', () => {
+    const info = new Map([['遇', ['ぐう']], ['偶', ['ぐう']], ['隅', ['ぐう']], ['愚', ['ぐ']], ['空', ['くう']], ['山', ['さん']], ['川', ['せん']], ['花', ['か']], ['雪', ['せつ']], ['雨', ['う']], ['禺', ['ぐ']], ['寓', ['ぐう']], ['遭', ['そう']], ['過', ['か']]]);
+    const look = new Map<string, Set<string>>([['遇', new Set(['辶', '禺'])], ['寓', new Set(['宀', '禺'])], ['遭', new Set(['辶', '曲', '日'])], ['過', new Set(['辶', '咼'])], ['禺', new Set(['禺'])]]);
+    const d = fillDecoys('待□', '遇', info, (w) => w === '待遇', 'seed', 10, look);
+    expect(d).toHaveLength(10);
+    expect(new Set(d).size).toBe(10);
+    expect(d.slice(0, 3).sort()).toEqual(['偶', '寓', '隅']);
+    expect(d.slice(3, 6)).toEqual(expect.arrayContaining(['禺']));
+  });
+});
+
+describe('compile-bank: build-the-word kanji', () => {
+  const readings = new Map<string, Set<string>>([['躊躇', new Set(['ちゅうちょ'])], ['柱著', new Set(['ちゅうちょ'])], ['注緒', new Set(['ちゅうお'])]]);
+  const onyomi = new Map([['躊', ['ちゅう']], ['躇', ['ちょ']], ['柱', ['ちゅう']], ['注', ['ちゅう']], ['駐', ['ちゅう']], ['著', ['ちょ']], ['緒', ['しょ', 'ちょ']], ['貯', ['ちょ']],
+    ['猪', ['ちょ']], ['鋳', ['ちゅう']], ['籌', ['ちゅう']], ['抽', ['ちゅう']], ['昼', ['ちゅう']], ['宙', ['ちゅう']], ['忠', ['ちゅう']], ['仲', ['ちゅう']], ['沖', ['ちゅう']]]);
+  const comps = new Map<string, Set<string>>([['躊', new Set(['足', '寿'])], ['躇', new Set(['足', '者', '艹'])], ['踏', new Set(['足', '水', '日'])], ['著', new Set(['艹', '者'])], ['緒', new Set(['糸', '者'])]]);
+  const k = kakiKanji('躊躇', 'ちゅうちょ', ['躊著', '籌躇', '躊緒', '鋳躇'], onyomi, comps, readings, 'seed', 12);
+  it('makes 12 distinct decoy kanji, none from the answer', () => {
+    expect(k).toHaveLength(12);
+    expect(new Set(k).size).toBe(12);
+    expect(k).not.toContain('躊');
+    expect(k).not.toContain('躇');
+  });
+  it('puts the hand-written traps first', () => expect(k.slice(0, 4).sort()).toEqual(['著', '籌', '緒', '鋳'].sort()));
+  it('never lets another pair of tiles spell the reading', () => {
+    expect(k.includes('柱') && k.includes('著')).toBe(false);
   });
 });

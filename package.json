@@ -17,7 +17,8 @@
     "dev:worker": "wrangler dev --port 8787 --local",
     "e2e:seed": "ASSEMBLE_SECRET=e2e tsx tools/assemble.ts && wrangler d1 migrations apply kanji-classroom --local && wrangler d1 execute kanji-classroom --local --command \"DELETE FROM runs; DELETE FROM answers; DELETE FROM qstats; DELETE FROM leaderboard;\" && wrangler d1 execute kanji-classroom --local --file seed/days.sql",
     "e2e": "playwright test --trace off",
-    "deploy": "npm run check-bank && npm run build && wrangler deploy"
+    "deploy": "npm run check-bank && npm run build && wrangler deploy",
+    "overlay": "tsx tools/overlay.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.23.0",
