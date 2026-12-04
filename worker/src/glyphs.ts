@@ -29,12 +29,21 @@ const get = (b: Uint8Array, r: number, c: number) => (b[r * ROW + (c >> 3)] >> (
  * produce identical bytes (no hash-table lookup back to text).
  */
 export function glyph(ch: string, rnd: Rng): Glyph {
+  return chalk(cleanBits(ch), rnd);
+}
+
+function cleanBits(ch: string): Uint8Array {
   let clean = DECODED.get(ch);
   if (!clean) {
     const src = ATLAS[ch];
     if (src === undefined) throw new Error('missing glyph');
     DECODED.set(ch, (clean = b64d(src)));
   }
+  return clean;
+}
+
+/** A clean bitmap drawn in chalk: a small random shift, dropped stroke pixels, a little dust. */
+function chalk(clean: Uint8Array, rnd: Rng): Glyph {
   const out = new Uint8Array(GLYPH_BYTES);
   let dx = 0, dy = 0;
   if (rnd() < 0.5) { const d = Math.floor(rnd() * 4), k = rnd() < 0.5 ? 1 : 2; dx = [k, -k, 0, 0][d]; dy = [0, 0, k, -k][d]; }
@@ -91,9 +100,9 @@ const SEARCH: Record<Cut, [number, number]> = { left: [0.2, 0.62], right: [0.38,
  * Where a kanji's radical ends, in bits from the radical's edge: the middle of the emptiest run of
  * columns (or rows) in the band where that radical's boundary usually falls.
  */
-export function radicalSplit(g: Glyph, slot: Cut): number {
-  const b = b64d(g), horiz = slot === 'left' || slot === 'right';
-  const ink = (i: number) => { let n = 0; for (let j = 0; j < R; j++) n += get(b, horiz ? j : i, horiz ? i : j) ? 1 : 0; return n; };
+function splitBits(b: Uint8Array, slot: Cut): number {
+  const horiz = slot === 'left' || slot === 'right';
+  const ink = (i: number) => { let n = 0; for (let j = 0; j < R; j++) n += get(b, horiz ? j : i, horiz ? i : j); return n; };
   const [a, z] = SEARCH[slot].map((f) => Math.round(f * R));
   let min = Infinity;
   const counts: number[] = [];
@@ -107,24 +116,64 @@ export function radicalSplit(g: Glyph, slot: Cut): number {
   return slot === 'left' || slot === 'top' ? at + 1 : R - at;
 }
 
-/** Keeps the radical (`keepRadical`) or the rest of a kanji, given its radical's size in bits. */
-export function cutRadical(g: Glyph, slot: Cut, size: number, keepRadical: boolean): Glyph {
-  const b = b64d(g);
-  for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) {
-    const inRadical = slot === 'left' ? c < size : slot === 'right' ? c >= R - size : slot === 'top' ? r < size : r >= R - size;
-    if (inRadical !== keepRadical) set(b, r, c, false);
+const inRadical = (slot: Cut, size: number, r: number, c: number) =>
+  slot === 'left' ? c < size : slot === 'right' ? c >= R - size : slot === 'top' ? r < size : r >= R - size;
+
+/**
+ * One side of the cut, tidied: bits of the other side's strokes that crossed the line are dropped.
+ * Those are the 8-connected pieces that touch the cut and are small next to the biggest piece kept.
+ */
+function cutBits(src: Uint8Array, slot: Cut, size: number, keepRadical: boolean): Uint8Array {
+  const b = new Uint8Array(src);
+  for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) if (inRadical(slot, size, r, c) !== keepRadical) set(b, r, c, false);
+  const seen = new Int32Array(R * R).fill(-1), comps: { cells: number[]; edge: boolean }[] = [];
+  const line = slot === 'left' ? size : slot === 'right' ? R - size : slot === 'top' ? size : R - size;
+  const nearCut = (r: number, c: number) => Math.abs((slot === 'left' || slot === 'right' ? c : r) - line) <= 2 || Math.abs((slot === 'left' || slot === 'right' ? c : r) - (line - 1)) <= 2;
+  for (let r0 = 0; r0 < R; r0++) for (let c0 = 0; c0 < R; c0++) {
+    if (!get(b, r0, c0) || seen[r0 * R + c0] >= 0) continue;
+    const comp = { cells: [] as number[], edge: false }, stack = [r0 * R + c0];
+    seen[r0 * R + c0] = comps.length;
+    while (stack.length) {
+      const i = stack.pop()!, r = (i / R) | 0, c = i % R;
+      comp.cells.push(i);
+      if (nearCut(r, c)) comp.edge = true;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr < 0 || cc < 0 || rr >= R || cc >= R || !get(b, rr, cc) || seen[rr * R + cc] >= 0) continue;
+        seen[rr * R + cc] = comps.length; stack.push(rr * R + cc);
+      }
+    }
+    comps.push(comp);
   }
-  return b64e(b);
+  const big = Math.max(0, ...comps.map((k) => k.cells.length));
+  for (const k of comps) if (k.edge && k.cells.length < big * 0.25) for (const i of k.cells) set(b, (i / R) | 0, i % R, false);
+  return b;
 }
 
 /** Moves the ink to the middle of the cell (a radical cut out of its host, shown on a tile). */
-export function centerInk(g: Glyph): Glyph {
-  const b = b64d(g);
+function centerBits(b: Uint8Array): Uint8Array {
   let r0 = R, r1 = -1, c0 = R, c1 = -1;
   for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) if (get(b, r, c)) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
-  if (r1 < 0) return g;
+  if (r1 < 0) return b;
   const dr = Math.round((R - 1 - r1 - r0) / 2), dc = Math.round((R - 1 - c1 - c0) / 2);
   const out = new Uint8Array(b.length);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (get(b, r, c)) set(out, r + dr, c + dc, true);
-  return b64e(out);
+  return out;
 }
+
+/** A radical as it looks inside its host kanji, tidied and centred, in chalk. */
+export function radicalGlyph(host: string, slot: Cut, rnd: Rng): Glyph {
+  const clean = cleanBits(host);
+  return chalk(centerBits(cutBits(clean, slot, splitBits(clean, slot), true)), rnd);
+}
+
+/** A kanji with its radical erased, the rest left in place; `size` is the radical's share in bits. */
+export function withoutRadical(ch: string, slot: Cut, rnd: Rng): { g: Glyph; size: number } {
+  const clean = cleanBits(ch), size = splitBits(clean, slot);
+  return { g: chalk(cutBits(clean, slot, size, false), rnd), size };
+}
+
+/** For tests: the split and the cut on a chalk glyph. */
+export const radicalSplit = (g: Glyph, slot: Cut) => splitBits(b64d(g), slot);
+export const cutRadical = (g: Glyph, slot: Cut, size: number, keepRadical: boolean) => b64e(cutBits(b64d(g), slot, size, keepRadical));
+export const centerInk = (g: Glyph) => b64e(centerBits(b64d(g)));

@@ -1,7 +1,7 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
 import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
-import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, radicalSplit, cutRadical, centerInk, type Rng } from './glyphs';
+import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, radicalGlyph, withoutRadical, type Rng } from './glyphs';
 import { radicalHost, isRadicalSlot } from '../../shared/radicals';
 import { GLYPH_RES } from '../../shared/types';
 
@@ -114,8 +114,7 @@ function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s:
 function radicalGlyphs(item: Item, radical: string, rnd: Rng): Glyph[] {
   const host = radicalHost(item.slot, radical);
   if (!host || !hasGlyph(host) || !isRadicalSlot(item.slot)) return lineGlyphs(radical, rnd);
-  const g = glyph(host, rnd);
-  return [centerInk(cutRadical(g, item.slot, radicalSplit(g, item.slot), true))];
+  return [radicalGlyph(host, item.slot, rnd)];
 }
 
 /**
@@ -126,8 +125,8 @@ function radicalParts(item: Item, rnd: Rng): NonNullable<QuestionView['parts']> 
   const slot = item.slot!;
   if (!isRadicalSlot(slot) || !item.wholes?.every(hasGlyph)) return item.parts!.map((p) => ({ g: glyph(p, rnd), slot }));
   return item.wholes.map((w) => {
-    const g = glyph(w, rnd), size = radicalSplit(g, slot);
-    return { g: cutRadical(g, slot, size, false), slot, size: Math.round((size * 32) / GLYPH_RES) };
+    const { g, size } = withoutRadical(w, slot, rnd);
+    return { g, slot, size: Math.round((size * 32) / GLYPH_RES) };
   });
 }
 
