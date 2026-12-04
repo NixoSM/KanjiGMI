@@ -6,6 +6,8 @@
 # Tip: the report is on the run's Summary page, below the job box.
 name: Stats
 on:
+  push:
+    branches: ['claude/stats-validate-1796376165b']
   workflow_dispatch:
     inputs:
       day:
