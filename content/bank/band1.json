@@ -1408,7 +1408,8 @@
   "type": "yomi",
   "prompt": "一段落",
   "answer": "いちだんらく",
-  "wrong": [
+  "answers": [
+   "いちだんらく",
    "ひとだんらく"
   ],
   "decoys": [

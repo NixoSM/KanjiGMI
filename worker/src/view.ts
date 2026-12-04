@@ -221,12 +221,14 @@ export function isCorrect(item: Item, st: QState, sub: Submission): boolean {
     return typeof sub.typed === 'string' && matchesReading(sub.typed, item.okuri ? [...stems, ...stems.map((a) => a + item.okuri)] : stems);
   }
   const tiles = sub.tiles;
+  // tiles may spell any accepted reading of the same length (一段落: いちだんらく or ひとだんらく)
+  const accepted = [item.answer, ...(item.answers ?? [])].filter((a) => [...a].length === [...item.answer].length);
   if (!Array.isArray(tiles) || tiles.length !== [...item.answer].length || new Set(tiles).size !== tiles.length) return false;
   const chars = tiles.map((id) => {
     const m = typeof id === 'string' ? /^t(\d{1,2})$/.exec(id) : null;
     return m ? st.tiles![Number(m[1])] : undefined;
   });
-  return chars.every((c) => c !== undefined) && chars.join('') === item.answer;
+  return chars.every((c) => c !== undefined) && accepted.includes(chars.join(''));
 }
 
 /** The correct submission. Only ever sent when the deployment sets E2E=1 (local end-to-end tests). */

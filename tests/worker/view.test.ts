@@ -201,3 +201,15 @@ describe('okurigana', () => {
     expect(v.slices![0].keep).toBeLessThan(32);
   });
 });
+
+describe('tile answers', () => {
+  it('accepts tiles spelling any accepted reading of the same length (一段落)', () => {
+    const it1: Item = { id: 'd', band: 1, type: 'yomi', prompt: '一段落', answer: 'いちだんらく', answers: ['いちだんらく', 'ひとだんらく'], decoys: ['ひ', 'と', 'た', 'り', ...KANA] };
+    const st = makeState(it1, 0, makeRng(3));
+    expect(st.tiles).toBeDefined();
+    const spell = (w: string) => { const free = st.tiles!.map((ch, i) => ({ ch, id: `t${i}` })); return { tiles: [...w].map((ch) => free.splice(free.findIndex((f) => f.ch === ch), 1)[0].id) }; };
+    expect(isCorrect(it1, st, spell('いちだんらく'))).toBe(true);
+    expect(isCorrect(it1, st, spell('ひとだんらく'))).toBe(true);
+    expect(isCorrect({ ...it1, answers: undefined }, st, spell('ひとだんらく'))).toBe(false);
+  });
+});
