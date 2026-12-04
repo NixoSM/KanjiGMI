@@ -2,7 +2,8 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { loadPins, type Pins } from './pins';
 import { randomBytes } from 'node:crypto';
 import type { Item, QType } from '../shared/types';
-import { BANDS, dayKey } from '../shared/rules';
+import { BANDS, dayKey, dayOk } from '../shared/rules';
+export { dayOk };
 import { loadBank } from './check-bank';
 
 export interface Day { day: string; items: string[] }
@@ -53,16 +54,6 @@ const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
 const TYPED_BAND = 5;
 /** At most this many picks among the typed-half bands, so indices 9–19 hold ≥ 8 reading questions. */
 const LATE_PICKS = 3;
-const MIN_TYPES = 6;
-
-/** The day rules from the spec: variety, the typed tail, and matching only early. */
-export function dayOk(types: QType[]): boolean {
-  for (let i = 1; i < types.length; i++) if (types[i] === types[i - 1]) return false;
-  if (new Set(types).size < MIN_TYPES) return false;
-  if (types.slice(9).filter((t) => READING.has(t)).length < 8) return false;
-  return types.every((t, i) => t !== 'match' || i <= 7);
-}
-
 /** Every way to fill k slots with types, at most ⌈k/2⌉ of one type so the group can alternate. */
 function mixes(k: number): Record<QType, number>[] {
   const out: Record<QType, number>[] = [];

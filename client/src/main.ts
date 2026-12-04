@@ -138,14 +138,15 @@ function setTally(n: number) {
   $('#tally').replaceChildren(...out);
 }
 
-let lastSlip: [number, number] | undefined;
-function setSlip(index: number, pct: number) {
+let lastSlip: [number, number | undefined] | undefined;
+/** The slip always speaks about the question on the board: its rate so far, then the rate with your answer counted. */
+function setSlip(index: number, pct?: number) {
   const s = $('#slip');
   s.hidden = false;
   lastSlip = [index, pct];
   const l = slipLabel(index, pct);
   s.querySelector('.what')!.textContent = l.what;
-  s.querySelector('.pct')!.textContent = `${pct}%`;
+  s.querySelector('.pct')!.textContent = pct === undefined ? '—' : `${pct}%`;
   s.querySelector('.sub')!.textContent = l.sub;
 }
 
@@ -281,6 +282,7 @@ function questionText() {
 function showQuestion(next: QuestionView) {
   q = next;
   busy = false;
+  setSlip(next.index, next.pct);
   if (next._e2e) Object.assign(window, { __TEST_ANSWERS__: next._e2e, __matchPoint: matchPoint });
   typed?.detach(); typed = undefined; matcher = undefined;
   resetGiveUp();

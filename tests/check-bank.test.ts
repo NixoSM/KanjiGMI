@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { checkItem, checkBank, type CheckCtx } from '../tools/check-bank';
+import { checkItem, checkBank, checkPinnedDays, type CheckCtx } from '../tools/check-bank';
+import { dayOk, FORMATS } from '../shared/rules';
 import type { Item } from '../shared/types';
 
 const readings = new Map<string, Set<string>>([
@@ -97,5 +98,27 @@ describe('checkBank: variety', () => {
     const ctx2: CheckCtx = { ...ctx, components: new Map() };
     const r = checkBank({ 3: [yomi()] }, ctx2);
     expect(r.errors.join()).toMatch(/types/);
+  });
+});
+
+describe('checkPinnedDays', () => {
+  const order: Item['type'][] = ['fill', 'yomi', 'kaki', 'yoji', 'radical', 'match', 'slice', 'bunyomi', 'hub', 'yoji',
+    'bunyomi', 'yomi', 'explode', 'slice', 'yoji', 'yomi', 'slice', 'bunyomi', 'slice', 'yomi'];
+  const mk = (types: Item['type'][]) => new Map(types.map((type, i) => [`p${i}`, { id: `p${i}`, band: 1, type, prompt: '', answer: '' } as Item]));
+  const ids = order.map((_, i) => `p${i}`);
+  it('accepts a day with every format', () => {
+    expect(checkPinnedDays({ '2026-12-05': ids }, mk(order), dayOk)).toEqual([]);
+  });
+  it('names the formats a hand-placed day forgot', () => {
+    const noHub = order.map((t) => (t === 'hub' ? 'kaki' : t === 'radical' ? 'fill' : t));
+    const errs = checkPinnedDays({ '2026-12-05': ids }, mk(noHub), dayOk);
+    expect(errs.join()).toMatch(/missing format\(s\) hub, radical/);
+  });
+  it('counts the 四字熟語', () => {
+    const one = order.map((t, i) => (t === 'yoji' && i !== 3 ? 'kaki' : t));
+    expect(checkPinnedDays({ d: ids }, mk(one), dayOk).join()).toMatch(/1 四字熟語/);
+  });
+  it('lists every QType as a format', () => {
+    expect(new Set(FORMATS).size).toBe(10);
   });
 });

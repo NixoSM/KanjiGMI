@@ -163,6 +163,7 @@ export const placeLabel = (p: Place, lang: Lang = current) =>
 export const senseiLabel = (f: Form) => (current === 'ja' ? `先生：${FORM_NAME[f].ja}` : `Sensei: ${FORM_NAME[f].en}`);
 export const playersLabel = (n: number) => (current === 'ja' ? `今日の受験者 ${n}人` : `${n} player${n === 1 ? '' : 's'} today`);
 export const rankLabel = (r: number) => (current === 'ja' ? `あなた ${r}位` : `You are #${r}`);
-export const slipLabel = (index: number, pct: number) => current === 'ja'
-  ? { what: `${qTitle(index)}　正解率`, sub: `今日のクラスの${pct}%が正解` }
-  : { what: `Q${index + 1} · solve rate`, sub: `${pct}% of today's class got it` };
+/** pct undefined: nobody has answered this question yet today */
+export const slipLabel = (index: number, pct?: number) => current === 'ja'
+  ? { what: `${qTitle(index)}　正解率`, sub: pct === undefined ? '今日はまだ誰も解いていない' : `今日のクラスの${pct}%が正解` }
+  : { what: `Q${index + 1} · solve rate`, sub: pct === undefined ? 'Nobody has answered it yet today' : `${pct}% of today's class got it` };

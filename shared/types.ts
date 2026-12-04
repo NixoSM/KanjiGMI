@@ -82,6 +82,8 @@ export interface QuestionView {
   readingLine?: Glyph[];
   /** the given okurigana: painted dim at the end of the word (the last `okuri.n` glyphs of the word) and printed after the answer */
   okuri?: { n: number; g: Glyph[] };
+  /** share of today's counted players who got this question right so far; absent before anyone answered it */
+  pct?: number;
   /** local end-to-end tests only (E2E=1): the correct submission */
   _e2e?: Submission;
 }

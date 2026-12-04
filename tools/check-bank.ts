@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Item, QType } from '../shared/types';
 import { otherSpellings, PICK_DECOYS, KAKI_KANJI } from './compile-bank';
-import { yojiTiles } from '../shared/rules';
+import { yojiTiles, FORMATS, YOJI_PER_DAY, BANDS, dayOk } from '../shared/rules';
+import type { Pins } from './pins';
 
 export interface CheckCtx {
   readings: Map<string, Set<string>>;
@@ -195,6 +196,27 @@ export function loadBank(dir = new URL('../content/bank/', import.meta.url).path
   return out;
 }
 
+/**
+ * A hand-placed day is held to more than the generated ones: 20 questions, every format at least
+ * once, 2–3 四字熟語, and the generated days' order rules (`dayOk`).
+ */
+export function checkPinnedDays(pins: Pins, byId: Map<string, Item>, dayOk: (t: QType[]) => boolean): string[] {
+  const out: string[] = [];
+  for (const [day, ids] of Object.entries(pins)) {
+    const items = ids.map((id) => byId.get(id));
+    if (items.some((i) => !i)) { out.push(`${day}: unknown item ${ids.filter((id) => !byId.has(id)).join(' ')}`); continue; }
+    const types = items.map((i) => i!.type);
+    if (ids.length !== BANDS.length) out.push(`${day}: ${ids.length} questions, not ${BANDS.length}`);
+    const missing = FORMATS.filter((f) => !types.includes(f));
+    if (missing.length) out.push(`${day}: missing format(s) ${missing.join(', ')}`);
+    const yoji = types.filter((t) => t === 'yoji').length;
+    if (yoji < YOJI_PER_DAY[0] || yoji > YOJI_PER_DAY[1]) out.push(`${day}: ${yoji} 四字熟語, not ${YOJI_PER_DAY.join('–')}`);
+    if (!dayOk(types)) out.push(`${day}: breaks the day rules (same format twice in a row, too few readings after Q9, or matching after Q8)`);
+    if (new Set(ids).size !== ids.length) out.push(`${day}: an item appears twice`);
+  }
+  return out;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadReadings } = await import('./ipadic');
   const { loadLevels } = await import('./kanji-levels');
@@ -205,6 +227,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { loadPins } = await import('./pins');
   const pinned = new Set(Object.values(loadPins()).flat());
   const r = checkBank(bands, { readings: loadReadings(), level: (c) => levels.get(c), hasGlyph: (c) => hasGlyph(font, c), components: loadComponents() }, pinned);
+  r.errors.push(...checkPinnedDays(loadPins(), new Map(Object.values(bands).flat().map((i) => [i.id, i])), dayOk));
   writeFileSync(new URL('../content/review.md', import.meta.url).pathname, reviewSheet(bands, r.warnings));
   for (let b = 1; b <= 8; b++) console.log(`band ${b}: ${r.counts[b]}/${TARGETS[b as 1]}`);
   for (const e of r.errors) console.log('ERROR', e);

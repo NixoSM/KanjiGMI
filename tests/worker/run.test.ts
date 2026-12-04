@@ -56,6 +56,21 @@ describe('POST /api/run/answer', () => {
     expect(r.json.next.tiles).toHaveLength(12);
   });
 
+  it('shows each question with its own solve rate so far', async () => {
+    const a = await started('1.1.1.1');
+    const first = await call(a.c, 'POST', '/api/run/start');
+    expect(first.json.question.pct).toBeUndefined();
+    await call(a.c, 'POST', '/api/run/answer', { runId: a.runId, index: 0, ...(await wrongAnswer(a.runId, ITEMS[0])) });
+    const b = await started('2.2.2.2');
+    const opened = await call(b.c, 'POST', '/api/run/start');
+    expect(opened.json.question).toMatchObject({ index: 0, pct: 0 });
+    const r = await call(b.c, 'POST', '/api/run/answer', { runId: b.runId, index: 0, ...(await rightAnswer(b.runId, ITEMS[0])) });
+    expect(r.json.pct).toBe(50);
+    // the next question carries question 1's rate (nobody has answered it), not question 0's
+    expect(r.json.next.index).toBe(1);
+    expect(r.json.next.pct).toBeUndefined();
+  });
+
   it('accepts the two こ tiles in either order', async () => {
     const { c, runId } = await started();
     const st = await stateOf(runId);

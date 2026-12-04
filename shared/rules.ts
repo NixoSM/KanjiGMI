@@ -68,3 +68,25 @@ export function nextStep(step: number, correct: boolean): number {
 export function formOf(step: number): Form {
   return step < 4 ? 'kind' : step < 8 ? 'smug' : step < 12 ? 'angry' : step < 16 ? 'scary' : step < 19 ? 'ascended' : 'void';
 }
+
+/**
+ * Every question format the game has. A Record, so adding a QType fails to compile until it is
+ * listed here; every hand-placed day must use all of them (tools/check-bank.ts), so no format
+ * quietly drops out of a curated day again.
+ */
+const FORMAT_SET: Record<QType, true> = {
+  yomi: true, bunyomi: true, slice: true, match: true, kaki: true,
+  fill: true, hub: true, radical: true, explode: true, yoji: true,
+};
+export const FORMATS = Object.keys(FORMAT_SET) as QType[];
+/** 四字熟語 puzzles per day (Nicola, 2026-12-04). */
+export const YOJI_PER_DAY = [2, 3] as const;
+
+const MIN_TYPES = 6;
+/** The day rules from the spec: variety, the typed tail, and matching only early. */
+export function dayOk(types: QType[]): boolean {
+  for (let i = 1; i < types.length; i++) if (types[i] === types[i - 1]) return false;
+  if (new Set(types).size < MIN_TYPES) return false;
+  if (types.slice(9).filter((t) => READING.has(t)).length < 8) return false;
+  return types.every((t, i) => t !== 'match' || i <= 7);
+}

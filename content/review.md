@@ -196,6 +196,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-060 [match] 寄席=よせ 言質=げんち 法度=はっと → **** (decoys: )
 - b3-061 [yomi] 一献 → **いっこん** (decoys: け う ご つ づ り)
 - b3-062 [match] 下情=かじょう 市井=しせい 異形=いぎょう → **** (decoys: )
+- b3-063 [radical] left 往 待 徒 徐 → **彳** (decoys: 口 犭 金 雨 竹 艹 弓 鳥 目 阝 車 貝 冫 子 心)
 
 ## Band 4
 
@@ -354,9 +355,10 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-088 [explode] 休憩 = 亻+木+舌+自+心 → **きゅうけい** (decoys: ょ ぎ り ゆ さ)
 - b5-089 [explode] 濃霧 = 氵+農+雨+矛+攵+力 → **のうむ** (decoys: つ ょ ゅ ん や れ こ)
 - b5-090 [explode] 鑑賞 = 金+監+尚+貝 → **かんしょう** (decoys: ゅ つ じ よ が)
-- b5-091 [yomi] 生半 → **なまなか** (decoys: は ん が い せ る)
+- b5-091 [yomi] 生半 → **なまなか** (decoys: は ん が い せ る) ⚠ WARN easy kanji (level 1) for band 5: difficulty must come from the word
 - b5-092 [yoji] 匍匐前進 → **匍匐** (decoys: ) ⚠ WARN missing 匍匐前進
-- b5-093 [bunyomi] 悪い仲間が彼を【唆し】た。 → **そそのか** (decoys: ぞ が ば ぺ け ら)
+- b5-093 [bunyomi] 悪い仲間が彼を【唆した】。 → **そそのか** (decoys: ぞ が ば ぺ け ら) ⚠ WARN missing 唆した (reading not dictionary-checked)
+- b5-094 [hub] □挫 □着 □智 整□ 停□ □服 □死 □首 → **頓** (decoys: 遁 屯 敦 沌 豚 惇 鈍 曇 呑 貪 頑 順 煩 項 頃)
 
 ## Band 6
 
@@ -644,4 +646,5 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ)
 - b8-091 [bunyomi] 祖父は昔ながらの【職人気質】で頑固だ。 → **しょくにんかたぎ** (decoys: き つ が う) ⚠ WARN missing 職人気質 (reading not dictionary-checked)
 - b8-092 [slice] 犇めく → **ひし** (decoys: じ ぴ び だ ほ い や る)
-- b8-093 [yomi] 美人局 → **つつもたせ** (decoys: っ づ う ぜ だ)
+- b8-093 [yomi] 美人局 → **つつもたせ** (decoys: っ づ う ぜ だ) ⚠ WARN easy kanji (level 2) for band 8: difficulty must come from the word
+- b8-094 [yomi] 櫺子 → **れんじ** (decoys: し わ う ね ぷ ぺ へ)
