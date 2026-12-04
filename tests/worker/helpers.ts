@@ -14,7 +14,7 @@ export function items(): Item[] {
     const id = `t-${i}`;
     const t = types[i];
     if (t === 'yomi') return { id, band, type: t, prompt: '心', answer: 'こころ', decoys: ['そ', 'あ', 'か', 'ま'] };
-    if (t === 'kaki') return { id, band, type: t, prompt: 'こころ', answer: '心', decoys: ['子', '太', '山'] };
+    if (t === 'kaki') return { id, band, type: t, prompt: 'こころ', answer: '心', decoys: ['子', '太', '山'], kanji: [...'子太山木林空海女目口手足'] };
     if (t === 'hub') return { id, band, type: t, prompt: '', hub: ['□林', '□空', '海□', '木□'], answer: '森', decoys: ['子', '太', '山', '木', '林', '空', '海'] };
     return { id, band, type: t, prompt: 'あさの森はしずかだ。', target: [3, 4], answer: 'もり', decoys: ['な', 'は', 'ら', 'り'] };
   }) as Item[];

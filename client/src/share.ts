@@ -5,16 +5,16 @@ import { drawSensei } from './stage';
 import { scene } from '../art/scene.js';
 
 /** The Wordle-style share text. It contains no question content. */
-export function shareText(day: string, history: (0 | 1)[], step: number, score: number, place: Place, lang: Lang): string {
+export function shareText(day: string, history: (0 | 1)[], step: number, score: number, place: Place, lang: Lang, hard = false): string {
   const md = `${day.slice(5, 7)}/${day.slice(8, 10)}`;
   const squares = Array.from({ length: 4 }, (_, i) => history.slice(i * 5, i * 5 + 5).map((h) => (h ? '🟩' : '🟥')).join('')).join(' ');
   const f = FORM_NAME[formOf(step)];
   return lang === 'ja'
-    ? `放課後の漢字テスト ${md}\n${squares}\n先生：${f.ja} ｜ ${score}点 ｜ ${placeLabel(place, lang)}`
-    : `After-school Kanji Test ${md}\n${squares}\nSensei: ${f.en} | ${score} pts | ${placeLabel(place, lang)}`;
+    ? `放課後の漢字テスト ${md}${hard ? ' 【難】' : ''}\n${squares}\n先生：${f.ja} ｜ ${score}点 ｜ ${placeLabel(place, lang)}`
+    : `After-school Kanji Test ${md}${hard ? ' [HARD]' : ''}\n${squares}\nSensei: ${f.en} | ${score} pts | ${placeLabel(place, lang)}`;
 }
 
-export interface CardData { day: string; history: (0 | 1)[]; step: number; score: number; place: Place; histogram: number[]; mine: number }
+export interface CardData { day: string; history: (0 | 1)[]; step: number; score: number; place: Place; histogram: number[]; mine: number; hard?: boolean }
 
 /** A 1200×630 share image in the game's pixel style. Returns the canvas it drew on. */
 export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'): HTMLCanvasElement {
@@ -48,6 +48,14 @@ export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'
   ctx.fillText(`${lang === 'ja' ? '放課後の漢字テスト' : 'After-school Kanji Test'}  ${d.day.slice(5, 7)}/${d.day.slice(8, 10)}`, 60, 150);
   ctx.font = '120px "DotGothic16", monospace';
   ctx.fillStyle = '#fbb954'; ctx.fillText(String(d.score), 60, 290);
+  if (d.hard) {
+    // a red hanko after the score
+    const x = 60 + ctx.measureText(String(d.score)).width + 28;
+    ctx.fillStyle = '#e83b3b'; ctx.fillRect(x, 200, 84, 84);
+    ctx.fillStyle = '#165a4c'; ctx.fillRect(x + 6, 206, 72, 72);
+    ctx.fillStyle = '#e83b3b'; ctx.font = '60px "DotGothic16", monospace';
+    ctx.textAlign = 'center'; ctx.fillText('難', x + 42, 264); ctx.textAlign = 'left';
+  }
   ctx.font = '36px "DotGothic16", monospace';
   ctx.fillStyle = '#f3f1e7'; ctx.fillText(placeLabel(d.place, lang), 60, 345);
   ctx.fillStyle = '#fbff86'; ctx.fillText(lang === 'ja' ? `先生：${FORM_NAME[form].ja}` : `Sensei: ${FORM_NAME[form].en}`, 60, 395);

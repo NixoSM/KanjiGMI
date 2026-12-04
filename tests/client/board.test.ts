@@ -73,7 +73,7 @@ import type { QuestionView, Layout } from '../../shared/types';
 
 describe('layoutBoxes', () => {
   const g = btoa(String.fromCharCode(...Array(512).fill(0xff)));
-  const base = { index: 3, band: 3, type: 'yomi' as const, limitSec: 60, remainingMs: 1, lines: [] as QuestionView['lines'], input: 'choices' as const };
+  const base = { index: 3, band: 3, type: 'yomi' as const, limitSec: 60, remainingMs: 1, worth: { full: 45, base: 30, flatMs: 5000 }, lines: [] as QuestionView['lines'], input: 'choices' as const };
   const kana = (n: number) => Array(n).fill(g);
   const choices = [0, 1, 2, 3].map((i) => ({ id: `c${i}`, g: kana(2) }));
   const views: Record<string, QuestionView> = {

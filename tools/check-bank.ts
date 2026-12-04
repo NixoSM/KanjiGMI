@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Item, QType } from '../shared/types';
+import { otherSpellings, PICK_DECOYS, KAKI_KANJI } from './compile-bank';
 
 export interface CheckCtx {
   readings: Map<string, Set<string>>;
@@ -68,6 +69,10 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     const known = ctx.readings.get(it.answer);
     if (!known) warn(`WARN missing ${it.answer}`);
     else if (!known.has(it.prompt)) errs.push(`${it.answer} does not read ${it.prompt}`);
+    const kanji = it.kanji ?? [];
+    if (kanji.length !== KAKI_KANJI || new Set(kanji).size !== kanji.length) errs.push(`kaki needs ${KAKI_KANJI} distinct decoy kanji`);
+    for (const k of kanji) if ([...k].length !== 1 || it.answer.includes(k)) errs.push(`tile ${k} must be one kanji not in the answer`);
+    for (const w of otherSpellings([...it.answer, ...kanji], [...it.answer].length, it.prompt, it.answer, ctx.readings)) errs.push(`tiles also spell ${w} (${it.prompt})`);
     for (const d of it.decoys) {
       if (d === it.answer) errs.push('decoy equals answer');
       const dk = ctx.readings.get(d);
@@ -75,7 +80,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     }
   } else if (it.type === 'fill') {
     if (it.prompt.split('□').length !== 2) errs.push('fill needs exactly one □');
-    if (it.decoys.length !== 7) errs.push('fill needs 7 decoys');
+    if (it.decoys.length !== PICK_DECOYS || new Set(it.decoys).size !== PICK_DECOYS) errs.push(`fill needs ${PICK_DECOYS} distinct decoys`);
     const word = it.prompt.replace('□', it.answer), known = ctx.readings.get(word);
     if (!known) warn(`WARN missing ${word}`);
     else if (!it.reading || !known.has(it.reading)) errs.push(`${word} does not read ${it.reading}`);
@@ -85,7 +90,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     if ((hub.length !== 4 && hub.length !== 8) || hub.some((h) => h.split('□').length !== 2)) errs.push('hub needs 4 or 8 compounds with one □ each');
     if ([...it.answer].length !== 1 || !isKanji(it.answer)) errs.push('hub answer must be one kanji');
     for (const h of hub) if (!ctx.readings.has(h.replace('□', it.answer))) errs.push(`${h.replace('□', it.answer)} is not a dictionary word`);
-    if (it.decoys.length !== 7) errs.push('hub needs 7 decoys');
+    if (it.decoys.length !== PICK_DECOYS || new Set(it.decoys).size !== PICK_DECOYS) errs.push(`hub needs ${PICK_DECOYS} distinct decoys`);
     for (const d of it.decoys) {
       const n = hub.filter((h) => ctx.readings.has(h.replace('□', d))).length;
       if (d === it.answer || n > 1) errs.push(`decoy ${d} completes ${n} compounds`);
@@ -93,7 +98,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
   } else if (it.type === 'radical') {
     const parts = it.parts ?? [], wholes = it.wholes ?? [];
     if (parts.length !== 4 || wholes.length !== 4) errs.push('radical needs 4 whole:part pairs');
-    if (it.decoys.length !== 7) errs.push('radical needs 7 decoys');
+    if (it.decoys.length !== PICK_DECOYS || new Set(it.decoys).size !== PICK_DECOYS) errs.push(`radical needs ${PICK_DECOYS} distinct decoys`);
     wholes.forEach((w) => {
       const c = ctx.components.get(w);
       if (!c) warn(`WARN no components for ${w}`);
@@ -113,7 +118,7 @@ export function checkItem(it: Item, ctx: CheckCtx, warn: (s: string) => void = (
     if (!it.split || it.split < 1 || it.split >= (it.parts ?? []).length) errs.push('explode pieces must be split between the two kanji with |');
     checkReading(it.prompt, it.answer, it.decoys, ctx, errs, warn, answers);
   }
-  const all = [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.wholes ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
+  const all = [it.prompt, it.answer, ...it.decoys, ...(it.kanji ?? []), ...(it.hub ?? []), ...(it.parts ?? []), ...(it.wholes ?? []), ...(it.pairs ?? []).flat(), it.context ?? ''].join('');
   for (const ch of new Set(all)) if (!ctx.hasGlyph(ch)) errs.push(`no glyph for ${ch}`);
   const graded = it.type === 'bunyomi' && it.target ? [...it.prompt].slice(...it.target).join('')
     : it.type === 'radical' ? (it.wholes ?? []).join('')

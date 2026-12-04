@@ -12,7 +12,7 @@ export function bankChars(dir = new URL('../content/bank/', import.meta.url).pat
   const out = new Set<string>();
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
     for (const it of JSON.parse(readFileSync(dir + f, 'utf8')) as Item[]) {
-      for (const s of [it.prompt, it.answer, ...it.decoys, ...(it.hub ?? []), ...(it.parts ?? []), ...(it.wholes ?? []), ...(it.pairs ?? []).flat(), it.context ?? '', it.reading ?? '']) for (const ch of s) out.add(ch);
+      for (const s of [it.prompt, it.answer, ...it.decoys, ...(it.kanji ?? []), ...(it.hub ?? []), ...(it.parts ?? []), ...(it.wholes ?? []), ...(it.pairs ?? []).flat(), it.context ?? '', it.reading ?? '']) for (const ch of s) out.add(ch);
     }
   }
   return [...out];

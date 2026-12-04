@@ -8,9 +8,11 @@ export function dayKey(t: number): string {
   return new Date(t + (9 - 4) * 3600_000).toISOString().slice(0, 10);
 }
 
-/** Reading answers (word, sentence, half-erased word, exploded word) are typed from Q10 (index 9) on. */
-export function isTyped(index: number, type: QType): boolean {
-  return index >= 9 && (type === 'yomi' || type === 'bunyomi' || type === 'slice' || type === 'explode');
+const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
+
+/** Reading answers (word, sentence, half-erased word, exploded word) are typed from Q10 (index 9) on; from Q1 in hard mode. */
+export function isTyped(index: number, type: QType, hard = false): boolean {
+  return (hard || index >= 9) && READING.has(type);
 }
 
 /** Kana decoys added to the answer's own kana before typing starts; the caller caps the pool at 14. */
@@ -19,21 +21,36 @@ export function kanaExtra(index: number): number {
 }
 export const MAX_TILES = 14;
 
-/** How many options a pick question shows (answer included). */
-export function choiceCount(index: number, type: QType): number {
-  if (type === 'kaki') return index <= 5 ? 4 : 5;
-  return index <= 2 ? 4 : index <= 5 ? 5 : index <= 8 ? 6 : 8;
+/** How many options a fill, hub or radical question shows (answer included). */
+export function choiceCount(index: number, _type: QType): number {
+  return index <= 5 ? 9 : index <= 11 ? 12 : 16;
 }
 
-export function limitSec(band: number, type: QType, index: number): number {
-  return (band <= 4 ? 90 : 120) + (type === 'bunyomi' ? 30 : 0) + (type === 'explode' ? 20 : 0) + (isTyped(index, type) ? 15 : 0);
+/** How many kanji tiles a build-the-word (kaki) question shows, the answer's own included. */
+export function kakiTiles(index: number): number {
+  return index <= 8 ? 12 : 14;
 }
 
-/** 10×band for a correct answer, plus up to 50% more inside the first third of the time. */
-export function scoreFor(band: number, elapsedMs: number, limit: number): number {
-  const third = (limit * 1000) / 3;
-  const bonus = elapsedMs < third ? Math.round(5 * band * (1 - elapsedMs / third)) : 0;
-  return 10 * band + bonus;
+const PICK = new Set<QType>(['kaki', 'fill', 'hub', 'radical']);
+/** Reading recall needs no more than 30 s; common-kanji picks get 2 min. */
+export function limitSec(type: QType): number {
+  return PICK.has(type) ? 120 : 30;
+}
+
+export const FLAT_MS = 5000;
+export const HARD_MULT = 1.15;
+
+/** What a correct answer is worth: 15×band for the first 5 s, then falling linearly to 10×band at the limit; ×1.15 in hard mode. */
+export function worth(band: number, elapsedMs: number, limit: number, hard: boolean): number {
+  const span = limit * 1000 - FLAT_MS;
+  const frac = span > 0 ? Math.min(1, Math.max(0, elapsedMs - FLAT_MS) / span) : 1;
+  return Math.round((15 * band - 5 * band * frac) * (hard ? HARD_MULT : 1));
+}
+
+/** The numbers the client needs to draw the same curve. */
+export function worthTable(band: number, hard: boolean): { full: number; base: number; flatMs: number } {
+  const m = hard ? HARD_MULT : 1;
+  return { full: Math.round(15 * band * m), base: Math.round(10 * band * m), flatMs: FLAT_MS };
 }
 
 export function nextStep(step: number, correct: boolean): number {

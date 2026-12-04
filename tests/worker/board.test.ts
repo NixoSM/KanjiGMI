@@ -44,7 +44,7 @@ describe('leaderboard', () => {
     const r = await call(c, 'POST', '/api/leaderboard', { runId, nick: '  ab\u0007c ' });
     expect(r.status).toBe(200);
     const g = await call(c, 'GET', '/api/leaderboard');
-    expect(g.json.top).toEqual([{ nick: 'abc', score: 300 }]);
+    expect(g.json.top).toEqual([{ nick: 'abc', score: 300, hard: false }]);
     expect(g.json.me).toEqual({ rank: 1, score: 300 });
   });
 

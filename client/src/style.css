@@ -12,7 +12,7 @@ button { font-family: inherit; }
 canvas { image-rendering: pixelated; display: block; }
 .dim { color: var(--sand); }
 .chalk { color: var(--chalk); user-select: none; -webkit-user-select: none; }
-#boardcv, #tiles, #choices, #sheet, #kanakb { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#boardcv, #tiles, #choices, #sheet { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [hidden] { display: none !important; }
 
 /* ---------- shared widgets ---------- */
@@ -187,25 +187,13 @@ body.mobile { min-height: 100dvh; }
 .mobile .choice { height: 56px; justify-content: center; }
 .mobile #actions { margin-top: 10px; gap: 8px; }
 
-/* ---------- typed answers: an exam-paper strip and a chalk 50音 board ---------- */
+/* ---------- typed answers: an exam-paper strip with a see-through text box on it ---------- */
 #sheet { display: block; width: 100%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 1px #c9bfa6; image-rendering: auto; }
-#sheet[hidden], #kanakb[hidden], #imehint[hidden] { display: none; }
 .imehint { margin-top: 6px; padding: 4px 8px; background: var(--ychalk); color: var(--ink); box-shadow: 0 0 0 3px var(--ink); font-size: 14px; }
-.kanakb { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; touch-action: manipulation; }
-.kana-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
-.kana-side { display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr 2.4fr; gap: 3px; }
-.kanakb button { font: inherit; font-size: 17px; line-height: 1; height: 34px; padding: 0; border: 0; cursor: pointer;
-  background: var(--board); color: var(--chalk); box-shadow: inset 0 0 0 2px #0d3d33, inset 0 -3px 0 0 #0d3d33; touch-action: manipulation; }
-.kanakb button:active { background: var(--ychalk); color: var(--ink); }
-.kanakb button.gap { visibility: hidden; }
-.kanakb button.mod { background: #2c6e5f; }
-.kanakb button.erase { background: #9e4539; }
-.kanakb button.submit { background: var(--ychalk); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
 .desktop #sheet { height: calc(64 * var(--u)); }
 .desktop #tiles.many { gap: calc(5 * var(--u)); }
 .desktop #tiles.many .tile { width: calc(36 * var(--u)); height: calc(48 * var(--u)); }
 .desktop #notebook:has(#tiles.many:not([hidden])) #actions { margin-top: calc(6 * var(--u)); }
-#actions.kbon { display: none; }
 .mobile #sheet { height: 56px; }
 
 /* title screen: one line with a chat-style emote at the end */
@@ -227,3 +215,62 @@ html[lang="en"] .desktop #date { font-size: calc(22 * var(--u)); }
 html[lang="en"] #bubble .en { color: #ae2334; line-height: 1.2; }
 html[lang="en"] .desktop #bubble .en { font-size: calc(24 * var(--u)); }
 html[lang="en"] .mobile #bubble .en { font-size: 15px; }
+
+/* ---------- the answer box: the painted sheet shows the writing, a real field takes the keys ---------- */
+#sheetwrap { position: relative; }
+#answerbox { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0 12px; border: 0; outline: 0; background: transparent;
+  color: transparent; caret-color: transparent; font: 16px 'DotGothic16', monospace; -webkit-text-fill-color: transparent; cursor: text; }
+#answerbox::selection { background: transparent; }
+#sheetwrap:focus-within { outline: 3px solid #4d9be6; outline-offset: 3px; }
+
+/* ---------- 配点: what a right answer earns now ---------- */
+.desktop #worthplate { left: calc(800 * var(--u)); }
+.worth { color: var(--sand); font-variant-numeric: tabular-nums; }
+.worth.full { color: var(--ychalk); }
+.mobile #topbar .worth { font-size: 14px; margin-left: 4px; }
+.gain { position: fixed; z-index: 50; pointer-events: none; font-size: 40px; line-height: 1; color: var(--ychalk);
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink); }
+.score.bump { color: var(--ychalk) !important; }
+
+/* ---------- giving up: a quiet button that asks once ---------- */
+.pbtn.giveup { flex: 0 0 auto; padding: 0 12px; font-size: 14px; color: var(--plum); background: transparent; box-shadow: inset 0 0 0 3px #c9bfa6; }
+.pbtn.giveup.armed { color: #fff; background: var(--plum); box-shadow: inset 0 0 0 3px var(--ink); }
+.pbtn.giveup:disabled { opacity: .4; cursor: default; }
+.desktop .pbtn.giveup { font-size: calc(14 * var(--u)); padding: 0 calc(12 * var(--u)); }
+.desktop #notebook:has(#choices:not([hidden])) #actions { flex-direction: column; gap: calc(6 * var(--u)); }
+.desktop #notebook:has(#choices:not([hidden])) #actions .pbtn.giveup { flex: 0 0 calc(34 * var(--u)); }
+
+/* ---------- 9, 12 or 16 single kanji ---------- */
+#choices.grid .choice { position: relative; justify-content: center; padding-left: 4px; padding-right: 4px; }
+#choices.grid .choice .key { position: absolute; left: 5px; top: 3px; font-size: 11px; line-height: 1; width: auto; }
+.desktop #choices.grid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(5 * var(--u)); }
+.desktop #choices.grid .choice { height: calc(66 * var(--u)); }
+.desktop #choices.grid .choice .key { font-size: calc(11 * var(--u)); }
+.mobile #choices.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mobile #choices.grid .choice { height: 50px; }
+
+/* ---------- hard mode: a red hanko ---------- */
+.seal { display: inline-grid; place-items: center; font-style: normal; color: #e83b3b; box-shadow: inset 0 0 0 2px #e83b3b; padding: 0 .25em; line-height: 1.3; font-size: .8em; vertical-align: .1em; }
+#results .score .seal { font-size: .3em; margin-left: .4em; vertical-align: .6em; box-shadow: inset 0 0 0 3px #e83b3b; padding: .1em .3em; }
+.pbtn.hardbtn { flex: 1.4; display: flex; align-items: center; justify-content: center; gap: 10px; background: #e8e6dc; box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 0 #9babb2; }
+.pbtn.hardbtn .seal { font-size: 18px; width: 30px; height: 30px; padding: 0; box-shadow: inset 0 0 0 3px #e83b3b; }
+.pbtn.hardbtn.on { color: #fff; background: #9e2835; box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 0 var(--redd); }
+.pbtn.hardbtn.on .seal { color: #9e2835; background: #fff; box-shadow: inset 0 0 0 3px #fff; }
+.pbtn.hardbtn:focus-visible { outline: 3px solid #4d9be6; outline-offset: 2px; }
+.desktop .pbtn.hardbtn .seal { font-size: calc(18 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+body.hard #notebook::after { content: '難'; position: absolute; right: 8px; top: -14px; width: 28px; height: 28px; display: grid; place-items: center;
+  font-size: 18px; color: #e83b3b; background: var(--paper); box-shadow: inset 0 0 0 3px #e83b3b; transform: rotate(-8deg); }
+body.hard #notebook.extra::after { display: none; }
+#nbextra .club { color: var(--ink); }
+#nbextra .club a { color: #3b5dc9; }
+
+/* ---------- build the word: kanji tiles in two rows, the buttons in a column beside them ---------- */
+.desktop #tiles.kanji { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(5 * var(--u)); }
+.desktop #tiles.kanji .tile { width: auto; height: calc(66 * var(--u)); }
+.desktop #notebook:has(#tiles.kanji:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) calc(112 * var(--u)); column-gap: calc(8 * var(--u)); align-content: start; }
+.desktop #notebook:has(#tiles.kanji:not([hidden])) #actions { margin-top: 0; flex-direction: column; gap: calc(5 * var(--u)); height: calc(137 * var(--u)); }
+.desktop #notebook:has(#tiles.kanji:not([hidden])) #actions .pbtn { height: auto; flex: 1; }
+.desktop #notebook:has(#tiles.kanji:not([hidden])) #actions .pbtn.go { flex: 1.6; }
+.mobile #tiles.kanji { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mobile #tiles.kanji .tile { height: 50px; }
+

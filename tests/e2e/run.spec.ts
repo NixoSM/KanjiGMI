@@ -4,30 +4,16 @@ import { toKana } from '../../shared/romaji';
 /** Characters that must never reach the page or the network: kanji and kana. */
 const READABLE = /[぀-ヿ㐀-鿿]/;
 
-const VOICED: Record<string, string> = {};
-const SEMI: Record<string, string> = {};
-const SMALL: Record<string, string> = {};
-[...'がぎぐげござじずぜぞだぢづでどばびぶべぼ'].forEach((c, i) => (VOICED[c] = 'かきくけこさしすせそたちつてとはひふへほ'[i]));
-[...'ぱぴぷぺぽ'].forEach((c, i) => (SEMI[c] = 'はひふへほ'[i]));
-[...'ぁぃぅぇぉっゃゅょゎ'].forEach((c, i) => (SMALL[c] = 'あいうえおつやゆよわ'[i]));
-/** Taps on the kana keyboard that spell `kana`: base kana, then ゛ ゜ or 小. */
-function taps(kana: string): string[] {
-  return [...kana].flatMap((c) => (VOICED[c] ? [VOICED[c], '゛'] : SEMI[c] ? [SEMI[c], '゜'] : SMALL[c] ? [SMALL[c], '小'] : [c]));
-}
-
 async function answerCurrent(page: Page, touch: boolean) {
   await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
   const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__ as { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] });
   await page.evaluate(() => ((window as any).__TEST_ANSWERS__ = undefined));
   if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
   else if (a.typed !== undefined) {
-    if (touch) {
-      await expect(page.locator('#kanakb')).toBeVisible();
-      for (const k of taps(toKana(a.typed, true).kana)) await page.locator(`#kanakb button[data-key="${k}"]`).click();
-      await page.locator('#kanakb button[data-key="こたえる"]').click();
-      return;
-    }
-    await page.keyboard.type(a.typed);
+    // the phone's own keyboard (or a desk keyboard) types into the answer box
+    if (touch) await page.locator('#answerbox').tap();
+    await expect(page.locator('#answerbox')).toBeFocused();
+    await page.keyboard.type(touch ? toKana(a.typed, true).kana : a.typed);
     await page.keyboard.press('Enter');
     return;
   } else if (a.pairs) {
@@ -66,6 +52,7 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
       if (isMobile) expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       // a reload mid-question resumes the same question with an empty sheet
       const qno = await page.locator('#qno').innerText();
+      await page.locator('#answerbox').click();
       await page.keyboard.type('a');
       await page.reload();
       await page.locator('#begin').click();
@@ -111,4 +98,23 @@ test('plays all 20 questions without leaking question text', async ({ page, cont
   } else {
     await expect(page.locator('#results')).not.toContainText('Type a name below');
   }
+});
+
+test('hard mode types from Q1, shows what an answer is worth, and lets you give up', async ({ page, context }) => {
+  await context.clearCookies();
+  await page.addInitScript(() => { try { localStorage.setItem('kanji-lang', 'en'); localStorage.setItem('kanji-hard', '0'); } catch {} });
+  await page.goto('/');
+  await expect(page.locator('#nbextra .club a')).toHaveAttribute('href', 'https://discord.gg/vXNvyxU44k');
+  await page.locator('#hardbtn').click();
+  await expect(page.locator('#hardbtn')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#begin').click();
+  await expect(page.locator('body')).toHaveClass(/hard/);
+  await expect(page.locator('.worth:visible').first()).toHaveText(/^\+\d+$/);
+  // in hard mode the first answer is typed, even though Q1 is normally tiles
+  if (await page.locator('#sheetwrap').isVisible()) await expect(page.locator('#hint')).toHaveText('typed in romaji or kana');
+  await page.locator('#giveup').click();
+  await expect(page.locator('#giveup')).toHaveText('Sure?');
+  await page.locator('#giveup').click();
+  await expect(page.locator('#bubble .en')).toContainText('Giving up already?');
+  await expect(page.locator('#go')).toHaveText('next');
 });
