@@ -53,8 +53,8 @@ export function renderCard(cv: HTMLCanvasElement, d: CardData, lang: Lang = 'ja'
     const x = 60 + ctx.measureText(String(d.score)).width + 28;
     ctx.fillStyle = '#e83b3b'; ctx.fillRect(x, 200, 84, 84);
     ctx.fillStyle = '#165a4c'; ctx.fillRect(x + 6, 206, 72, 72);
-    ctx.fillStyle = '#e83b3b'; ctx.font = (lang === 'ja' ? '60px' : '26px') + ' "DotGothic16", monospace';
-    ctx.textAlign = 'center'; ctx.fillText(lang === 'ja' ? '難' : 'HARD', x + 42, lang === 'ja' ? 264 : 252); ctx.textAlign = 'left';
+    ctx.fillStyle = '#e83b3b'; ctx.font = '60px "DotGothic16", monospace';
+    ctx.textAlign = 'center'; ctx.fillText('難', x + 42, 264); ctx.textAlign = 'left';
   }
   ctx.font = '36px "DotGothic16", monospace';
   ctx.fillStyle = '#f3f1e7'; ctx.fillText(placeLabel(d.place, lang), 60, 345);

@@ -11,7 +11,7 @@ import { InputModel } from './input';
 import { Countdown, clientRemaining } from './timer';
 import { api, ApiError, type Stats, type Board } from './api';
 import { line, miss, closing, daySeed, INTRO, type Line } from './lines';
-import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, type Lang } from './i18n';
+import { ASK, FORM_COLOR, T, tr, getLang, setLang, qLabel, dateLabel, hintFor, placeLabel, senseiLabel, playersLabel, rankLabel, slipLabel, SEAL, type Lang } from './i18n';
 import { shareText, renderCard } from './share';
 
 const MAYU_HAPPY = new URL('../assets/mayu-happy.png', import.meta.url).href;
@@ -104,7 +104,7 @@ function say(l: Line) {
   $('#bubble .en').textContent = ja ? '' : l.en;
 }
 
-function setScore(n: number) { shownScore = n; $$('.score').forEach((e) => (e.textContent = String(n).padStart(4, '0'))); }
+function setScore(n: number) { shownScore = n; $$('#scoreplate .score, #topbar .score').forEach((e) => (e.textContent = String(n).padStart(4, '0'))); }
 function setCount(i: number) { $$('.count').forEach((e) => (e.textContent = `${Math.min(i + 1, 20)}/20`)); }
 
 function setMagnets(history: (0 | 1)[], current: number) {
@@ -492,7 +492,7 @@ function showIntro() {
   r.append(p);
   say(INTRO);
   const nb = $('#nbextra');
-  nb.innerHTML = `<div class="row"><button type="button" class="pbtn hardbtn" id="hardbtn"><i class="seal" aria-hidden="true">${tr(T.hard)}</i><span></span></button><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
+  nb.innerHTML = `<div class="row"><button type="button" class="pbtn hardbtn" id="hardbtn"><i class="seal" aria-hidden="true">${SEAL}</i><span></span></button><button type="button" class="pbtn go" id="begin">${tr(T.start)}</button></div>
     <div class="note">${tr(T.hardHelp)}</div>
     <div class="note">${tr(T.keysHelp)}. <a href="/about.html">${tr(T.about)}</a></div>`;
   nb.append(clubLine());
@@ -565,7 +565,7 @@ async function showResults() {
   const res = $('#results');
   res.innerHTML = '';
   const left = document.createElement('div');
-  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small>${run.hard ? `<i class="seal">${tr(T.hard)}</i>` : ''}</div>
+  left.innerHTML = `<div class="score">${run.score}<small style="font-size:.4em">${tr(T.pts)}</small>${run.hard ? `<i class="seal">${SEAL}</i>` : ''}</div>
     <p class="top">${place ? placeLabel(place) : tr(T.rankUnknown)}</p>
     <p>${senseiLabel(form)}</p>`;
   const hist = document.createElement('canvas');
@@ -579,7 +579,7 @@ async function showResults() {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.textContent = e.nick;
     const sc = document.createElement('b'); sc.textContent = String(e.score); sc.style.fontWeight = 'normal';
-    if (e.hard) { const seal = document.createElement('i'); seal.className = 'seal'; seal.textContent = tr(T.hard); seal.title = tr(T.hardOn); name.append(' ', seal); }
+    if (e.hard) { const seal = document.createElement('i'); seal.className = 'seal'; seal.textContent = SEAL; seal.title = tr(T.hardOn); name.append(' ', seal); }
     li.append(name, sc);
     if (board?.me && board.me.rank === rank + 1) li.className = 'me';
     ol.append(li);

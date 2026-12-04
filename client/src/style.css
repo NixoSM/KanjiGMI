@@ -260,7 +260,6 @@ html[lang="en"] .mobile #bubble .en { font-size: 15px; }
 .desktop .pbtn.hardbtn .seal { font-size: calc(18 * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
 body.hard #notebook::after { content: '難'; position: absolute; right: 8px; top: -14px; width: 28px; height: 28px; display: grid; place-items: center;
   font-size: 18px; color: #e83b3b; background: var(--paper); box-shadow: inset 0 0 0 3px #e83b3b; transform: rotate(-8deg); }
-html[lang="en"] body.hard #notebook::after { content: 'HARD'; width: auto; padding: 0 6px; font-size: 13px; }
 body.hard #notebook.extra::after { display: none; }
 #nbextra .club { color: var(--ink); }
 #nbextra .club a { color: #3b5dc9; }
@@ -274,5 +273,4 @@ body.hard #notebook.extra::after { display: none; }
 .desktop #notebook:has(#tiles.kanji:not([hidden])) #actions .pbtn.go { flex: 1.6; }
 .mobile #tiles.kanji { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mobile #tiles.kanji .tile { height: 50px; }
-html[lang="en"] .pbtn.hardbtn .seal { width: auto; padding: 0 6px; font-size: 13px; }
-html[lang="en"] .desktop .pbtn.hardbtn .seal { font-size: calc(13 * var(--u)); padding: 0 calc(6 * var(--u)); }
+

@@ -109,7 +109,6 @@ export const T = {
   giveUp: { ja: '白紙で出す', en: 'Give up' },
   giveUpSure: { ja: '本当に？', en: 'Sure?' },
   gaveUp: { ja: 'あきらめるの？', en: 'Giving up already?' },
-  hard: { ja: '難', en: 'HARD' },
   hardOff: { ja: 'ハードモード：オフ', en: 'Hard mode: off' },
   hardOn: { ja: 'ハードモード：オン', en: 'Hard mode: on' },
   hardHelp: { ja: '読みは一問目から全部入力、文字数のヒントなし。正解の点数は1.15倍', en: 'Type every reading from question 1, with no letter count. Correct answers score ×1.15' },
@@ -148,6 +147,9 @@ export const T = {
   used: { ja: '（使用済み）', en: ', used' },
   choice: { ja: '選択肢', en: 'choice' },
 } satisfies Record<string, Pair>;
+
+/** The hard-mode hanko: the same 難 in both languages, it is a stamp rather than a word. */
+export const SEAL = '難';
 
 export interface Place { rank: number; n: number; topPct: number }
 /** below this many players a percentage is noise ("top 100%" when alone), so show the rank */
