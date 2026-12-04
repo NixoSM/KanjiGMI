@@ -42,5 +42,5 @@ jobs:
         run: |
           npm run --silent stats > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
-          sed -n "/Shared connections/,\$p" report.md
+          cat report.md
           echo "Done: open the run's Summary page to read the report."
