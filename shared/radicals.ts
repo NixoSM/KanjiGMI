@@ -33,3 +33,17 @@ export type RadicalSlot = keyof typeof RADICAL_FORMS;
 export const isRadicalSlot = (s: Slot | undefined): s is RadicalSlot => !!s && s in RADICAL_FORMS;
 /** The atlas key of a radical drawn for this position (a bitmap only; the key never leaves the worker). */
 export const radicalKey = (slot: RadicalSlot, radical: string) => `${slot}:${radical}`;
+
+/**
+ * How much of a kanji's cell a radical takes, for the radical board: the rest of the kanji is drawn
+ * from its own character squeezed into the other side, so it always comes out whole and clean.
+ */
+export const RADICAL_SHARE: Record<RadicalSlot, number> = { left: 0.42, right: 0.4, top: 0.4, bottom: 0.42 };
+/** The atlas key of the rest of a kanji, drawn into the side its radical leaves free. */
+export const partKey = (slot: RadicalSlot, part: string) => `part:${slot}:${part}`;
+/** That free side, in pixels of a 64-pixel glyph cell. */
+export function partBox(slot: RadicalSlot): { x: number; y: number; w: number; h: number } {
+  const k = Math.round(RADICAL_SHARE[slot] * 64);
+  return slot === 'left' ? { x: k, y: 3, w: 62 - k, h: 58 } : slot === 'right' ? { x: 2, y: 3, w: 62 - k, h: 58 }
+    : slot === 'top' ? { x: 3, y: k, w: 58, h: 62 - k } : { x: 3, y: 2, w: 58, h: 62 - k };
+}

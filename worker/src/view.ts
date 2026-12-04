@@ -2,7 +2,7 @@ import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/t
 import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
 import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, withoutRadical, type Rng } from './glyphs';
-import { radicalKey, isRadicalSlot } from '../../shared/radicals';
+import { radicalKey, partKey, isRadicalSlot, RADICAL_SHARE } from '../../shared/radicals';
 import { GLYPH_RES } from '../../shared/types';
 
 /** The private part of a question: which tile id is which character, which choice is right. */
@@ -122,6 +122,10 @@ function radicalGlyphs(item: Item, radical: string, rnd: Rng): Glyph[] {
  */
 function radicalParts(item: Item, rnd: Rng): NonNullable<QuestionView['parts']> {
   const slot = item.slot!;
+  if (isRadicalSlot(slot) && item.parts!.every((p) => hasGlyph(partKey(slot, p)))) {
+    const size = Math.round(RADICAL_SHARE[slot] * 32);
+    return item.parts!.map((p) => ({ g: glyph(partKey(slot, p), rnd), slot, size }));
+  }
   if (!isRadicalSlot(slot) || !item.wholes?.every(hasGlyph)) return item.parts!.map((p) => ({ g: glyph(p, rnd), slot }));
   return item.wholes.map((w) => {
     const { g, size } = withoutRadical(w, slot, rnd);

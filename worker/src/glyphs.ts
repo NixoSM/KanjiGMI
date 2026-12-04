@@ -121,7 +121,8 @@ const inRadical = (slot: Cut, size: number, r: number, c: number) =>
 
 /**
  * One side of the cut, tidied: bits of the other side's strokes that crossed the line are dropped.
- * Those are the 8-connected pieces that touch the cut and are small next to the biggest piece kept.
+ * Those are the 8-connected pieces lying wholly within 3 bits of the cut; a real stroke that only
+ * comes near it (the left foot of 余) reaches further and stays.
  */
 function cutBits(src: Uint8Array, slot: Cut, size: number, keepRadical: boolean): Uint8Array {
   const b = new Uint8Array(src);
@@ -145,8 +146,9 @@ function cutBits(src: Uint8Array, slot: Cut, size: number, keepRadical: boolean)
     }
     comps.push(comp);
   }
-  const big = Math.max(0, ...comps.map((k) => k.cells.length));
-  for (const k of comps) if (k.edge && k.cells.length < big * 0.25) for (const i of k.cells) set(b, (i / R) | 0, i % R, false);
+  // a sliver of the other side lies wholly against the cut; a real stroke reaches further in
+  const depth = (i: number) => { const r = (i / R) | 0, c = i % R, v = slot === 'left' || slot === 'right' ? c : r; return Math.min(Math.abs(v - line), Math.abs(v - (line - 1))); };
+  for (const k of comps) if (k.edge && k.cells.every((i) => depth(i) <= 3)) for (const i of k.cells) set(b, (i / R) | 0, i % R, false);
   return b;
 }
 
