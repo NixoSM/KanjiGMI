@@ -103,3 +103,20 @@ describe('compile-bank: build-the-word kanji', () => {
     expect(k.includes('柱') && k.includes('著')).toBe(false);
   });
 });
+
+describe('compile-bank: okurigana, 四字熟語, slice sides', () => {
+  it('splits a kun reading into the asked stem and the given okurigana', () => {
+    expect(parseLine('Y 慮る おもんばか+る|おもんぱか+る')).toMatchObject({ type: 'yomi', prompt: '慮る', answer: 'おもんばか', answers: ['おもんばか', 'おもんぱか'], okuri: 'る' });
+    expect(parseLine('B 彼を【唆し】た。 そそのか+し')).toMatchObject({ type: 'bunyomi', target: [2, 4], answer: 'そそのか', okuri: 'し' });
+  });
+  it('parses trap kana, misreadings and fixed slice sides', () => {
+    expect(parseLine('Y 一段落 いちだんらく ~ひと !ひとだんらく')).toMatchObject({ hint: ['ひ', 'と'], wrong: ['ひとだんらく'] });
+    expect(parseLine('S 間遠 まどお @top,left')).toMatchObject({ type: 'slice', sides: ['top', 'left'] });
+  });
+  it('parses a 四字熟語 with its blanks and decoys', () => {
+    expect(parseLine('J 匍匐前進 ほふくぜんしん 0,1 葡 萄 蔔')).toMatchObject({ type: 'yoji', prompt: '匍匐前進', reading: 'ほふくぜんしん', blanks: [0, 1], answer: '匍匐', kanji: ['葡', '萄', '蔔'] });
+  });
+  it('puts hand-picked trap kana first among the tile decoys', () => {
+    expect(kanaDecoys('いちだんらく', new Set(['いちだんらく', 'ひとだんらく']), 's', ['ひ', 'と']).slice(0, 2)).toEqual(['ひ', 'と']);
+  });
+});

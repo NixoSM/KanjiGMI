@@ -1,5 +1,5 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
-import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, worthTable, MAX_TILES } from '../../shared/rules';
+import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
 import { glyph, lineGlyphs, makeRng, wipe, type Rng } from './glyphs';
 
@@ -39,6 +39,10 @@ export function makeState(item: Item, index: number, rnd: Rng, hard = false): QS
     const len = [...item.answer].length;
     return { seed, tiles: shuffle([...item.answer, ...kakiPool(item).slice(0, Math.max(0, kakiTiles(index) - len))], rnd) };
   }
+  if (item.type === 'yoji') {
+    const len = [...item.answer].length;
+    return { seed, tiles: shuffle([...item.answer, ...(item.kanji ?? []).slice(0, Math.max(0, yojiTiles(len) - len))], rnd) };
+  }
   if (isTyped(index, item.type, hard)) return { seed, typed: true };
   const len = [...item.answer].length;
   const extra = Math.max(0, Math.min(kanaExtra(index), MAX_TILES - len, item.decoys.length));
@@ -73,7 +77,14 @@ function wipes(item: Item): { side: Side; keep: number }[] {
   let h = 0;
   for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const keep = item.band <= 4 ? 18 : 15;
-  return [...item.prompt].map((_, k) => ({ side: SIDES[(h + k) % 4], keep }));
+  const chars = [...item.prompt], stem = chars.length - [...(item.okuri ?? '')].length;
+  // the given okurigana is never erased
+  return chars.map((_, k) => ({ side: item.sides?.[k] ?? SIDES[(h + k) % 4], keep: k >= stem ? 32 : keep }));
+}
+
+/** The given okurigana, for the board (dimmed at the word's end) and the answer row (printed after it). */
+function okuriView(item: Item, rnd: Rng): Pick<QuestionView, 'okuri'> {
+  return item.okuri ? { okuri: { n: [...item.okuri].length, g: lineGlyphs(item.okuri, rnd) } } : {};
 }
 
 /**
@@ -103,7 +114,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
   const options = [item.answer, ...item.decoys];
   const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(options[w], rnd) }));
   // hard mode and the hardest typed questions (bands 7–8) keep the kana count to themselves
-  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length };
+  const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length, ...okuriView(item, rnd) };
   switch (item.type) {
     case 'yomi':
       return { ...base, ...reading, layout: 'line', lines: [lineGlyphs(item.prompt, rnd)] };
@@ -134,6 +145,12 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
       return { ...base, input: 'choices', layout: item.hub!.length === 8 ? 'hub8' : 'hub4', lines: item.hub!.map((w) => [...w].map((ch) => (ch === '□' ? null : glyph(ch, rnd)))), choices };
     case 'radical':
       return { ...base, input: 'choices', layout: 'radical', lines: [], parts: item.parts!.map((p) => ({ g: glyph(p, rnd), slot: item.slot! })), choices };
+    case 'yoji': {
+      // the four characters with their blanks; with every one blank, the reading goes on top
+      const blanks = new Set(item.blanks ?? []);
+      const cells = [...item.prompt].map((ch, i) => (blanks.has(i) ? null : glyph(ch, rnd)));
+      return { ...base, input: 'tiles', layout: 'yoji', lines: [cells], ...(blanks.size === 4 ? { readingLine: lineGlyphs(item.reading ?? '', rnd) } : {}), tiles, answerLen: blanks.size };
+    }
     case 'explode': {
       const at = scatter(item.parts!.length, item.split ?? Math.ceil(item.parts!.length / 2), rnd);
       return { ...base, ...reading, layout: 'explode', lines: [], pieces: item.parts!.map((p, i) => ({ g: glyph(p, rnd), ...at[i] })) };
@@ -170,7 +187,11 @@ export function isCorrect(item: Item, st: QState, sub: Submission): boolean {
     const m = typeof sub.choice === 'string' ? /^c(\d)$/.exec(sub.choice) : null;
     return !!m && st.choices[Number(m[1])] === 0;
   }
-  if (st.typed) return typeof sub.typed === 'string' && matchesReading(sub.typed, item.answers ?? [item.answer]);
+  if (st.typed) {
+    // a typed reading counts with or without the given okurigana (おもんばか or おもんばかる)
+    const stems = item.answers ?? [item.answer];
+    return typeof sub.typed === 'string' && matchesReading(sub.typed, item.okuri ? [...stems, ...stems.map((a) => a + item.okuri)] : stems);
+  }
   const tiles = sub.tiles;
   if (!Array.isArray(tiles) || tiles.length !== [...item.answer].length || new Set(tiles).size !== tiles.length) return false;
   const chars = tiles.map((id) => {

@@ -1,3 +1,5 @@
+import type { Glyph } from '../../shared/types';
+import { paintGlyph } from './board';
 /**
  * The answer sheet for typed questions: a strip of exam paper with the kana written in pencil.
  * Drawn on a canvas (fillText), never as page text, like everything else the player answers into.
@@ -6,7 +8,10 @@ export const PAPER = '#f2ead6', RULE = '#9fb7c9', MARGIN = '#d9827a', PENCIL = '
 
 export function sheetFont(px: number) { return `${px}px "DotGothic16", monospace`; }
 
-export function paintSheet(cv: HTMLCanvasElement, kana: string, rest: string, caretOn: boolean): void {
+/** Printed ink: the okurigana that comes already written on the answer sheet. */
+export const PRINTED = '#2f6ea3';
+
+export function paintSheet(cv: HTMLCanvasElement, kana: string, rest: string, caretOn: boolean, printed: Glyph[] = []): void {
   const ctx = cv.getContext('2d')!;
   const W = cv.width, H = cv.height;
   ctx.fillStyle = PAPER;
@@ -25,7 +30,7 @@ export function paintSheet(cv: HTMLCanvasElement, kana: string, rest: string, ca
   let size = Math.round(H * 0.58);
   const room = W - mx - H * 0.5;
   ctx.font = sheetFont(size);
-  const width = () => ctx.measureText(kana).width + ctx.measureText(rest).width * 0.8 + size * 0.6;
+  const width = () => ctx.measureText(kana).width + ctx.measureText(rest).width * 0.8 + size * 0.6 + printed.length * size * 1.1;
   while (size > 10 && width() > room) { size -= 1; ctx.font = sheetFont(size); }
   const base = Math.round(H * 0.76);
   let x = mx + Math.round(H * 0.25);
@@ -43,4 +48,7 @@ export function paintSheet(cv: HTMLCanvasElement, kana: string, rest: string, ca
     ctx.fillStyle = PENCIL;
     ctx.fillRect(Math.round(x + 3), base - size, Math.max(2, px * 2), Math.round(size * 1.05));
   }
+  // the given okurigana, printed on the form right after what the player writes
+  const s = size / 32;
+  printed.forEach((g, i) => paintGlyph(ctx, g, Math.round(x + size * 0.3 + i * size * 1.06), Math.round(base - size * 0.95), s, PRINTED));
 }

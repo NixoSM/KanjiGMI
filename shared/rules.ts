@@ -32,9 +32,17 @@ export function kakiTiles(index: number): number {
 }
 
 const PICK = new Set<QType>(['kaki', 'fill', 'hub', 'radical']);
-/** Reading recall needs no more than 30 s; common-kanji picks get 2 min. */
+/** Reading recall needs no more than 30 s; common-kanji picks get 2 min; a 四字熟語 90 s. */
 export function limitSec(type: QType): number {
-  return PICK.has(type) ? 120 : 30;
+  return type === 'yoji' ? 90 : PICK.has(type) ? 120 : 30;
+}
+
+/**
+ * Tiles on a 四字熟語 board, its own blanks included: fewer as the blanks grow, since the order is hard enough.
+ * With every character blank the reading is on the board, so the pool grows again, full of homophones.
+ */
+export function yojiTiles(blanks: number): number {
+  return blanks <= 2 ? 8 : blanks === 3 ? 5 : 12;
 }
 
 export const FLAT_MS = 5000;

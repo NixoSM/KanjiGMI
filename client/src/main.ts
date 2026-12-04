@@ -227,7 +227,7 @@ function paintTypedSheet() {
   if (w && (sheet.width !== w || sheet.height !== h)) { sheet.width = w; sheet.height = h; }
   // kanji the keyboard committed are shown as written, so the player sees what to fix
   if (typedState.bad) paintSheet(sheet, '', typedState.raw, false);
-  else paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn && document.activeElement === answerbox);
+  else paintSheet(sheet, typedState.kana, typedState.rest, !busy && blinkOn && document.activeElement === answerbox, q?.okuri?.g);
 }
 
 /** Matching on the board: a tap on a word, a reading or its dot picks it up or joins it. */
@@ -295,7 +295,7 @@ function showQuestion(next: QuestionView) {
   $('#choices').classList.toggle('grid', nChoices > 8);
   $('#choices').style.setProperty('--cols', String(Math.ceil(nChoices / 2)));
   // kanji tiles (build the word) sit in two rows like the choices; kana tiles keep one long row
-  const kanjiTiles = q.type === 'kaki' && !!q.tiles;
+  const kanjiTiles = (q.type === 'kaki' || q.type === 'yoji') && !!q.tiles;
   $('#tiles').classList.toggle('kanji', kanjiTiles);
   $('#tiles').classList.toggle('many', !kanjiTiles && (q.tiles?.length ?? 0) > 9);
   $('#tiles').style.setProperty('--cols', String(Math.ceil((q.tiles?.length ?? 0) / 2)));

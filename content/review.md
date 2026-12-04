@@ -64,6 +64,8 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b1-058 [explode] 字体 = 宀+子+亻+本 → **じたい** (decoys: し り だ げ の れ ゅ)
 - b1-059 [match] 太刀=たち 早速=さっそく 春雨=はるさめ → **** (decoys: )
 - b1-060 [match] 外道=げどう 作物=さくもつ 有無=うむ → **** (decoys: )
+- b1-061 [fill] 敷□ (ふせつ) → **設** (decoys: 切 殺 折 雪 接 説 節 役 投 段 穀 世 新 愛 唱)
+- b1-062 [yomi] 一段落 → **いちだんらく** (decoys: ひ と た り)
 
 ## Band 2
 
@@ -127,6 +129,8 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b2-058 [explode] 明暗 = 日+月+日+立+日 → **めいあん** (decoys: ぬ う り つ し よ)
 - b2-059 [match] 供養=くよう 祝詞=のりと 留守=るす → **** (decoys: )
 - b2-060 [match] 久遠=くおん 反故=ほご 建立=こんりゅう → **** (decoys: )
+- b2-061 [kaki] たづな 「馬の―を引く」 ⚑ check the phrase excludes every decoy → **手綱** (decoys: 手網 手縄 田綱 手繋)
+- b2-062 [yoji] 臥薪嘗胆 → **嘗** (decoys: )
 
 ## Band 3
 
@@ -190,6 +194,8 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-058 [explode] 解明 = 角+刀+牛+日+月 → **かいめい** (decoys: り が ぬ ば ゅ た)
 - b3-059 [explode] 銀河 = 金+艮+氵+可 → **ぎんが** (decoys: き か う つ ど ら ほ)
 - b3-060 [match] 寄席=よせ 言質=げんち 法度=はっと → **** (decoys: )
+- b3-061 [yomi] 一献 → **いっこん** (decoys: け う ご つ づ り)
+- b3-062 [match] 下情=かじょう 市井=しせい 異形=いぎょう → **** (decoys: )
 
 ## Band 4
 
@@ -253,6 +259,8 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b4-058 [explode] 誓約 = 扌+斤+言+糸+勺 → **せいやく** (decoys: ぜ ぐ り ゃ み そ)
 - b4-059 [explode] 結婚 = 糸+吉+女+昏 → **けっこん** (decoys: つ づ げ う に ご)
 - b4-060 [match] 成就=じょうじゅ 精進=しょうじん 功徳=くどく → **** (decoys: )
+- b4-061 [slice] 窯業 → **ようぎょう** (decoys: き ん つ ゅ ぐ)
+- b4-062 [bunyomi] 大家と【店子】の付き合いはもう長い。 → **たなこ** (decoys: て ん だ ご に わ ぴ)
 
 ## Band 5
 
@@ -346,6 +354,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-088 [explode] 休憩 = 亻+木+舌+自+心 → **きゅうけい** (decoys: ょ ぎ り ゆ さ)
 - b5-089 [explode] 濃霧 = 氵+農+雨+矛+攵+力 → **のうむ** (decoys: つ ょ ゅ ん や れ こ)
 - b5-090 [explode] 鑑賞 = 金+監+尚+貝 → **かんしょう** (decoys: ゅ つ じ よ が)
+- b5-091 [yomi] 生半 → **なまなか** (decoys: は ん が い せ る)
+- b5-092 [yoji] 匍匐前進 → **匍匐** (decoys: ) ⚠ WARN missing 匍匐前進
+- b5-093 [bunyomi] 悪い仲間が彼を【唆し】た。 → **そそのか** (decoys: ぞ が ば ぺ け ら)
 
 ## Band 6
 
@@ -439,6 +450,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b6-088 [explode] 嘲笑 = 口+朝+竹+夭 → **ちょうしょう** (decoys: ん よ つ じ)
 - b6-089 [explode] 醜態 = 酉+鬼+能+心 → **しゅうたい** (decoys: ょ ん だ つ り)
 - b6-090 [explode] 硫酸 = 石+㐬+酉+夋 → **りゅうさん** (decoys: つ ざ い き ち)
+- b6-091 [yomi] 慮る → **おもんばか** (decoys: う は が ず む) ⚠ reading おもんぱかる is not a known reading of 慮る (おもんばかる)
+- b6-092 [explode] 反駁 = 厂+又+馬+爻 → **はんばく** (decoys: ぐ ぱ う ほ わ ぽ)
+- b6-093 [slice] 間遠 → **まどお** (decoys: と ぎ ら や な ご ゃ)
 
 ## Band 7
 
@@ -532,6 +546,9 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-088 [explode] 蠱惑 = 虫+虫+虫+皿+或+心 → **こわく** (decoys: れ に ぐ ね ご ら ぽ)
 - b7-089 [explode] 霹靂 = 雨+辟+雨+歴 → **へきれき** (decoys: ぎ ぺ さ ね べ わ) ⚠ WARN missing 霹靂 (reading not dictionary-checked)
 - b7-090 [explode] 轟音 = 車+車+車+立+日 → **ごうおん** (decoys: こ ゅ ょ つ ど ほ)
+- b7-091 [yoji] 三位一体 → **三位一体** (decoys: )
+- b7-092 [yomi] 這々の体 → **ほうほうのてい** (decoys: は ん ょ ぽ) ⚠ WARN missing 這々の体 (reading not dictionary-checked)
+- b7-093 [slice] 蔑ろ → **ないがし** (decoys: か り じ べ あ え)
 
 ## Band 8
 
@@ -625,3 +642,6 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-088 [explode] 喧囂 = 口+宣+口+口+頁+口+口 → **けんごう** (decoys: げ こ ゅ ょ つ ざ) ⚠ WARN missing 喧囂 (reading not dictionary-checked)
 - b8-089 [explode] 鬱蒼 = 林+缶+冖+鬯+彡+艹+倉 → **うっそう** (decoys: つ ゅ ぞ づ ょ ん)
 - b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ)
+- b8-091 [bunyomi] 祖父は昔ながらの【職人気質】で頑固だ。 → **しょくにんかたぎ** (decoys: き つ が う) ⚠ WARN missing 職人気質 (reading not dictionary-checked)
+- b8-092 [slice] 犇めく → **ひし** (decoys: じ ぴ び だ ほ い や る)
+- b8-093 [yomi] 美人局 → **つつもたせ** (decoys: っ づ う ぜ だ)

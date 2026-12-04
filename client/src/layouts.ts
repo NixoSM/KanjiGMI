@@ -15,7 +15,7 @@ const G = 32, ADV = 34, SLOT = 40;
 /** CSS px per glyph pixel. Desktop values are multiples of the stage unit `--u`. */
 export function boardScale(layout: Layout, mode: 'desktop' | 'mobile'): number {
   if (mode === 'desktop') return layout === 'hub8' ? 1.5 : layout === 'hub4' ? 1.75 : 2;
-  return layout === 'sentence' || layout === 'match' ? 1 : layout === 'hub4' || layout === 'hub8' || layout === 'fill' ? 1.25 : 1.5;
+  return layout === 'sentence' || layout === 'match' ? 1 : layout === 'hub4' || layout === 'hub8' || layout === 'fill' || layout === 'yoji' ? 1.25 : 1.5;
 }
 
 /** A row of glyph boxes for `glyphs`, centred on `cx`, with null cells left out. */
@@ -39,7 +39,7 @@ export const SLOTS_BELOW = new Set<Layout>(['slice', 'explode']);
 export const BELOW = 44;
 
 /** Glyph-pixel width of the answer: the longest choice. */
-const answerChars = (v: QuestionView) => Math.max(1, ...(v.choices ?? []).map((c) => c.g.length));
+const answerChars = (v: QuestionView) => Math.max(1, v.tiles ? v.answerLen ?? 0 : 0, ...(v.choices ?? []).map((c) => c.g.length));
 
 /**
  * `revealed`: a figure puzzle (radical, slice, explode) shows the real kanji in place of the puzzle,
@@ -71,7 +71,8 @@ function puzzleBoxes(v: QuestionView, widthGp: number): Box[] {
       const n = v.slices!.length, step = G + 12, x0 = Math.round(cx - (n * step - 12) / 2), out: Box[] = [];
       v.slices!.forEach((s, k) => {
         const x = x0 + k * step, y = 2, gone = G - s.keep;
-        out.push({ kind: 'smear', ref: `smear.${k}`, ...(s.side === 'top' ? { x, y: y + s.keep, w: G, h: gone }
+        // given okurigana is never wiped: no smear
+        if (gone > 0) out.push({ kind: 'smear', ref: `smear.${k}`, ...(s.side === 'top' ? { x, y: y + s.keep, w: G, h: gone }
           : s.side === 'bottom' ? { x, y, w: G, h: gone }
           : s.side === 'left' ? { x: x + s.keep, y, w: gone, h: G }
           : { x, y, w: gone, h: G }) });
@@ -161,6 +162,19 @@ function puzzleBoxes(v: QuestionView, widthGp: number): Box[] {
         const y = i * rowH;
         out.push({ kind: 'box', x: rdot, y: y + 12, w: DOT, h: DOT, ref: `dot.${r.id}` });
         r.g.forEach((_, c) => out.push({ kind: 'glyph', x: rx + c * ADV, y, w: G, h: G, ref: `pairs.right.${i}.${c}` }));
+      });
+      return out;
+    }
+    case 'yoji': {
+      // the four characters in a row of boxes; blanks are dashed answer boxes `answer.k`, filled left to right.
+      // With every character blank, the reading sits on top.
+      const reading = v.readingLine ? run('readingLine', v.readingLine.length, cx, 0) : [];
+      const word = v.lines[0], y = v.readingLine ? G + 10 : 0;
+      const x0 = Math.round(cx - (word.length * (SLOT + 4) - 4) / 2), out: Box[] = [...reading];
+      let k = 0;
+      word.forEach((g, i) => {
+        const x = x0 + i * (SLOT + 4);
+        out.push(g === null ? { kind: 'box', x, y, w: SLOT, h: SLOT, ref: `answer.${k++}` } : { kind: 'glyph', x: x + 4, y: y + 4, w: G, h: G, ref: `lines.0.${i}` });
       });
       return out;
     }

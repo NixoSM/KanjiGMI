@@ -1,7 +1,7 @@
 /** Bits per side of a glyph bitmap. */
 export const GLYPH_RES = 64;
 
-export type QType = 'yomi' | 'bunyomi' | 'slice' | 'match' | 'kaki' | 'fill' | 'hub' | 'radical' | 'explode';
+export type QType = 'yomi' | 'bunyomi' | 'slice' | 'match' | 'kaki' | 'fill' | 'hub' | 'radical' | 'explode' | 'yoji';
 export type InputMode = 'tiles' | 'choices' | 'typed' | 'match';
 export type Slot = 'left' | 'right' | 'top' | 'bottom' | 'enclose' | 'hang' | 'wrap';
 export type Band = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -39,6 +39,14 @@ export interface Item {
   decoys: string[];
   /** kaki: decoy kanji mixed with the answer's own kanji on the tiles, ranked */
   kanji?: string[];
+  /** yomi/bunyomi/slice: kana that end the word and are given, not asked (慮る: る); `answer` is the stem before them */
+  okuri?: string;
+  /** yoji: which of the four characters are blank (0-based); `answer` is the blank characters in order */
+  blanks?: number[];
+  /** readings the dictionary lists but the game counts as the classic misreading (一段落: ひとだんらく); never accepted */
+  wrong?: string[];
+  /** slice: which part of each character survives the eraser, overriding the default rotation */
+  sides?: Side[];
   note?: string;
 }
 
@@ -72,6 +80,8 @@ export interface QuestionView {
   contextLine?: (Glyph | null)[];
   /** fill: the word's reading */
   readingLine?: Glyph[];
+  /** the given okurigana: painted dim at the end of the word (the last `okuri.n` glyphs of the word) and printed after the answer */
+  okuri?: { n: number; g: Glyph[] };
   /** local end-to-end tests only (E2E=1): the correct submission */
   _e2e?: Submission;
 }
@@ -79,7 +89,7 @@ export interface QuestionView {
 /** Which part of a sliced kanji survives the eraser. */
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 
-export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode';
+export type Layout = 'line' | 'sentence' | 'slice' | 'match' | 'fill' | 'hub4' | 'hub8' | 'radical' | 'explode' | 'yoji';
 
 /** What the client posts as an answer (besides runId and index). */
 export interface Submission { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][]; giveUp?: boolean }

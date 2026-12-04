@@ -26,6 +26,7 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
   hub: { ja: '□に共通して入る漢字は', en: 'one kanji fits every box' },
   radical: { ja: '□に共通して入る部首は', en: 'one piece fits every box' },
   explode: { ja: '部品から熟語を組み立てて読め', en: 'rebuild the word, then read it' },
+  yoji: { ja: '四字熟語を完成させよ', en: 'complete the four-kanji idiom' },
 };
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -79,6 +80,7 @@ const HINT: Partial<Record<QType, Pair>> = {
   fill: { ja: '読みに合う一字', en: 'one kanji, to match the reading' },
   radical: { ja: '四つの□に同じ部品が入る', en: 'the same piece goes in all four boxes' },
   match: { ja: 'ことばと読みをタップ（キー１〜３・４〜６）', en: 'tap a word, then its reading (keys 1-3, 4-6)' },
+  yoji: { ja: '空いた□を左から順に埋める', en: 'fill the boxes from left to right' },
 };
 /** The line under the board. `typed`: the answer is typed (Q10 onwards). */
 export const hintFor = (type: QType, n: number | undefined, typed = false) => {
