@@ -73,7 +73,7 @@ export interface QuestionView {
   /** explode: the pieces of both kanji mixed on one field (layout units) */
   pieces?: { g: Glyph; x: number; y: number; s: 1 | 2 }[];
   /** radical: leftover parts and where the radical goes */
-  parts?: { g: Glyph; slot: Slot }[];
+  parts?: { g: Glyph; slot: Slot; size?: number }[];
   /** match: words on the left, shuffled readings on the right */
   pairs?: { left: { id: string; g: Glyph[] }[]; right: { id: string; g: Glyph[] }[] };
   /** kaki: the context phrase, null where the word goes */

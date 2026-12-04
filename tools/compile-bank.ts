@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import type { Item, Band, Slot, Side } from '../shared/types';
+import { RADICAL_HOSTS, isRadicalSlot } from '../shared/radicals';
 
 type Parsed = Omit<Item, 'id' | 'band' | 'decoys'> & { decoys?: string[]; hint?: string[] };
 
@@ -150,14 +151,18 @@ export function fillDecoys(prompt: string, answer: string, onyomi: Map<string, s
 }
 
 
-/** Radicals offered against the right one. */
+/** A radical's position has fewer radicals than a pick has decoys: 8 is enough for 9 options. */
+export const MIN_RADICAL_DECOYS = 8;
+/** Radicals offered against the right one (positions without a host table). */
 export const RADICAL_POOL = [...'氵扌亻忄艹辶木口日月火土金糸言貝門雨竹宀广疒彳阝刂攵冫礻衤王石目田禾米女子山弓車馬魚鳥虫犭灬心手足'];
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
 /** `n` radicals that, added to any of the parts, never spell some other kanji. */
-export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7): string[] {
+export function radicalDecoys(parts: string[], answer: string, comps: Map<string, Set<string>>, seed: string, n = 7, slot?: Slot): string[] {
   const r = rng(seed), out: string[] = [];
-  for (const d of shuffle(RADICAL_POOL, r)) {
+  // only radicals that sit where the answer sits (へん against へん), drawn as radicals
+  const pool = isRadicalSlot(slot) ? Object.keys(RADICAL_HOSTS[slot]) : RADICAL_POOL;
+  for (const d of shuffle(pool, r)) {
     if (out.length >= n) break;
     if (d === answer) continue;
     let bad = false;
@@ -170,7 +175,7 @@ export function radicalDecoys(parts: string[], answer: string, comps: Map<string
     }
     if (!bad) out.push(d);
   }
-  if (out.length < n) throw new Error('not enough radical decoys for ' + answer);
+  if (out.length < Math.min(n, MIN_RADICAL_DECOYS)) throw new Error('not enough radical decoys for ' + answer);
   return out;
 }
 
@@ -261,7 +266,7 @@ export function compileBand(band: Band, src: string, readings: Map<string, Set<s
     } else if (extras && p.type === 'fill' && !decoys.length) {
       decoys = fillDecoys(p.prompt, p.answer, new Map([...extras.onyomi].filter(([k]) => near(k))), (w) => readings.has(w), id, PICK_DECOYS, extras.components);
     } else if (extras && p.type === 'radical' && !decoys.length) {
-      decoys = radicalDecoys(p.parts!, p.answer, extras.components, id, PICK_DECOYS);
+      decoys = radicalDecoys(p.parts!, p.answer, extras.components, id, PICK_DECOYS, p.slot);
     } else if (extras && p.type === 'kaki') {
       kanji = kakiKanji(p.answer, p.prompt, decoys, extras.onyomi, extras.components, readings, id, KAKI_KANJI, near);
     }

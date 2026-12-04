@@ -1,7 +1,9 @@
 import type { Item, QuestionView, Glyph, Submission, Side } from '../../shared/types';
 import { limitSec, isTyped, kanaExtra, choiceCount, kakiTiles, yojiTiles, worthTable, MAX_TILES } from '../../shared/rules';
 import { matchesReading, toRomaji } from '../../shared/romaji';
-import { glyph, lineGlyphs, makeRng, wipe, type Rng } from './glyphs';
+import { glyph, lineGlyphs, makeRng, wipe, hasGlyph, radicalSplit, cutRadical, centerInk, type Rng } from './glyphs';
+import { radicalHost, isRadicalSlot } from '../../shared/radicals';
+import { GLYPH_RES } from '../../shared/types';
 
 /** The private part of a question: which tile id is which character, which choice is right. */
 export interface QState {
@@ -105,6 +107,30 @@ function scatter(n: number, split: number, rnd: Rng): { x: number; y: number; s:
   return out;
 }
 
+/**
+ * A radical as it looks inside a kanji (釒, ⺮), cut out of its host and centred on the tile.
+ * A radical with no host for this position (an old loaded item) is drawn whole.
+ */
+function radicalGlyphs(item: Item, radical: string, rnd: Rng): Glyph[] {
+  const host = radicalHost(item.slot, radical);
+  if (!host || !hasGlyph(host) || !isRadicalSlot(item.slot)) return lineGlyphs(radical, rnd);
+  const g = glyph(host, rnd);
+  return [centerInk(cutRadical(g, item.slot, radicalSplit(g, item.slot), true))];
+}
+
+/**
+ * Each whole kanji with its radical erased, the rest left where it sits, so the gap shows the
+ * kanji is unfinished; `size` (layout units) is how much of the cell the radical took.
+ */
+function radicalParts(item: Item, rnd: Rng): NonNullable<QuestionView['parts']> {
+  const slot = item.slot!;
+  if (!isRadicalSlot(slot) || !item.wholes?.every(hasGlyph)) return item.parts!.map((p) => ({ g: glyph(p, rnd), slot }));
+  return item.wholes.map((w) => {
+    const g = glyph(w, rnd), size = radicalSplit(g, slot);
+    return { g: cutRadical(g, slot, size, false), slot, size: Math.round((size * 32) / GLYPH_RES) };
+  });
+}
+
 /** What the player sees: glyph bitmaps and opaque ids only. */
 export function render(item: Item, index: number, st: QState, remainingMs: number, hard = false): QuestionView {
   const rnd = makeRng(st.seed);
@@ -112,7 +138,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
   const base = { index, band: item.band, type: item.type, limitSec: limitSec(item.type), remainingMs, worth: worthTable(item.band, hard) };
   const tiles = st.tiles?.map((ch, i) => ({ id: `t${i}`, g: glyph(ch, rnd) }));
   const options = [item.answer, ...item.decoys];
-  const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: lineGlyphs(options[w], rnd) }));
+  const choices = st.choices?.map((w, k) => ({ id: `c${k}`, g: item.type === 'radical' ? radicalGlyphs(item, options[w], rnd) : lineGlyphs(options[w], rnd) }));
   // hard mode and the hardest typed questions (bands 7–8) keep the kana count to themselves
   const reading = { input: typed ? 'typed' as const : 'tiles' as const, tiles, answerLen: typed && (hard || item.band >= 7) ? undefined : [...item.answer].length, ...okuriView(item, rnd) };
   switch (item.type) {
@@ -144,7 +170,7 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
     case 'hub':
       return { ...base, input: 'choices', layout: item.hub!.length === 8 ? 'hub8' : 'hub4', lines: item.hub!.map((w) => [...w].map((ch) => (ch === '□' ? null : glyph(ch, rnd)))), choices };
     case 'radical':
-      return { ...base, input: 'choices', layout: 'radical', lines: [], parts: item.parts!.map((p) => ({ g: glyph(p, rnd), slot: item.slot! })), choices };
+      return { ...base, input: 'choices', layout: 'radical', lines: [], parts: radicalParts(item, rnd), choices };
     case 'yoji': {
       // the four characters with their blanks; with every one blank, the reading goes on top
       const blanks = new Set(item.blanks ?? []);

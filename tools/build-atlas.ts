@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { loadFont, buildAtlas, writeAtlas, hasGlyph } from './raster';
 import type { Item } from '../shared/types';
+import { RADICAL_HOSTS } from '../shared/radicals';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCharCode(a + i));
 export const BASE_CHARS = [
@@ -20,7 +21,9 @@ export function bankChars(dir = new URL('../content/bank/', import.meta.url).pat
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const font = loadFont();
-  const chars = [...new Set([...BASE_CHARS, ...bankChars()])].filter((c) => hasGlyph(font, c));
+  // every radical's host, so tiles can show a radical the way it looks inside a kanji
+  const hosts = Object.values(RADICAL_HOSTS).flatMap((m) => Object.values(m));
+  const chars = [...new Set([...BASE_CHARS, ...bankChars(), ...hosts])].filter((c) => hasGlyph(font, c));
   const atlas = buildAtlas(font, chars);
   writeAtlas(atlas, new URL('../worker/src/atlas.json', import.meta.url).pathname);
   console.log(`atlas: ${Object.keys(atlas).length} glyphs`);

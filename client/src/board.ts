@@ -189,6 +189,14 @@ export function paintBoard(cv: HTMLCanvasElement, s: BoardState, gp: number, bli
 type BoxFn = (x: number, y: number, size: number, style: 'solid' | 'dash' | 'dim') => void;
 type SlotsFn = (n: number | undefined, y: number) => { x0: number; w: number; h: number };
 
+/** A dashed chalk frame of any shape (a radical's gap). */
+function dashRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gp: number) {
+  const t = Math.max(1, Math.round(gp * 1.5)), seg = Math.max(2, Math.round(3 * gp));
+  ctx.fillStyle = CHALK;
+  for (let i = 0; i < w; i += seg * 2) { const len = Math.min(seg, w - i); ctx.fillRect(x + i, y, len, t); ctx.fillRect(x + i, y + h - t, len, t); }
+  for (let i = 0; i < h; i += seg * 2) { const len = Math.min(seg, h - i); ctx.fillRect(x, y + i, t, len); ctx.fillRect(x + w - t, y + i, t, len); }
+}
+
 function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: number, gp: number, blinkOn: boolean, box: BoxFn, slots: SlotsFn) {
   const { q } = s;
   const { boxes, ox, oy } = boxFrame(q, W, H, gp, !!s.reveal?.figure);
@@ -261,7 +269,10 @@ function paintBoxed(ctx: CanvasRenderingContext2D, s: BoardState, W: number, H: 
     // a 四字熟語 has one box per blank (`answer.k`), filled in order; every other layout has one box
     const k = ref.startsWith('answer.') ? Number(ref.slice(7)) : 0;
     const g = shown[k];
-    if (!s.reveal) box(X(b.x), Y(b.y), b.w * gp, g ? 'solid' : k === shown.length && blinkOn ? 'dash' : 'dim');
+    if (ref.startsWith('slot.') && b.w !== b.h) {
+      // a radical's gap: a dashed frame the shape of the missing piece, drawn tight to the kanji
+      if (!s.reveal) dashRect(ctx, X(b.x), Y(b.y), b.w * gp, b.h * gp, gp);
+    } else if (!s.reveal) box(X(b.x), Y(b.y), b.w * gp, g ? 'solid' : k === shown.length && blinkOn ? 'dash' : 'dim');
     if (g) paintGlyph(ctx, g, X(b.x + 4), Y(b.y + 4), gp, ink);
     if (ref === 'answer') mark = { x: X(b.x), y: Y(b.y), w: b.w * gp, h: b.h * gp };
     if (ref.startsWith('answer.')) {

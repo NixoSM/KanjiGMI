@@ -113,6 +113,7 @@ export const T = {
   gaveUp: { ja: 'あきらめるの？', en: 'Giving up already?' },
   hardOff: { ja: 'ハードモード：オフ', en: 'Hard mode: off' },
   hardOn: { ja: 'ハードモード：オン', en: 'Hard mode: on' },
+  nextIn: { ja: '次の問題まで', en: 'New questions in' },
   hardHelp: { ja: '読みは一問目から全部入力、文字数のヒントなし。正解の点数は1.15倍', en: 'Type every reading from question 1, with no letter count. Correct answers score ×1.15' },
   hardLocked: { ja: '今日の挑戦はもう始まっています', en: "Today's run has already started" },
   clubPre: { ja: '日本語でビジュアルノベルを読むのが好きなら、', en: 'If you love reading visual novels in Japanese, join ' },

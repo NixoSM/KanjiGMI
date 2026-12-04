@@ -51,6 +51,8 @@ export function layoutBoxes(v: QuestionView, widthGp: number, revealed = false):
   const fig = (i: number, x: number, y: number): Box => ({ kind: 'glyph', x: Math.round(x), y: Math.round(y), w: G, h: G, ref: `figure.${i}` });
   if (v.layout === 'slice') return boxes.filter((b) => b.kind !== 'smear').map((b) => ({ ...b, ref: `figure.${b.ref!.split('.')[1]}` }));
   if (v.layout === 'radical') {
+    // the whole kanji takes the place of its erased version, at the same size
+    if (v.parts!.every((p) => p.size !== undefined)) return boxes.filter((b) => b.ref?.startsWith('parts.')).map((b) => ({ ...b, ref: `figure.${b.ref!.split('.')[1]}` }));
     return v.parts!.map((_, i) => {
       const cell = boxes.filter((b) => b.ref === `slot.${i}` || b.ref === `parts.${i}`), e = extent(cell), y0 = Math.min(...cell.map((b) => b.y));
       return fig(i, e.x0 + (e.w - G) / 2, y0 + (e.h - y0 - G) / 2);
@@ -122,6 +124,18 @@ function puzzleBoxes(v: QuestionView, widthGp: number): Box[] {
       // four characters missing the same piece: each part sits beside a dashed box where the piece goes
       const out: Box[] = [];
       const parts = v.parts!;
+      if (parts.every((p) => p.size !== undefined)) {
+        // each kanji drawn where it sits, its radical erased; the dashed box covers exactly the gap
+        const S = 44, gap = 16, total = 4 * S + 3 * gap, x0 = Math.round(cx - total / 2);
+        parts.forEach((p, i) => {
+          const x = x0 + i * (S + gap), k = Math.round((p.size! * S) / 32);
+          out.push({ kind: 'glyph', x, y: 0, w: S, h: S, ref: `parts.${i}` });
+          const r = p.slot === 'left' ? { x, y: 0, w: k, h: S } : p.slot === 'right' ? { x: x + S - k, y: 0, w: k, h: S }
+            : p.slot === 'top' ? { x, y: 0, w: S, h: k } : { x, y: S - k, w: S, h: k };
+          out.push({ kind: 'box', ...r, ref: `slot.${i}` });
+        });
+        return out;
+      }
       const horiz = (s: string) => s !== 'top' && s !== 'bottom' && s !== 'wrap';
       const cellW = horiz(parts[0].slot) ? SLOT + G + 2 : SLOT;
       const cellH = horiz(parts[0].slot) ? SLOT : SLOT + G + 2;

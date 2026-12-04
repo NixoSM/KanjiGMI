@@ -90,3 +90,9 @@ export function dayOk(types: QType[]): boolean {
   if (types.slice(9).filter((t) => READING.has(t)).length < 8) return false;
   return types.every((t, i) => t !== 'match' || i <= 7);
 }
+
+/** When the next day's questions open (04:00 JST), as epoch ms. */
+export function nextRollover(now: number): number {
+  const DAY = 86400_000, shift = (9 - 4) * 3600_000;
+  return Math.floor((now + shift) / DAY) * DAY + DAY - shift;
+}

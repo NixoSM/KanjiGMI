@@ -22,6 +22,7 @@ export function makeRng(seed?: number): Rng {
 const b64d = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64e = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const set = (b: Uint8Array, r: number, c: number, on: boolean) => { const m = 0x80 >> (c & 7); if (on) b[r * ROW + (c >> 3)] |= m; else b[r * ROW + (c >> 3)] &= ~m; };
+const get = (b: Uint8Array, r: number, c: number) => (b[r * ROW + (c >> 3)] >> (7 - (c & 7))) & 1;
 
 /**
  * The glyph for ch with fresh chalk noise, so identical characters never
@@ -63,6 +64,9 @@ export function glyph(ch: string, rnd: Rng): Glyph {
   return b64e(out);
 }
 
+/** Whether the atlas has ch (old loaded items may name radicals it lacks). */
+export const hasGlyph = (ch: string) => ATLAS[ch] !== undefined;
+
 export function lineGlyphs(text: string, rnd: Rng): Glyph[] {
   return [...text].map((ch) => glyph(ch, rnd));
 }
@@ -78,4 +82,49 @@ export function wipe(g: Glyph, side: Side, keep: number): Glyph {
     if (gone) set(b, r, c, false);
   }
   return b64e(b);
+}
+
+type Cut = 'left' | 'right' | 'top' | 'bottom';
+const SEARCH: Record<Cut, [number, number]> = { left: [0.2, 0.62], right: [0.38, 0.8], top: [0.15, 0.6], bottom: [0.4, 0.85] };
+
+/**
+ * Where a kanji's radical ends, in bits from the radical's edge: the middle of the emptiest run of
+ * columns (or rows) in the band where that radical's boundary usually falls.
+ */
+export function radicalSplit(g: Glyph, slot: Cut): number {
+  const b = b64d(g), horiz = slot === 'left' || slot === 'right';
+  const ink = (i: number) => { let n = 0; for (let j = 0; j < R; j++) n += get(b, horiz ? j : i, horiz ? i : j) ? 1 : 0; return n; };
+  const [a, z] = SEARCH[slot].map((f) => Math.round(f * R));
+  let min = Infinity;
+  const counts: number[] = [];
+  for (let i = a; i <= z; i++) { counts[i] = ink(i); min = Math.min(min, counts[i]); }
+  let best = [a, a], run = -1;
+  for (let i = a; i <= z + 1; i++) {
+    if (i <= z && counts[i] === min) { if (run < 0) run = i; }
+    else if (run >= 0) { if (i - run > best[1] - best[0]) best = [run, i]; run = -1; }
+  }
+  const at = Math.round((best[0] + best[1] - 1) / 2);
+  return slot === 'left' || slot === 'top' ? at + 1 : R - at;
+}
+
+/** Keeps the radical (`keepRadical`) or the rest of a kanji, given its radical's size in bits. */
+export function cutRadical(g: Glyph, slot: Cut, size: number, keepRadical: boolean): Glyph {
+  const b = b64d(g);
+  for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) {
+    const inRadical = slot === 'left' ? c < size : slot === 'right' ? c >= R - size : slot === 'top' ? r < size : r >= R - size;
+    if (inRadical !== keepRadical) set(b, r, c, false);
+  }
+  return b64e(b);
+}
+
+/** Moves the ink to the middle of the cell (a radical cut out of its host, shown on a tile). */
+export function centerInk(g: Glyph): Glyph {
+  const b = b64d(g);
+  let r0 = R, r1 = -1, c0 = R, c1 = -1;
+  for (let r = 0; r < R; r++) for (let c = 0; c < R; c++) if (get(b, r, c)) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+  if (r1 < 0) return g;
+  const dr = Math.round((R - 1 - r1 - r0) / 2), dc = Math.round((R - 1 - c1 - c0) / 2);
+  const out = new Uint8Array(b.length);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (get(b, r, c)) set(out, r + dr, c + dc, true);
+  return b64e(out);
 }
