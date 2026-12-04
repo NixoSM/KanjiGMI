@@ -209,6 +209,20 @@ body.mobile { min-height: 100dvh; }
 .desktop #langplate { left: calc(1290 * var(--u)); font-size: calc(18 * var(--u)); color: var(--sand); }
 .desktop #langplate:hover { color: var(--amber); }
 .mobile #langplate { display: none; }
+
+/* sound: on a desk the wall speaker in the scene is the switch; a phone gets its own button in the top bar */
+.soundbtn { cursor: pointer; border: 0; padding: 0; background: transparent; touch-action: manipulation; }
+.soundbtn svg { display: block; width: 100%; height: 100%; }
+.soundbtn .waves { fill: #694f62; }
+.soundbtn .mute { fill: #e83b3b; display: none; }
+.soundbtn.off .waves { display: none; }
+.soundbtn.off .mute { display: block; }
+.soundbtn:focus-visible { outline: 3px solid #4d9be6; outline-offset: 2px; }
+.desktop #soundplate { position: absolute; left: calc(84 * var(--u)); top: calc(30 * var(--u)); width: calc(66 * var(--u)); height: calc(42 * var(--u)); }
+.desktop #soundplate:hover { outline: calc(2 * var(--u)) dashed #f2e6d0; outline-offset: calc(2 * var(--u)); }
+.desktop #topbar .soundbtn, .mobile #soundplate { display: none; }
+.mobile #topbar .soundbtn { height: 32px; width: 44px; padding: 6px 8px; background: #e8e6dc; box-shadow: inset 0 0 0 2px var(--ink), inset 0 -4px 0 0 #9babb2; }
+.mobile #topbar .soundbtn .body, .mobile #topbar .soundbtn .waves { fill: var(--ink); }
 .mobile #topbar .langbtn { height: 32px; padding: 0 10px; font-size: 14px; color: var(--ink); background: #e8e6dc; box-shadow: inset 0 0 0 2px var(--ink), inset 0 -4px 0 0 #9babb2; }
 html[lang="en"] #duty { display: none; }
 html[lang="en"] .desktop #date { font-size: calc(22 * var(--u)); }

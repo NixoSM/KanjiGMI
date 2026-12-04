@@ -103,6 +103,8 @@ export const T = {
   start: { ja: 'はじめる', en: 'start' },
   langSwitch: { ja: 'English', en: '日本語' },
   langSwitchLabel: { ja: 'Switch to English', en: '日本語に切り替える' },
+  soundOn: { ja: '音：オン（押すと消音）', en: 'Sound on (click to mute)' },
+  soundOff: { ja: '音：オフ（押すと鳴る）', en: 'Sound off (click to unmute)' },
   kanaOnly: { ja: 'かなで書いてね（漢字は受けつけません）', en: 'Kana only: write the reading, not the kanji' },
   typeHint: { ja: 'ローマ字かかなで入力', en: 'typed in romaji or kana' },
   sheet: { ja: '解答用紙（ここに読みを入力）', en: 'answer sheet (type the reading here)' },
