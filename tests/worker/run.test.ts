@@ -255,6 +255,15 @@ describe('harder and fairer', () => {
     expect(a.json.next.worth).toEqual({ full: 15, base: 10, flatMs: 5000 });
   });
 
+  it('on rebuilt days pays by the slot, not by the word\'s kanji band', async () => {
+    const db = (env as any).DB as D1Database;
+    await db.prepare('UPDATE items SET data = ? WHERE id = ?').bind(JSON.stringify({ ...ITEMS[0], band: 8 }), ITEMS[0].id).run();
+    const { c, runId } = await started();
+    c.now += 5_000;
+    const a = await call(c, 'POST', '/api/run/answer', { runId, index: 0, ...(await rightAnswer(runId, ITEMS[0])) });
+    expect(a.json.gained).toBe(15);
+  });
+
   it('gives up: the answer is shown, no points, Sensei steps back', async () => {
     const { c, runId } = await started();
     await call(c, 'POST', '/api/run/answer', { runId, index: 0, ...(await rightAnswer(runId, ITEMS[0])) });

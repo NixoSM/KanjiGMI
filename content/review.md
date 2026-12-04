@@ -69,7 +69,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 
 ## Band 2
 
-- b2-001 [yomi] 重複 → **ちょうふく** (decoys: さ ぷ つ ん ぢ)
+- b2-001 [yomi] 重複 → **ちょうふく** (decoys: ゅ さ ぷ つ ん)
 - b2-002 [yomi] 田舎 → **いなか** (decoys: り が ま ざ ょ よ つ)
 - b2-003 [yomi] 迷子 → **まいご** (decoys: こ り ど あ わ る ゆ)
 - b2-004 [yomi] 素人 → **しろうと** (decoys: つ じ る ど ん ょ)
@@ -140,7 +140,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-004 [yomi] 体裁 → **ていさい** (decoys: き り ち で ざ か)
 - b3-005 [yomi] 割愛 → **かつあい** (decoys: り っ づ が う ぶ)
 - b3-006 [yomi] 素性 → **すじょう** (decoys: ず し つ よ ゅ ん)
-- b3-007 [yomi] 依存 → **いぞん** (decoys: う そ り ぎ ぐ す ぽ)
+- b3-007 [yomi] 依存 → **いぞん** (decoys: う そ り ぎ ぐ す ぽ) ⚠ reading いそん is not a known reading of 依存 (いぞん)
 - b3-008 [yomi] 吹聴 → **ふいちょう** (decoys: ぷ り ぢ ぶ つ)
 - b3-009 [yomi] 律儀 → **りちぎ** (decoys: さ ぢ き い ぶ そ ふ)
 - b3-010 [yomi] 普請 → **ふしん** (decoys: ぶ ぷ じ う ひ へ ら)
@@ -197,6 +197,25 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b3-061 [yomi] 一献 → **いっこん** (decoys: け う ご つ づ り)
 - b3-062 [match] 下情=かじょう 市井=しせい 異形=いぎょう → **** (decoys: )
 - b3-063 [radical] left 往 待 徒 徐 → **彳** (decoys: 車 矢 目 衤 礻 金 糸 火 骨 冫 禾 馬 足 方 石)
+- b3-064 [yoji] 一石二鳥 → **石** (decoys: )
+- b3-065 [yoji] 自業自得 → **業** (decoys: )
+- b3-066 [yoji] 以心伝心 → **伝** (decoys: )
+- b3-067 [yoji] 温故知新 → **故** (decoys: )
+- b3-068 [yoji] 半信半疑 → **疑** (decoys: )
+- b3-069 [yoji] 単刀直入 → **刀** (decoys: )
+- b3-070 [yoji] 絶体絶命 → **体** (decoys: )
+- b3-071 [yoji] 心機一転 → **機** (decoys: )
+- b3-072 [yoji] 無我夢中 → **夢** (decoys: )
+- b3-073 [yoji] 前代未聞 → **聞** (decoys: )
+- b3-074 [yoji] 異口同音 → **口** (decoys: )
+- b3-075 [yoji] 晴耕雨読 → **耕** (decoys: )
+- b3-076 [yoji] 頭寒足熱 → **寒** (decoys: )
+- b3-077 [match] 吹雪=ふぶき 雪崩=なだれ 息吹=いぶき → **** (decoys: )
+- b3-078 [radical] left 秒 科 秘 程 → **禾** (decoys: 土 月 糸 弓 魚 車 衤 山 舟 冫 忄 日 骨 牛 犭)
+- b3-079 [radical] right 政 故 救 教 → **攵** (decoys: 戈 頁 力 寸 卩 斗 彡 鳥 殳 隹 見 欠 斤 阝 刂)
+- b3-080 [radical] right 動 助 効 勉 → **力** (decoys: 見 鳥 斗 卩 寸 隹 戈 彡 攵 欠 頁 斤 殳 刂)
+- b3-081 [radical] bottom 思 想 念 意 → **心** (decoys: 女 石 大 手 糸 灬 皿 貝 衣)
+- b3-082 [radical] left 転 輪 軽 較 → **車** (decoys: 衤 方 氵 革 馬 女 彳 耳 米 目 弓 言 角 禾 糸) ⚠ WARN no components for part 圣
 
 ## Band 4
 
@@ -211,7 +230,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b4-009 [yomi] 相克 → **そうこく** (decoys: ぐ ぞ に ょ ご ん)
 - b4-010 [yomi] 赴任 → **ふにん** (decoys: ぷ う こ ぶ や そ な)
 - b4-011 [yomi] 鼓舞 → **こぶ** (decoys: ぷ ふ に ご る ゆ な ぼ)
-- b4-012 [yomi] 遺言 → **ゆいごん** (decoys: こ ゅ り う の る)
+- b4-012 [yomi] 遺言 → **ゆいごん** (decoys: こ ゅ り う の る) ⚠ reading いごん is not a known reading of 遺言 (ゆいごん)
 - b4-013 [slice] 好事家 → **こうずか** (decoys: ん ょ に す つ ゅ)
 - b4-014 [slice] 大仰 → **おおぎょう** (decoys: よ ゅ つ ん た)
 - b4-015 [slice] 遊山 → **ゆさん** (decoys: ゅ う き ち ざ ほ も)
@@ -262,6 +281,11 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b4-060 [match] 成就=じょうじゅ 精進=しょうじん 功徳=くどく → **** (decoys: )
 - b4-061 [slice] 窯業 → **ようぎょう** (decoys: き ん つ ゅ ぐ)
 - b4-062 [bunyomi] 大家と【店子】の付き合いはもう長い。 → **たなこ** (decoys: て ん だ ご に わ ぴ)
+- b4-063 [match] 相撲=すもう 数珠=じゅず 神酒=みき → **** (decoys: )
+- b4-064 [match] 稚児=ちご 産湯=うぶゆ 赤子=あかご → **** (decoys: )
+- b4-065 [match] 玄人=くろうと 狩人=かりゅうど 防人=さきもり → **** (decoys: )
+- b4-066 [match] 風邪=かぜ 白髪=しらが 竹輪=ちくわ → **** (decoys: )
+- b4-067 [match] 二十歳=はたち 二十日=はつか 八日=ようか → **** (decoys: ) ⚠ WARN missing 二十日
 
 ## Band 5
 
@@ -283,7 +307,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-016 [yomi] 稚拙 → **ちせつ** (decoys: う ぢ ぜ づ っ さ ゆ)
 - b5-017 [yomi] 罵倒 → **ばとう** (decoys: ん ょ ど つ は ゅ ぱ)
 - b5-018 [yomi] 蔑視 → **べっし** (decoys: じ づ つ ぺ へ こ お)
-- b5-019 [yomi] 貼付 → **ちょうふ** (decoys: さ よ ぢ ぶ ゅ つ)
+- b5-019 [yomi] 貼付 → **ちょうふ** (decoys: さ よ ぢ ん ぷ ぶ)
 - b5-020 [yomi] 逐一 → **ちくいち** (decoys: さ ぢ り ぐ な ぽ)
 - b5-021 [yomi] 進捗 → **しんちょく** (decoys: ぐ ぢ じ う さ)
 - b5-022 [yomi] 遵守 → **じゅんしゅ** (decoys: ゆ う か そ す)
@@ -359,6 +383,43 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b5-092 [yoji] 匍匐前進 → **匍匐** (decoys: ) ⚠ WARN missing 匍匐前進
 - b5-093 [bunyomi] 悪い仲間が彼を【唆した】。 → **そそのか** (decoys: ぞ が ば ぺ け ら) ⚠ WARN missing 唆した (reading not dictionary-checked)
 - b5-094 [hub] □挫 停□ 整□ □智 → **頓** (decoys: 遁 屯 敦 沌 豚 惇 鈍 曇 呑 貪 頑 順 煩 項 頃)
+- b5-095 [yoji] 起死回生 → **回** (decoys: ) ⚠ WARN easy kanji (level 2) for band 5: difficulty must come from the word
+- b5-096 [yoji] 臨機応変 → **応変** (decoys: )
+- b5-097 [yoji] 支離滅裂 → **滅裂** (decoys: )
+- b5-098 [yoji] 傍若無人 → **若** (decoys: )
+- b5-099 [yoji] 五里霧中 → **霧** (decoys: )
+- b5-100 [yoji] 因果応報 → **報** (decoys: )
+- b5-101 [yoji] 一期一会 → **期会** (decoys: ) ⚠ WARN easy kanji (level 2) for band 5: difficulty must come from the word
+- b5-102 [yoji] 有象無象 → **象** (decoys: ) ⚠ WARN easy kanji (level 2) for band 5: difficulty must come from the word
+- b5-103 [yoji] 諸行無常 → **常** (decoys: )
+- b5-104 [yoji] 大器晩成 → **晩** (decoys: )
+- b5-105 [yoji] 栄枯盛衰 → **枯** (decoys: )
+- b5-106 [yoji] 疑心暗鬼 → **暗** (decoys: )
+- b5-107 [yoji] 本末転倒 → **倒** (decoys: )
+- b5-108 [yoji] 優柔不断 → **柔** (decoys: )
+- b5-109 [yoji] 用意周到 → **周** (decoys: ) ⚠ WARN missing 用意周到
+- b5-110 [yoji] 一網打尽 → **網** (decoys: )
+- b5-111 [yoji] 粉骨砕身 → **砕** (decoys: )
+- b5-112 [yoji] 意気消沈 → **消沈** (decoys: ) ⚠ WARN missing 意気消沈
+- b5-113 [yoji] 時期尚早 → **期** (decoys: ) ⚠ WARN missing 時期尚早
+- b5-114 [yoji] 枝葉末節 → **末** (decoys: ) ⚠ WARN missing 枝葉末節
+- b5-115 [yoji] 驚天動地 → **天** (decoys: )
+- b5-116 [yoji] 南船北馬 → **船** (decoys: ) ⚠ WARN easy kanji (level 1) for band 5: difficulty must come from the word
+- b5-117 [yoji] 言語道断 → **道** (decoys: )
+- b5-118 [explode] 鍵盤 = 金+建+舟+殳+皿 → **けんばん** (decoys: う ぱ は げ ぶ ど)
+- b5-119 [explode] 誘惑 = 言+秀+或+心 → **ゆうわく** (decoys: れ ゅ ん つ ぐ ょ)
+- b5-120 [yomi] 遮る → **さえぎ** (decoys: ち き ざ み ゃ ぼ へ)
+- b5-121 [yomi] 賄う → **まかな** (decoys: が ぷ あ け せ べ ご)
+- b5-122 [yomi] 損なう → **そこ** (decoys: ご ぞ に ら っ ぺ じ つ)
+- b5-123 [yomi] 嘲る → **あざけ** (decoys: さ げ ぶ く ぴ ま と)
+- b5-124 [yomi] 予め → **あらかじ** (decoys: し が や い に の) ⚠ WARN easy kanji (level 2) for band 5: difficulty must come from the word
+- b5-125 [yomi] 専ら → **もっぱ** (decoys: つ づ は ば し す ほ)
+- b5-126 [yomi] 寧ろ → **むし** (decoys: じ ぱ を ぴ ぼ ん の ゅ)
+- b5-127 [yoji] 試行錯誤 → **錯** (decoys: )
+- b5-128 [yoji] 危機一髪 → **髪** (decoys: )
+- b5-129 [radical] left 粒 粉 精 糖 → **米** (decoys: 王 馬 方 糸 魚 石 革 阝 禾 冫 食 子 足 角 衤)
+- b5-130 [radical] left 狙 猫 独 狩 → **犭** (decoys: 牛 酉 王 舟 石 女 車 方 耳 月 骨 日 衤 貝 子)
+- b5-131 [explode] 暖炉 = 日+爰+火+戸 → **だんろ** (decoys: う た る が き べ へ)
 
 ## Band 6
 
@@ -412,11 +473,11 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b6-048 [bunyomi] 部署間の意思【疎通】が欠けている。 → **そつう** (decoys: ん っ ぞ ょ づ ゅ ゃ)
 - b6-049 [bunyomi] 彼の比喩はいつも【秀逸】だ。 → **しゅういつ** (decoys: じ づ ょ っ ん)
 - b6-050 [bunyomi] その発言は議題から【逸脱】している。 → **いつだつ** (decoys: っ う た づ り む)
-- b6-051 [bunyomi] 【十六夜】の月が雲間から顔を出した。 → **いざよい** (decoys: さ ょ り を め ぺ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
+- b6-051 [bunyomi] 【十六夜】の月が雲間から顔を出した。 → **いざよい** (decoys: さ ょ り を め ぺ) ⚠ reading じゅうろくや is not a known reading of 十六夜 (いざよい); WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-052 [bunyomi] 垣根の【山茶花】が赤く咲いている。 → **さざんか** (decoys: う が ち き そ ろ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-053 [bunyomi] 夏になると祖母は【心太】を作ってくれた。 → **ところてん** (decoys: ど ご う る に) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-054 [bunyomi] 夜明け前に【時鳥】の声が聞こえた。 → **ほととぎす** (decoys: ず ぼ は ど ぽ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
-- b6-055 [bunyomi] 春先の【東風】が梅の香りを運んできた。 → **こち** (decoys: ぢ ご に さ り の た あ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
+- b6-055 [bunyomi] 春先の【東風】が梅の香りを運んできた。 → **こち** (decoys: ぢ ご に さ り か の た) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-056 [bunyomi] 床下から大きな【百足】が這い出してきた。 → **むかで** (decoys: が て や あ の ょ そ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-057 [bunyomi] 夕飯に脂ののった【秋刀魚】を焼いた。 → **さんま** (decoys: う ち ざ き と わ も) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
 - b6-058 [bunyomi] 【細雪】が音もなく庭に降り積もる。 → **ささめゆき** (decoys: ち ざ ぬ ぎ ゅ) ⚠ WARN easy kanji (level 1) for band 6: difficulty must come from the word
@@ -455,6 +516,15 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b6-091 [yomi] 慮る → **おもんばか** (decoys: う は が ず む) ⚠ reading おもんぱかる is not a known reading of 慮る (おもんばかる)
 - b6-092 [explode] 反駁 = 厂+又+馬+爻 → **はんばく** (decoys: ぐ ぱ う ほ わ ぽ)
 - b6-093 [slice] 間遠 → **まどお** (decoys: と ぎ ら や な ご ゃ)
+- b6-094 [radical] top 雲 雷 零 霜 → **雨** (decoys: 羊 大 冖 西 夂 立 人 爫 癶 宀 士 耂 竹 亠 罒)
+- b6-095 [explode] 椅子 = 木+奇+子 → **いす** (decoys: ず り や ご れ ど ち を)
+- b6-096 [match] 木霊=こだま 山葵=わさび 胡麻=ごま → **** (decoys: )
+- b6-097 [match] 欠片=かけら 生憎=あいにく 長閑=のどか → **** (decoys: )
+- b6-098 [match] 蚊帳=かや 草履=ぞうり 足袋=たび → **** (decoys: )
+- b6-099 [match] 乙女=おとめ 早乙女=さおとめ 海女=あま → **** (decoys: )
+- b6-100 [match] 早苗=さなえ 卯月=うづき 弥生=やよい → **** (decoys: )
+- b6-101 [match] 硫黄=いおう 白粉=おしろい 黒子=ほくろ → **** (decoys: )
+- b6-102 [match] 波止場=はとば 桟敷=さじき 築山=つきやま → **** (decoys: )
 
 ## Band 7
 
@@ -480,14 +550,14 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-020 [slice] 婉曲 → **えんきょく** (decoys: ぐ さ う よ ぎ)
 - b7-021 [slice] 忖度 → **そんたく** (decoys: ぐ う ぞ だ ぶ は)
 - b7-022 [slice] 誹謗 → **ひぼう** (decoys: ほ ぴ ゅ つ ょ ん ぽ)
-- b7-023 [slice] 漏洩 → **ろうえい** (decoys: り ゅ ょ る ん ぴ)
+- b7-023 [slice] 漏洩 → **ろうえい** (decoys: り ゅ つ ょ る ん)
 - b7-024 [slice] 嗚咽 → **おえつ** (decoys: づ う っ に ぜ よ る)
 - b7-025 [slice] 闊歩 → **かっぽ** (decoys: ほ づ つ が ぼ く て)
 - b7-026 [slice] 猜疑 → **さいぎ** (decoys: き ち ざ り ゅ へ ゃ)
-- b7-027 [slice] 吃驚 → **びっくり** (decoys: ぐ づ つ い ひ ぴ)
+- b7-027 [slice] 吃驚 → **びっくり** (decoys: ぐ づ つ い ひ ぴ) ⚠ reading きっきょう is not a known reading of 吃驚 (びっくり)
 - b7-028 [slice] 誤謬 → **ごびゅう** (decoys: ん こ ゆ ひ ぴ つ)
 - b7-029 [slice] 贖罪 → **しょくざい** (decoys: じ う よ ぐ さ)
-- b7-030 [slice] 矜持 → **きょうじ** (decoys: つ ゅ よ し ぎ さ)
+- b7-030 [slice] 矜持 → **きょうじ** (decoys: つ ゅ よ し ん ぎ)
 - b7-031 [slice] 慇懃 → **いんぎん** (decoys: き う り へ じ は)
 - b7-032 [slice] 凋落 → **ちょうらく** (decoys: ん ぢ さ ゅ よ)
 - b7-033 [slice] 剽窃 → **ひょうせつ** (decoys: ん ぴ よ ゅ っ)
@@ -499,7 +569,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-039 [bunyomi] 船の横を【海豚】の群れが並走した。 → **いるか** (decoys: ろ り が お ど け ぽ)
 - b7-040 [bunyomi] 祖母はお茶と一緒に【煎餅】をかじった。 → **せんべい** (decoys: ぜ へ う り ぺ ず)
 - b7-041 [bunyomi] 山の【麓】に小さな温泉宿がある。 → **ふもと** (decoys: ぷ ぶ ど め あ ま な)
-- b7-042 [bunyomi] 冬至には【南瓜】を煮て食べる。 → **かぼちゃ** (decoys: さ が ぽ や ぢ ほ)
+- b7-042 [bunyomi] 冬至には【南瓜】を煮て食べる。 → **かぼちゃ** (decoys: さ が ぽ や ぢ ほ) ⚠ reading なんきん is not a known reading of 南瓜 (かぼちゃ)
 - b7-043 [bunyomi] 一面の【向日葵】畑が夏空の下に広がる。 → **ひまわり** (decoys: い び れ ぴ ね を)
 - b7-044 [bunyomi] 森の奥から【啄木鳥】が木をつつく音がした。 → **きつつき** (decoys: っ う さ づ ぎ べ)
 - b7-045 [bunyomi] 冷えた【胡瓜】に味噌をつけてかじった。 → **きゅうり** (decoys: ょ つ さ ん ぎ い)
@@ -551,6 +621,42 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b7-091 [yoji] 三位一体 → **三位一体** (decoys: )
 - b7-092 [yomi] 這々の体 → **ほうほうのてい** (decoys: は ん ょ ぽ) ⚠ WARN missing 這々の体 (reading not dictionary-checked)
 - b7-093 [slice] 蔑ろ → **ないがし** (decoys: か り じ べ あ え)
+- b7-094 [yoji] 付和雷同 → **雷** (decoys: )
+- b7-095 [yoji] 我田引水 → **田** (decoys: ) ⚠ WARN easy kanji (level 3) for band 7: difficulty must come from the word
+- b7-096 [yoji] 朝令暮改 → **暮** (decoys: ) ⚠ WARN easy kanji (level 3) for band 7: difficulty must come from the word
+- b7-097 [yoji] 呉越同舟 → **舟** (decoys: )
+- b7-098 [yoji] 厚顔無恥 → **恥** (decoys: )
+- b7-099 [yoji] 画竜点睛 → **睛** (decoys: )
+- b7-100 [yoji] 四面楚歌 → **楚** (decoys: )
+- b7-101 [yoji] 不倶戴天 → **倶戴** (decoys: )
+- b7-102 [yoji] 紆余曲折 → **紆** (decoys: )
+- b7-103 [yoji] 一気呵成 → **呵** (decoys: )
+- b7-104 [yoji] 快刀乱麻 → **刀** (decoys: ) ⚠ WARN missing 快刀乱麻; WARN easy kanji (level 4) for band 7: difficulty must come from the word
+- b7-105 [yoji] 千載一遇 → **載遇** (decoys: )
+- b7-106 [yoji] 不撓不屈 → **撓** (decoys: ) ⚠ WARN missing 不撓不屈
+- b7-107 [yoji] 天衣無縫 → **縫** (decoys: )
+- b7-108 [yoji] 泰然自若 → **若** (decoys: ) ⚠ WARN missing 泰然自若; WARN easy kanji (level 4) for band 7: difficulty must come from the word
+- b7-109 [yoji] 外柔内剛 → **剛** (decoys: )
+- b7-110 [yoji] 和洋折衷 → **衷** (decoys: )
+- b7-111 [yoji] 曖昧模糊 → **模糊** (decoys: ) ⚠ WARN missing 曖昧模糊
+- b7-112 [yoji] 鶏口牛後 → **後** (decoys: )
+- b7-113 [yoji] 森羅万象 → **羅** (decoys: )
+- b7-114 [yomi] 嗜む → **たしな** (decoys: じ だ つ ぎ ま む ひ)
+- b7-115 [yomi] 窘める → **たしな** (decoys: じ だ お つ ぷ ぼ げ)
+- b7-116 [yomi] 恭しい → **うやうや** (decoys: ゅ ょ ゃ つ ん わ)
+- b7-117 [yomi] 夥しい → **おびただ** (decoys: ぴ ひ す て ら ぎ)
+- b7-118 [yomi] 悍ましい → **おぞ** (decoys: そ あ ば ほ め い ぜ す) ⚠ WARN missing 悍ましい (reading not dictionary-checked)
+- b7-119 [yomi] 疎か → **おろそ** (decoys: ぞ る ざ よ や ぴ け)
+- b7-120 [yomi] 労う → **ねぎら** (decoys: き わ れ う と ひ ぺ) ⚠ WARN easy kanji (level 2) for band 7: difficulty must come from the word
+- b7-121 [yomi] 蔑む → **さげす** (decoys: ち ず け き ざ て れ)
+- b7-122 [yomi] 綻びる → **ほころ** (decoys: ぽ ご ぼ る は に を)
+- b7-123 [yomi] 漲る → **みなぎ** (decoys: き を り す ち ゅ ぼ)
+- b7-124 [yomi] 宥める → **なだ** (decoys: た ぎ や っ ゅ き ご め)
+- b7-125 [yomi] 縋る → **すが** (decoys: か ず ぴ し ぎ ゅ き ぐ)
+- b7-126 [yomi] 貪る → **むさぼ** (decoys: き ほ ち ぽ ざ い ま)
+- b7-127 [yomi] 怯む → **ひる** (decoys: び ぴ ろ た ぞ す も あ)
+- b7-128 [yomi] 跪く → **ひざまず** (decoys: す ぴ び さ は ば)
+- b7-129 [yomi] 謳う → **うた** (decoys: つ ょ ん ゅ だ ぜ べ す)
 
 ## Band 8
 
@@ -606,7 +712,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-050 [bunyomi] 【鋏】で包装紙を切り揃えた。 → **はさみ** (decoys: ほ ぱ ざ ば き ち ず) ⚠ WARN missing 鋏 (reading not dictionary-checked)
 - b8-051 [bunyomi] 爪の先を【鑢】で丁寧に整えた。 → **やすり** (decoys: ず い ゃ っ ぽ ぬ な) ⚠ WARN missing 鑢 (reading not dictionary-checked)
 - b8-052 [bunyomi] 二人の間に【楔】を打ち込むような一言だった。 → **くさび** (decoys: ぐ ひ ち ざ ぴ き ば)
-- b8-053 [bunyomi] 【礫】を投げつけられて窓が割れた。 → **つぶて** (decoys: っ ぷ で う ふ づ み)
+- b8-053 [bunyomi] 【礫】を投げつけられて窓が割れた。 → **つぶて** (decoys: っ ぷ で う ふ づ み) ⚠ reading れき is not a known reading of 礫 (つぶて)
 - b8-054 [bunyomi] 突然、大粒の【雹】が屋根を叩いた。 → **ひょう** (decoys: ゅ ぴ び ん つ よ ふ) ⚠ WARN missing 雹 (reading not dictionary-checked)
 - b8-055 [bunyomi] 雨はいつの間にか【霙】に変わっていた。 → **みぞれ** (decoys: そ わ ね び ま ぼ ぱ) ⚠ WARN missing 霙 (reading not dictionary-checked)
 - b8-056 [bunyomi] 湖面に朝の【靄】が立ちこめている。 → **もや** (decoys: ゃ て げ る び す ふ む) ⚠ WARN missing 靄 (reading not dictionary-checked)
@@ -619,7 +725,7 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-063 [bunyomi] おでんの【蒟蒻】によく味がしみている。 → **こんにゃく** (decoys: や ご う ぐ ふ)
 - b8-064 [bunyomi] 昼は駅前の店で【饂飩】をすすった。 → **うどん** (decoys: ょ つ ゅ と ざ を し)
 - b8-065 [bunyomi] 停電の夜、【蝋燭】の明かりで本を読んだ。 → **ろうそく** (decoys: ん ぐ つ ょ る ぞ)
-- b8-066 [bunyomi] 雨上がりの紫陽花に【蝸牛】が這っていた。 → **かたつむり** (decoys: づ い っ が だ)
+- b8-066 [bunyomi] 雨上がりの紫陽花に【蝸牛】が這っていた。 → **かたつむり** (decoys: づ い っ が う) ⚠ reading でんでんむし is not a known reading of 蝸牛 (かぎゅう/かたつむり)
 - b8-067 [bunyomi] 秋の夜長に【蟋蟀】が鳴いている。 → **こおろぎ** (decoys: ご き る に な ず)
 - b8-068 [bunyomi] 屋台で焼いた【玉蜀黍】を買った。 → **とうもろこし** (decoys: つ ど ょ ん)
 - b8-069 [kaki] しゅんじゅん 「―して決めかねる」 ⚑ check the phrase excludes every decoy → **逡巡** (decoys: 峻巡 逡循 竣巡 俊巡)
@@ -643,8 +749,36 @@ One line per item. Skim for unnatural words, wrong readings, or decoys that are 
 - b8-087 [radical] left 憬 憧 慄 惧 → **忄** (decoys: 王 歹 土 車 魚 彳 女 食 米 矢 牛 骨 弓 阝 糸)
 - b8-088 [explode] 喧囂 = 口+宣+口+口+頁+口+口 → **けんごう** (decoys: げ こ ゅ ょ つ ざ) ⚠ WARN missing 喧囂 (reading not dictionary-checked)
 - b8-089 [explode] 鬱蒼 = 林+缶+冖+鬯+彡+艹+倉 → **うっそう** (decoys: つ ゅ ぞ づ ょ ん)
-- b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ)
+- b8-090 [explode] 髑髏 = 骨+蜀+骨+婁 → **どくろ** (decoys: と ぐ る め か び ぬ) ⚠ reading されこうべ is not a known reading of 髑髏 (しゃれこうべ/どくろ)
 - b8-091 [bunyomi] 祖父は昔ながらの【職人気質】で頑固だ。 → **しょくにんかたぎ** (decoys: き つ が う) ⚠ WARN missing 職人気質 (reading not dictionary-checked)
 - b8-092 [slice] 犇めく → **ひし** (decoys: じ ぴ び だ ほ い や る)
 - b8-093 [yomi] 美人局 → **つつもたせ** (decoys: っ づ う ぜ だ) ⚠ WARN easy kanji (level 2) for band 8: difficulty must come from the word
 - b8-094 [yomi] 櫺子 → **れんじ** (decoys: し わ う ね ぷ ぺ へ)
+- b8-095 [yoji] 換骨奪胎 → **奪胎** (decoys: )
+- b8-096 [yoji] 牽強付会 → **付会** (decoys: )
+- b8-097 [yoji] 曲学阿世 → **阿** (decoys: )
+- b8-098 [yoji] 夜郎自大 → **郎** (decoys: ) ⚠ WARN easy kanji (level 4) for band 8: difficulty must come from the word
+- b8-099 [yoji] 羊頭狗肉 → **狗** (decoys: ) ⚠ WARN missing 羊頭狗肉
+- b8-100 [yoji] 乾坤一擲 → **乾坤** (decoys: )
+- b8-101 [yoji] 跳梁跋扈 → **跳梁跋扈** (decoys: ) ⚠ WARN missing 跳梁跋扈
+- b8-102 [yoji] 阿鼻叫喚 → **叫喚** (decoys: )
+- b8-103 [yoji] 酔生夢死 → **酔生** (decoys: ) ⚠ WARN easy kanji (level 5) for band 8: difficulty must come from the word
+- b8-104 [yoji] 櫛風沐雨 → **櫛風沐雨** (decoys: )
+- b8-105 [yoji] 百花繚乱 → **繚** (decoys: )
+- b8-106 [yoji] 唯我独尊 → **唯** (decoys: ) ⚠ WARN easy kanji (level 4) for band 8: difficulty must come from the word
+- b8-107 [yomi] 誑かす → **たぶらか** (decoys: ふ だ ぷ が れ つ)
+- b8-108 [yomi] 凭れる → **もた** (decoys: だ ぜ う ぎ す ぬ ゃ ま)
+- b8-109 [yomi] 誂える → **あつら** (decoys: づ う っ ん に わ さ)
+- b8-110 [yomi] 諂う → **へつら** (decoys: づ っ ぺ べ う は ふ)
+- b8-111 [yomi] 擡げる → **もた** (decoys: だ や ょ れ む ら を ゅ)
+- b8-112 [yomi] 燻す → **いぶ** (decoys: ふ ぷ り き つ っ お く)
+- b8-113 [yomi] 囀る → **さえず** (decoys: き す ち ざ ぎ て げ)
+- b8-114 [yomi] 嘯く → **うそぶ** (decoys: ぞ ぷ ん ふ つ ょ ゅ)
+- b8-115 [yomi] 蹲る → **うずくま** (decoys: ゅ ん ぐ つ ょ す)
+- b8-116 [yomi] 慄く → **おのの** (decoys: せ ぽ ぼ い ま ぶ く) ⚠ WARN missing 慄く (reading not dictionary-checked)
+- b8-117 [yomi] 屯する → **たむろ** (decoys: だ る ゃ を て ば ど)
+- b8-118 [yomi] 齎す → **もたら** (decoys: だ ざ ぽ ほ う ぶ め)
+- b8-119 [yomi] 拗ねる → **す** (decoys: ず わ ほ て ゆ ぬ こ ょ そ)
+- b8-120 [yomi] 頷く → **うなず** (decoys: す ょ つ ん ゅ い お)
+- b8-121 [yomi] 呟く → **つぶや** (decoys: ふ っ ゃ づ ぷ う ぞ)
+- b8-122 [yomi] 躓く → **つまず** (decoys: う っ づ す る ぱ む)
