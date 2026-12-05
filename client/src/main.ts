@@ -1,5 +1,5 @@
 import type { QuestionView, RunState, AnswerResult, Glyph } from '../../shared/types';
-import { formOf, BANDS, dayKey, nextRollover } from '../../shared/rules';
+import { formOf, stepsBefore, BANDS, dayKey, nextRollover } from '../../shared/rules';
 import { Stage, layoutFor, pixelScale, reducedMotion } from './stage';
 import { paintBoard, paintGlyph, CHALK, boxed, boxFrame, type BoardState } from './board';
 import { boardScale, phoneBoard, fitGp } from './layouts';
@@ -76,7 +76,9 @@ function sizeBoard() {
 
 function relayout() {
   const mode = layoutFor(innerWidth);
-  document.body.className = mode;
+  // toggled, not assigned: the body also carries `hard` for a hard-mode run
+  document.body.classList.toggle('desktop', mode === 'desktop');
+  document.body.classList.toggle('mobile', mode === 'mobile');
   const s = pixelScale(innerWidth, innerHeight);
   const st = $('#stage');
   if (mode === 'desktop') {
@@ -87,7 +89,6 @@ function relayout() {
   }
   stage.resize(innerWidth, innerHeight);
   sizeBoard();
-  renderTiles();
   repaint();
 }
 
@@ -110,21 +111,17 @@ function setCount(i: number) { $$('.count').forEach((e) => (e.textContent = `${M
 
 function setMagnets(history: (0 | 1)[], current: number) {
   const box = $('#magnets');
+  const steps = stepsBefore(history);
   box.replaceChildren(...BANDS.map((_, i) => {
     const m = document.createElement('div');
     m.className = 'magnet';
     if (i < history.length) {
       m.classList.add(history[i] ? 'done' : 'miss');
-      if (history[i]) m.style.background = FORM_COLOR[formOf(stepAfter(history, i))];
+      // a right answer's magnet takes the colour of the form she was in when you got it
+      if (history[i]) m.style.background = FORM_COLOR[formOf(steps[i])];
     } else if (i === current) m.classList.add('now');
     return m;
   }));
-}
-/** Sensei's step right after answer i, replayed from the history. */
-function stepAfter(h: (0 | 1)[], i: number) {
-  let s = 0;
-  for (let k = 0; k <= i; k++) s = h[k] ? Math.min(19, s + 1) : Math.max(0, s - 1);
-  return Math.max(0, s - 1);
 }
 
 /** 正 tally of correct answers, five strokes per character. */
@@ -167,36 +164,50 @@ function glyphCanvas(glyphs: Glyph[], color: string): HTMLCanvasElement {
   return c;
 }
 
-function renderTiles() {
+/** The notebook's buttons for the current question, built once; `sync` updates them after each pick. */
+let pickButtons: { id: string; b: HTMLButtonElement; g: Glyph[]; used?: boolean }[] = [];
+
+function buildPicks() {
   const tiles = $('#tiles'), choices = $('#choices');
+  pickButtons = [];
+  if (!q) return;
+  const list = q.choices ?? q.tiles?.map((t) => ({ id: t.id, g: [t.g] })) ?? [];
+  const isChoice = !!q.choices;
+  const buttons = list.map((c, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = isChoice ? 'choice' : 'tile';
+    // number keys reach the first nine choices, or ten tiles (0 is the tenth)
+    if (k < (isChoice ? 9 : 10)) { const key = document.createElement('span'); key.className = 'key'; key.textContent = String((k + 1) % 10); b.append(key); }
+    b.append(glyphCanvas(c.g, INK));
+    b.onclick = () => pick(c.id);
+    pickButtons.push({ id: c.id, b, g: c.g });
+    return b;
+  });
+  (isChoice ? choices : tiles).replaceChildren(...buttons);
+  (isChoice ? tiles : choices).replaceChildren();
+  syncPicks();
+}
+
+const INK = '#2e222f', USED_INK = '#9babb2';
+
+function syncPicks() {
   if (!q || !model) return;
-  if (q.choices) {
-    tiles.hidden = true; choices.hidden = false;
-    choices.replaceChildren(...q.choices.map((c, k) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'choice' + (model!.used(c.id) ? ' on' : '');
+  const isChoice = !!q.choices;
+  pickButtons.forEach(({ id, b, g, used: was }, k) => {
+    const used = model!.used(id);
+    if (isChoice) {
+      b.classList.toggle('on', used);
+      b.setAttribute('aria-pressed', String(used));
       b.setAttribute('aria-label', `${tr(T.choice)} ${k + 1}`);
-      b.setAttribute('aria-pressed', String(model!.used(c.id)));
-      // number keys reach the first nine
-      if (k < 9) { const key = document.createElement('span'); key.className = 'key'; key.textContent = String(k + 1); b.append(key); }
-      b.append(glyphCanvas(c.g, '#2e222f'));
-      b.onclick = () => pick(c.id);
-      return b;
-    }));
-  } else if (q.tiles) {
-    choices.hidden = true; tiles.hidden = false;
-    tiles.replaceChildren(...q.tiles.map((t, k) => {
-      const used = model!.used(t.id);
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tile' + (used ? ' used' : '');
-      b.disabled = used || busy;
-      b.setAttribute('aria-label', `${tr(T.tile)} ${k + 1}${used ? tr(T.used) : ''}`);
-      if (k < 10) { const key = document.createElement('span'); key.className = 'key'; key.textContent = String((k + 1) % 10); b.append(key); }
-      b.append(glyphCanvas([t.g], used ? '#9babb2' : '#2e222f'));
-      b.onclick = () => pick(t.id);
-      return b;
-    }));
-  }
+      return;
+    }
+    b.classList.toggle('used', used);
+    b.disabled = used || busy;
+    b.setAttribute('aria-label', `${tr(T.tile)} ${k + 1}${used ? tr(T.used) : ''}`);
+    // a used tile is greyed out in the notebook
+    if (used !== !!was) b.querySelector('canvas')!.replaceWith(glyphCanvas(g, used ? USED_INK : INK));
+    pickButtons[k].used = used;
+  });
 }
 
 function canSubmit() {
@@ -212,14 +223,15 @@ function syncInput() {
   boardState.filled = q.tiles ? model.value().map((id) => byId.get(id)!) : [];
   if (matcher && !boardState.reveal) { boardState.picks = matcher.pairs(); boardState.held = matcher.held(); }
   const empty = model.kind === 'typed' ? typedState.raw.length === 0 : model.kind === 'match' ? !matcher?.pairs().length && !matcher?.held() : model.value().length === 0;
-  ($('#go') as HTMLButtonElement).disabled = busy || !canSubmit();
+  // during the reveal the go button is "next", and submit() owns it
+  if (!boardState.reveal) ($('#go') as HTMLButtonElement).disabled = busy || !canSubmit();
   ($('#erase') as HTMLButtonElement).disabled = busy || empty;
   ($('#giveup') as HTMLButtonElement).disabled = busy;
   if (model.kind === 'typed') {
     paintTypedSheet();
     $('#imehint').hidden = !typedState.bad;
   }
-  renderTiles();
+  syncPicks();
   repaint();
 }
 
@@ -301,6 +313,7 @@ function showQuestion(next: QuestionView) {
   const kind = q.input;
   model = new InputModel(kind, (q.choices ?? q.tiles ?? []).map((t) => t.id), q.choices ? 1 : q.answerLen ?? 1);
   boardState = { q, filled: [] };
+  buildPicks();
   $('#tiles').hidden = kind !== 'tiles';
   $('#choices').hidden = kind !== 'choices';
   const nChoices = q.choices?.length ?? 0;
@@ -471,19 +484,15 @@ async function submit(expired: boolean, giveUp = false) {
   if (r.correct) {
     const rise = formCue(before, r.step);
     if (rise) setTimeout(() => sfx.play(rise), 450);
-    run.step = r.step;
-    stage.set(r.step, r.pct);
     say(line(r.step, true, daySeed(run.day)));
   } else {
-    stage.set(before, r.pct);
-    // a different gloat for each miss in a run, the same for everyone on the day
+    // a different gloat for each miss in a run, the same for everyone on the day; a miss never moves her back
     const gloat = miss(formOf(before), daySeed(run.day) + q.index);
     const lead = r.gaveUp ? T.gaveUp : expired || r.timeout ? T.timeUp : undefined;
     say(lead ? { ja: `${lead.ja}${gloat.ja}`, en: `${lead.en} ${gloat.en}` } : gloat);
-    await wait(reducedMotion() ? 600 : 1100);
-    run.step = r.step;
-    stage.set(r.step, r.pct);
   }
+  run.step = r.step;
+  stage.set(r.step, r.pct);
   const go = $('#go') as HTMLButtonElement;
   goLabel = r.done ? T.finish : T.next;
   go.textContent = tr(goLabel);
@@ -667,11 +676,11 @@ async function showResults() {
   nb.append(countdownLine(), clubLine());
   const note = $('#note');
   $('#copy').onclick = async () => {
-    const text = shareText(run!.day, run!.history, run!.step, run!.score, place ?? { rank: 1, n: 1, topPct: 100 }, getLang(), run!.hard) + `\n${location.origin}`;
+    const text = shareText(run!.day, run!.history, run!.step, run!.score, place, getLang(), run!.hard) + `\n${location.origin}`;
     try { await navigator.clipboard.writeText(text); note.textContent = tr(T.copied); } catch { note.textContent = text; }
   };
   $('#saveimg').onclick = () => {
-    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, place: place ?? { rank: 1, n: 1, topPct: 100 }, histogram: stats?.histogram ?? [], mine: run!.score, hard: run!.hard }, getLang());
+    const cv = renderCard(document.createElement('canvas'), { day: run!.day, history: run!.history, step: run!.step, score: run!.score, place, histogram: stats?.histogram ?? [], mine: run!.score, hard: run!.hard }, getLang());
     const a = document.createElement('a'); a.download = `kanji-${run!.day}.png`; a.href = cv.toDataURL('image/png'); a.click();
   };
   if (board?.me) { ($('#nick') as HTMLInputElement).disabled = true; ($('#sign') as HTMLButtonElement).disabled = true; note.textContent = tr(T.alreadyOn); }
@@ -733,7 +742,9 @@ for (const el of [boardcv, $('#tiles'), $('#choices'), $('#scene'), sheet]) {
 setInterval(() => {
   if (boardState && !boardState.reveal && !reducedMotion()) { blinkOn = !blinkOn; repaint(); if (model?.kind === 'typed' && !busy) paintTypedSheet(); }
 }, 500);
-addEventListener('resize', () => relayout());
+// a window drag fires resize many times a frame: lay out once per frame
+let relayoutQueued = 0;
+addEventListener('resize', () => { if (!relayoutQueued) relayoutQueued = requestAnimationFrame(() => { relayoutQueued = 0; relayout(); }); });
 
 /* ---------------- boot ---------------- */
 
@@ -785,6 +796,10 @@ for (const b of $$('.soundbtn')) b.onclick = () => { sfx.setMuted(!sfx.muted); s
 for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => sfx.unlock(), { capture: true });
 
 async function boot() {
+  // back to the title (also after a lost connection): nothing of an earlier question stays live under it
+  timer.stop();
+  run = undefined; q = undefined; model = undefined; boardState = undefined; matcher = undefined;
+  typed?.detach(); typed = undefined;
   setLang(getLang());
   staticText();
   $('#date').textContent = dateLabel(dayKey(Date.now()));
@@ -794,5 +809,7 @@ async function boot() {
   setScore(0);
   showIntro();
 }
+// canvases that write in DotGothic16 (the answer sheet) repaint once it arrives
+document.fonts?.addEventListener?.('loadingdone', () => relayout());
 document.fonts?.ready.then(() => relayout());
 boot();
