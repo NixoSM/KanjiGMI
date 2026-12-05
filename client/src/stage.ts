@@ -68,8 +68,11 @@ function diffBox(a: HTMLCanvasElement, b: HTMLCanvasElement): { x: number; y: nu
  */
 export class Stage {
   private frames: HTMLCanvasElement[] = [];
-  /** the part of the scene that differs between the two frames */
+  /** the part of the scene that differs between the two frames, in scene pixels */
   private moving?: { x: number; y: number; w: number; h: number };
+  /** that part of each frame as painted on the canvas, in device pixels, and where it goes */
+  private patches: HTMLCanvasElement[] = [];
+  private patchAt = { x: 0, y: 0 };
   private timer = 0;
   step = 0;
   pct = 0;
@@ -87,6 +90,7 @@ export class Stage {
     this.canvas.style.height = `${box.h * this.scale}px`;
     this.canvas.width = Math.round(box.w * this.scale * dpr);
     this.canvas.height = Math.round(box.h * this.scale * dpr);
+    this.cutPatches();
     this.paint(0);
   }
 
@@ -101,35 +105,59 @@ export class Stage {
       return c;
     });
     this.moving = diffBox(this.frames[0], this.frames[1]);
+    this.cutPatches();
     this.startIdle(step);
   }
 
   private box() { return this.mode === 'mobile' ? MOBILE_CROP : { x: 0, y: 0, ...SCENE }; }
 
-  /** Paints frame `f`; `partial` repaints only the moving part, with exactly the mapping of a full paint. */
+  /**
+   * Cuts the moving part out of each frame as a full paint would put it on the canvas, so an idle swap is an
+   * exact pixel copy. (Clipping a scaled drawImage instead samples differently at fractional scales such as
+   * a 125% display, and Sensei came out shifted.)
+   */
+  private cutPatches() {
+    this.patches = [];
+    const m = this.moving;
+    if (!m || !this.frames.length || !this.canvas.width) return;
+    const box = this.box(), k = this.canvas.width / box.w;
+    const x = Math.max(0, Math.floor((m.x - box.x) * k)), y = Math.max(0, Math.floor((m.y - box.y) * k));
+    const w = Math.min(this.canvas.width, Math.ceil((m.x + m.w - box.x) * k) + 1) - x;
+    const h = Math.min(this.canvas.height, Math.ceil((m.y + m.h - box.y) * k) + 1) - y;
+    if (w <= 0 || h <= 0) return; // she is outside the phone's crop
+    const full = document.createElement('canvas');
+    full.width = this.canvas.width; full.height = this.canvas.height;
+    const fctx = full.getContext('2d')!;
+    this.patches = this.frames.map((src) => {
+      fctx.imageSmoothingEnabled = false;
+      fctx.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, full.width, full.height);
+      const p = document.createElement('canvas');
+      p.width = w; p.height = h;
+      p.getContext('2d')!.drawImage(full, x, y, w, h, 0, 0, w, h);
+      return p;
+    });
+    this.patchAt = { x, y };
+  }
+
+  /** Paints frame `f`: the whole scene, or with `partial` only the part that moves. */
   private paint(f: 0 | 1, partial = false) {
+    const ctx = this.canvas.getContext('2d')!;
+    if (partial) {
+      const p = this.patches[f];
+      if (p) { ctx.clearRect(this.patchAt.x, this.patchAt.y, p.width, p.height); ctx.drawImage(p, this.patchAt.x, this.patchAt.y); }
+      return;
+    }
     const src = this.frames[f];
     if (!src) return;
-    const ctx = this.canvas.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     const box = this.box();
-    const k = this.canvas.width / box.w;
-    if (partial) {
-      if (!this.moving) return;
-      const m = this.moving;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(Math.floor((m.x - box.x) * k), Math.floor((m.y - box.y) * k), Math.ceil(m.w * k) + 1, Math.ceil(m.h * k) + 1);
-      ctx.clip();
-    }
     ctx.drawImage(src, box.x, box.y, box.w, box.h, 0, 0, this.canvas.width, this.canvas.height);
-    if (partial) ctx.restore();
   }
 
   startIdle(step: number) {
     clearTimeout(this.timer);
     this.paint(0);
-    if (reducedMotion() || !this.moving) return;
+    if (reducedMotion() || !this.patches.length) return;
     const { ms, seq } = IDLE[formOf(step)];
     let i = 0;
     const tick = () => {
