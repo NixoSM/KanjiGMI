@@ -1,22 +1,19 @@
 import { GLYPH_RES, type Glyph, type Side } from '../../shared/types';
+import { seeded, type Rng } from '../../shared/rng';
 
 const R = GLYPH_RES, ROW = R / 8;
 export const GLYPH_BYTES = R * ROW;
 let ATLAS: Record<string, string> = {};
 const DECODED = new Map<string, Uint8Array>();
 export function setAtlas(a: Record<string, string>) { ATLAS = a; DECODED.clear(); }
-export function hasAtlasGlyph(ch: string) { return ch in ATLAS; }
 
-export type Rng = () => number;
+export type { Rng };
 
-/** Seeded (mulberry32) for tests; crypto-random otherwise. */
+/** Seeded (mulberry32) to re-render a question identically; crypto-random otherwise. */
 export function makeRng(seed?: number): Rng {
-  if (seed === undefined) {
-    const buf = new Uint32Array(1024); let i = 1024;
-    return () => { if (i >= 1024) { crypto.getRandomValues(buf); i = 0; } return buf[i++] / 2 ** 32; };
-  }
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  if (seed !== undefined) return seeded(seed);
+  const buf = new Uint32Array(1024); let i = 1024;
+  return () => { if (i >= 1024) { crypto.getRandomValues(buf); i = 0; } return buf[i++] / 2 ** 32; };
 }
 
 const b64d = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
