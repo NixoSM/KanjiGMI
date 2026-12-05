@@ -43,7 +43,8 @@ export function scene(step, pct) {
   rect(14, 5, 9, 7, '#ab947a'); rect(14, 11, 9, 1, '#966c6c');
   for (let j = 6; j < 11; j += 2) for (let i = 15; i < 22; i += 2) px(i, j, '#694f62');
   const cx = 87, cy = 8;
-  for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const d = i * i + j * j; if (d <= 36) px(cx + i, cy + j, d > 25 ? '#3e3546' : '#ffffff'); }
+  const CLOCK = ['....KKKKK....', '..KKwwwwwKK..', '.KwwwwwwwwwK.', '.Kwwwwwwwwwd.', 'KwwwwwwwwwwwK', 'KwwwwwwwwwwwK', 'KwwwwwwwwwwwK', 'KwwwwwwwwwwwK', 'KwwwwwwwwwwwK', '.Kwwwwwwwwwd.', '.KwwwwwwwwdK.', '..KKwwwwddKK..', '....KKKKK....'];
+  CLOCK.forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') px(cx - 6 + i, cy - 6 + j, c === 'K' ? '#3e3546' : c === 'd' ? '#c7dcd0' : '#ffffff'); }));
   [[0, -4], [4, 0], [0, 4], [-4, 0]].forEach(([i, j]) => px(cx + i, cy + j, '#7f708a'));
   for (let j = 0; j > -4; j--) px(cx, cy + j, '#2e222f');
   px(cx + 1, cy, '#2e222f'); px(cx + 2, cy + 1, '#2e222f'); px(cx + 1, cy + 3, '#b33831'); px(cx, cy + 2, '#b33831');
@@ -230,16 +231,16 @@ export function scene(step, pct) {
   ];
   // a raised hand: back of the hand toward us, thumb inward, lit on the window side
   const ARM = [
-    '...KKKKK..',
-    '..KhdhdlK.',
-    '..KhdhdlK.',
-    '..KhhhhlK.',
-    'KKKhhhhlK.',
-    'KhhhhhhlK.',
-    '.KKhhhhlK.',
-    '...KhhlK..',
-    '..KcccCK..',
-    '..KcccCK..',
+    '..K.K.K...',
+    '.KhKhKhK..',
+    '.KhKhKhKK.',
+    '.KhhhhhlK.',
+    'KhKhhhhlK.',
+    'KhhKhhhlK.',
+    '.KhhhhlK..',
+    '..KhhhlK..',
+    '..KccCCK..',
+    '..KccCCK..',
   ];
   const kid = (x0, y0, girl, up, flip, hairC, uniC) => {
     const rim = form === 'void' ? '#6e2727' : form === 'scary' ? '#484a77' : mix(m.light, '#2e222f', 0.2);
@@ -248,9 +249,9 @@ export function scene(step, pct) {
     if (up) {
       const skin = '#966c6c';
       const AP = { K: '#09060a', h: skin, d: '#694f62', l: mix(skin, rim, 0.55), c: girl ? '#323353' : uniC, C: girl ? '#9babb2' : mix(uniC, rim, 0.4), u: uniC, L: mix(uniC, rim, 0.45) };
-      const top = y0 - 15, bot = y0 + 16, len = bot - top;
+      const top = y0 - 12, bot = y0 + 16, len = bot - top;
       for (let r = 0; r < len; r++) {
-        const row = r < ARM.length ? ARM[r] : '..KuuuLK..';
+        const row = r < ARM.length ? ARM[r] : '..KuuuuLK.';
         const lean = Math.floor((len - 1 - r) / 11);
         row.split('').forEach((ch, c) => { if (ch === '.') return; const X = flip ? x0 + 10 - lean - c : x0 + 15 + lean + c; px(X, top + r, AP[ch]); });
       }
@@ -258,8 +259,9 @@ export function scene(step, pct) {
     spr.forEach((r, j) => r.split('').forEach((c, i) => { if (c === '.') return; px(x0 + i, y0 + j, PAL[c]); }));
     for (let y = y0 + spr.length; y < H; y++) { px(x0, y, '#09060a'); px(x0 + 25, y, '#09060a'); for (let i = 1; i < 25; i++) px(x0 + i, y, uniC); }
     // rim light along the top of the hair (inside the outline)
-    for (let i = 0; i < 26; i++) { for (let j = 0; j < 8; j++) { const c = spr[j][i]; if (c === 'H') { px(x0 + i, y0 + j, rim); break; } } }
-    [[9, 2], [16, 2], [7, 4], [18, 4]].forEach(([i, j]) => px(x0 + i, y0 + j, mix(hairC, rim, 0.45)));
+    for (let i = 12; i < 26; i++) { for (let j = 0; j < 12; j++) { const c = spr[j][i]; if (c === 'H' || c === 'G') { px(x0 + i, y0 + j, i > 15 ? rim : mix(hairC, rim, 0.5)); break; } } }
+    for (let j = 2; j < 11; j++) { for (let i = 25; i > 12; i--) { const c = spr[j][i]; if (c === 'H' || c === 'G') { px(x0 + i, y0 + j, rim); break; } } }
+    [[15, 3], [17, 4], [16, 5]].forEach(([i, j]) => px(x0 + i, y0 + j, mix(hairC, rim, 0.3)));
   };
   // girls wear the summer sailor uniform (pale body, navy collar), boys the black gakuran
   const KIDS = [[36, 127, 0, 0, '#3e3546', '#2e222f'], [178, 127, 0, 1, '#45293f', '#2e222f'], [2, 122, 1, 0, '#2e222f', '#7f708a'], [212, 122, 1, 1, '#694f62', '#7f708a']];
@@ -268,6 +270,16 @@ export function scene(step, pct) {
   rect(63, 120, 115, 30, '#cd683d'); rect(63, 120, 115, 1, '#fbb954'); rect(63, 121, 115, 1, '#e6904e');
   [[126, 66, 3], [133, 172, 4], [140, 64, 4], [146, 171, 5]].forEach(([y, x, w]) => rect(x, y, w, 1, '#e6904e'));
   rect(62, 120, 1, 30, '#7a3045'); rect(178, 120, 1, 30, '#7a3045');
+  for (let y = 144; y < 150; y++) rect(63, y, 115, 1, y < 147 ? '#b33831' : '#9e4539');
+  [[129, 95, 22], [137, 110, 30], [131, 150, 14], [142, 70, 18]].forEach(([y, x, w]) => { rect(x, y, w, 1, '#e6904e'); });
+  // open notebook, the far edge narrower than the near one
+  for (let j = 0; j < 14; j++) {
+    const y = 124 + j, inset = Math.round((13 - j) * 0.25), x0 = 92 + inset, x1 = 130 - inset, mid = 111;
+    for (let x = x0; x <= x1; x++) px(x, y, x === mid ? '#9babb2' : (j % 3 === 2 && x > x0 + 1 && x < x1 - 1 && x !== mid - 1 && x !== mid + 1) ? '#8fd3ff' : (x > mid ? '#ffffff' : '#c7dcd0'));
+    px(x0 - 1, y, '#7a3045'); px(x1 + 1, y, '#9e4539');
+  }
+  rect(92, 138, 39, 1, '#7a3045');
+  [[95, 127, 8], [97, 130, 6], [114, 127, 10], [114, 133, 5]].forEach(([x, y, w]) => rect(x, y, w, 1, '#7f708a'));
   // pencil + eraser on the desk
   rect(142, 121, 12, 1, '#f9c22b'); rect(142, 122, 12, 1, '#f79617'); px(154, 121, '#fdcbb0'); px(154, 122, '#fdcbb0'); px(155, 121, '#3e3546'); rect(140, 121, 2, 2, '#ed8099');
   rect(80, 121, 7, 2, '#ffffff'); rect(80, 121, 7, 1, '#4d9be6'); rect(80, 123, 7, 1, '#9babb2');

@@ -65,62 +65,64 @@ export function compose(step, frame) {
   const pose = D.poses[t.pose];
   stamp(pose.back, true);
 
-  // ---- face: clean, then parts (x12..27 => idx 0..15) ----
+  // ---- face (round 2): narrower jaw, closer-set smaller eyes with an upswept outer lash, half-rim glasses ----
   const face = (y, s) => s.split('').forEach((c, i) => { if (c !== '.') g[y][12 + i] = c; });
   face(12, 'HHsssssssssssssH');
-  face(13, 'HssssssssssssssH');
-  face(14, 'HssssssssssssssH');
-  for (let y = 15; y <= 20; y++) face(y, 'Ssssssssssssssss');
+  for (let y = 13; y <= 19; y++) face(y, 'Ssssssssssssssss');
   face(19, 'SssssssSssssssss');
-  face(21, 'KssssssssssssssK');
-  const eyeAt = (x0, rows) => rows.forEach((s, i) => s.split('').forEach((c, j) => { if (c !== '.') g[14 + i][x0 + j] = c; }));
+  face(20, 'KSsssssssssssssK');
+  face(21, 'GKsssssssssssssK');
+  g[21][27] = 'H';
+  // bangs cast a soft shadow on the forehead
+  for (let x = 14; x <= 26; x++) if (g[11][x] === 'H' || g[11][x] === 'G') g[12][x] = 'S';
+  // eyes: 5x5 cells, left eye at x13..17 (outer corner = x13), right eye mirrored at x22..26; rows 14..18
+  const cell = (x0, rows, mirror) => rows.forEach((s, i) => s.split('').forEach((c, j) => { if (c !== '.') g[14 + i][mirror ? x0 + 4 - j : x0 + j] = c; }));
   const EYES = {
-    open: [['LLLL', 'iiei', 'IIII', 'IvvI'], ['LLLL', 'iiei', 'IIII', 'IvvI'], 1],
-    happy: [['....', '.LL.', 'L..L', '....'], ['....', '.LL.', 'L..L', '....'], 0],
-    lidded: [['....', 'LLLL', 'iiei', 'IvvI'], ['....', 'LLLL', 'iiei', 'IvvI'], 2],
-    twitch: [['....', 'LLLL', 'iiei', 'IvvI'], ['....', '....', 'LLLL', 'IvvI'], 2],
-    angry: [['LL..', 'WLLL', 'WiIW', '.WW.'], ['..LL', 'LLLW', 'WIiW', '.WW.'], 0],
-    shut: [['....', 'LLL.', '...L', '....'], ['....', '.LLL', 'L...', '....'], 0], // squeezed shut, inner ends low (not ^^)
-    glare: [['LLLL', '1112', '1121', '1211'], ['LLLL', '1112', '1121', '1211'], 0],
-    void: [['LLLL', 'LLLL', 'L4LL', 'LLLL'], ['LLLL', 'LLLL', 'LL4L', 'LLLL'], 0],
-    closed: [['....', '....', 'L..L', '.LL.'], ['....', '....', 'L..L', '.LL.'], 0],
-    red: [['....', '....', '4444', '.44.'], ['....', '....', '4444', '.44.'], 0],
+    open: ['L....', '.LLLL', '.iieW', '.IvvI', '.....'],
+    happy: ['.....', '.....', '..LL.', '.L..L', '.....'],
+    lidded: ['.....', '.....', 'LLLLL', '.iieI', '.....'],
+    angry: ['.....', 'LL...', '.WLLL', '.WiIL', '.....'],
+    shut: ['.....', '.....', 'LLL..', '...LL', '.....'],
+    glare: ['.....', '.1111', '.1112', '.1121', '.....'],
+    void: ['L....', '.LLLL', '.LL4L', '.LLLL', '.....'],
+    closed: ['.....', '.....', '.....', '.L..L', '..LL.'],
+    red: ['.....', '.....', '.4444', '..44.', '.....'],
   };
-  const E = EYES[t.eye];
-  eyeAt(13, E[0]); eyeAt(23, E[1]);
-  if (E[2] === 1) { g[14][12] = 'L'; g[14][27] = 'L'; }
-  if (E[2] === 2) { g[15][12] = 'L'; g[15][27] = 'L'; }
+  const eyeL = t.eye === 'twitch' ? EYES.lidded : EYES[t.eye];
+  const eyeR = t.eye === 'twitch' ? ['.....', '.....', '.....', 'LLLLL', '.....'] : EYES[t.eye];
+  cell(13, eyeL, false); cell(22, eyeR, true);
+  // brows: 5-wide cells over each eye, rows 12..13 (left inner end = x17)
   const BROWS = {
-    soft: [[12, '.EE.', '.EE.']],
-    flat: [[12, 'EEE.', '.EEE']],
-    quirk: [[12, 'EEE.', '....'], [13, '....', '.EEE']],
-    worry: [[12, '..EE', 'EE..'], [13, 'EE..', '..EE']],
-    v: [[12, 'EE..', '..EE'], [13, '.EEE', 'EEE.']],
-    none: [],
+    soft: [['.....', '.EEE.'], ['.....', '.EEE.']],
+    flat: [['.....', 'EEEE.'], ['.....', 'EEEE.']],
+    quirk: [['.....', 'EEEE.'], ['.EEE.', 'E....']],
+    worry: [['...EE', '.EE..'], ['...EE', '.EE..']],
+    v: [['EE...', '..EEE'], ['EE...', '..EEE']],
+    none: [['.....', '.....'], ['.....', '.....']],
   };
-  BROWS[t.brow].forEach(([y, l, r]) => {
-    l.split('').forEach((c, j) => { if (c !== '.') g[y][13 + j] = c; });
-    r.split('').forEach((c, j) => { if (c !== '.') g[y][23 + j] = c; });
-  });
+  const br = BROWS[t.brow];
+  br[0].forEach((s, i) => s.split('').forEach((c, j) => { if (c !== '.') g[12 + i][13 + j] = c; }));
+  br[1].forEach((s, i) => s.split('').forEach((c, j) => { if (c !== '.') g[12 + i][26 - j] = c; }));
   if (t.glass !== 'none') {
-    for (let x = 17; x <= 22; x++) g[15][x] = 'F';
-    g[16][17] = 'F'; g[16][22] = 'F';
-    [12, 17, 22, 27].forEach((x) => (g[17][x] = 'F'));
-    for (let x = 13; x <= 16; x++) g[18][x] = 'F';
-    for (let x = 23; x <= 26; x++) g[18][x] = 'F';
-    if (t.glass === 'glint') { g[15][25] = '1'; g[16][24] = '1'; g[15][15] = '1'; }
+    // half-rim frames: lower rims, short sides, a thin bridge (the open top keeps the lash line clean)
+    for (let x = 13; x <= 17; x++) g[18][x] = 'F';
+    for (let x = 22; x <= 26; x++) g[18][x] = 'F';
+    [12, 27].forEach((x) => { g[16][x] = 'F'; g[17][x] = 'F'; });
+    [18, 21].forEach((x) => { g[16][x] = 'F'; g[17][x] = 'F'; });
+    g[15][19] = 'F'; g[15][20] = 'F';
+    if (t.glass === 'glint') { g[17][26] = '1'; g[16][25] = '1'; g[17][16] = '1'; }
     if (t.glass === 'cracked') { g[15][24] = '2'; g[16][25] = '2'; g[17][24] = '2'; g[16][15] = '2'; }
   }
   const MOUTH = {
-    smile: ['......', 'M....M', '.MMMM.'],
-    grin: ['......', 'MMMMMM', '.MmmM.'],
-    open: ['......', 'MMMMMM', '.MmmM.'],
+    smile: ['......', '.M..M.', '..MM..'],
+    grin: ['......', '.MMMM.', '..mm..'],
+    open: ['..MM..', '.MmmM.', '..MM..'],
     smirk: ['......', '....M.', '.MMM..'],
-    smirkwide: ['.....M', '....M.', 'MMMM..'],
-    strain: ['......', '.M.M.M', 'M.M.M.'],
-    frown: ['......', '.MMMM.', 'M....M'],
+    smirkwide: ['.....M', '....M.', '.MMM..'],
+    strain: ['......', 'M.MM.M', '.M..M.'],
+    frown: ['......', '..MM..', '.M..M.'],
     shout: ['..MM..', '.MmmM.', 'MmmmmM'], // yelling: narrow top, wide bottom (a U shape reads as laughing)
-    grit: ['.MMMM.', 'MTTTTM', 'M....M'], // snarl: teeth under a downturned lip
+    grit: ['MMMMMM', 'MTTTTM', '.MMMM.'],
     thin: ['......', '......', '.MMMM.'],
     creep: ['......', 'M....M', '.MMMM.'],
     serene: ['......', '.M..M.', '..MM..'],
@@ -131,9 +133,9 @@ export function compose(step, frame) {
   } else {
     MOUTH[t.mouth].forEach((s, i) => s.split('').forEach((c, j) => { if (c !== '.') g[19 + i][17 + j] = c; }));
   }
-  if (t.blush === 1) { g[19][13] = 'b'; g[19][14] = 'b'; g[19][25] = 'b'; g[19][26] = 'b'; }
-  if (t.blush === 2) { [[13, 19], [15, 19], [14, 18], [24, 19], [26, 19], [25, 18]].forEach(([x, y]) => (g[y][x] = 'b')); }
-  if (t.shade) { for (let y = 11; y <= 18; y++) for (let x = 12; x <= 27; x++) if (g[y][x] === 's' || g[y][x] === 'S') g[y][x] = 'd'; }
+  if (t.blush === 1) { g[19][14] = 'b'; g[19][15] = 'b'; g[19][24] = 'b'; g[19][25] = 'b'; }
+  if (t.blush === 2) { [[14, 19], [16, 19], [15, 18], [23, 19], [25, 19], [24, 18]].forEach(([x, y]) => (g[y][x] = 'b')); }
+  if (t.shade) { for (let y = 11; y <= 21; y++) for (let x = 12; x <= 27; x++) if (g[y][x] === 's' || g[y][x] === 'S') g[y][x] = 'd'; }
   stamp(pose.front, false);
 
   // ---- palettes (Resurrect 64) ----
@@ -194,12 +196,47 @@ export function compose(step, frame) {
     out[y][x] = emptyR && !emptyL ? o[1] : emptyL ? o[0] : o[2];
   }
 
+  // ---- rim light: the window is behind her, so the sky's colour catches her right-hand edge and crown ----
+  const RIM = {
+    kind: { hair: '#e6904e', cloth: '#fbb954', skin: '#fbff86' },
+    smug: { hair: '#cf657f', cloth: '#f68181', skin: '#fca790' },
+    angry: { hair: '#b33831', cloth: '#ea4f36', skin: '#f57d4a' },
+    scary: { hair: '#4d65b4', cloth: '#4d9be6', skin: '#8fd3ff' },
+  }[form];
+  if (RIM) {
+    const isOut = (x, y) => { const c = at(x, y); return !c || (c === 'K' && !at(x + 1, y)) || (c === 'K' && !at(x, y - 1)); };
+    const kind = (c) => { const m = MAT[c]; return m === 'hair' || m === 'back' ? 'hair' : m === 'skin' ? 'skin' : m ? 'cloth' : null; };
+    for (let y = 3; y < 30; y++) for (let x = 0; x < W; x++) {
+      const c = g[y][x];
+      if (!c || c === 'K') continue;
+      const k2 = kind(c); if (!k2) continue;
+      const right = at(x + 1, y) === 'K' && isOut(x + 2, y) && !at(x + 2, y) && (k2 !== 'hair' || y < 12);
+      const crown = y < 9 && x >= 18 && at(x, y - 1) === 'K' && !at(x, y - 2);
+      if (right || crown) out[y][x] = RIM[k2];
+    }
+  }
+
   if (form === 'void') {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!out[y][x]) continue;
       out[y][x] = g[y][x] === '4' ? '#e83b3b' : '#09060a';
     }
-    for (let y = 0; y < H; y++) for (let x = W - 1; x >= 0; x--) if (out[y][x]) { if ((y * 7) % 5 < 3) out[y][x] = '#6e2727'; break; }
+    // no feet: below the hem she runs down into a pool (a few drips, each thinning to a bead)
+    for (let y = 54; y < H; y++) for (let x = 0; x < W; x++) out[y][x] = null;
+    const K0 = '#09060a';
+    [[12, 5], [16, 8], [21, 3], [25, 6]].forEach(([x, len]) => {
+      for (let i = 0; i < len; i++) { out[54 + i][x] = K0; if (i < len - 3) out[54 + i][x + 1] = K0; }
+      out[54 + len][x] = K0; out[54 + len][x + 1] = K0;
+    });
+    for (let x = 11; x <= 29; x++) out[54][x] = K0;
+    [[9, 30, 63], [12, 27, 62]].forEach(([a0, b0, y]) => { for (let x = a0; x <= b0; x++) out[y][x] = K0; });
+    // her hair loosens into ink that drifts outward and down, two pixels thick, tapering to a point
+    const ink = (pts) => pts.forEach(([x, y, w]) => { for (let i = 0; i < w; i++) if (x + i >= 0 && x + i < W && y < H) out[y][x + i] = K0; });
+    const strand = (x0, y0, dir, n, sway) => { const p = []; for (let i = 0; i < n; i++) { const t = i / n; const x = x0 + dir * Math.round(Math.sin(t * Math.PI * 0.9) * sway + t * 3); p.push([dir > 0 ? x : x - (t < 0.7 ? 1 : 0), y0 + i, t < 0.7 ? 2 : 1]); } ink(p); };
+    strand(5, 22, -1, 20, 4); strand(6, 36, -1, 14, 3); strand(33, 22, 1, 22, 4); strand(33, 37, 1, 15, 3);
+    // a red ember edge on the window side, and a faint glow around the eyes
+    for (let y = 3; y < 22; y++) for (let x = W - 1; x >= 0; x--) if (out[y][x]) { out[y][x] = '#6e2727'; break; }
+    for (let y = 13; y < 20; y++) for (let x = 12; x < 28; x++) if (g[y][x] !== '4' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy] && g[y + dy][x + dx] === '4')) out[y][x] = '#45293f';
   }
 
   // ---- effects (final colours) ----
