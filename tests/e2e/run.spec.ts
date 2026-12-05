@@ -4,23 +4,36 @@ import { toKana } from '../../shared/romaji';
 /** Characters that must never reach the page or the network: kanji and kana. */
 const READABLE = /[぀-ヿ㐀-鿿]/;
 
-async function answerCurrent(page: Page, touch: boolean) {
+type Answer = { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] };
+
+/** Waits for the current question and takes its right answer from the E2E hook. */
+async function takeAnswer(page: Page): Promise<Answer> {
   await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
-  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__ as { tiles?: string[]; choice?: string; typed?: string; pairs?: [string, string][] });
+  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__ as Answer);
   await page.evaluate(() => ((window as any).__TEST_ANSWERS__ = undefined));
+  return a;
+}
+
+/** Puts the answer in, the way a player would, without handing it in. */
+async function fillIn(page: Page, a: Answer, touch: boolean) {
   if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
   else if (a.typed !== undefined) {
     // the phone's own keyboard (or a desk keyboard) types into the answer box
     if (touch) await page.locator('#answerbox').tap();
     await expect(page.locator('#answerbox')).toBeFocused();
     await page.keyboard.type(touch ? toKana(a.typed, true).kana : a.typed);
-    await page.keyboard.press('Enter');
-    return;
   } else if (a.pairs) {
     // tap each word, then its reading, on the board (dots sit between the columns)
     for (const [l, r] of a.pairs) for (const id of [l, r]) await tapMatch(page, id);
   } else for (const t of a.tiles!) await page.locator('#tiles .tile').nth(Number(t.slice(1))).click();
-  await page.locator('#go').click();
+}
+
+const handIn = async (page: Page, a: Answer) => (a.typed !== undefined ? page.keyboard.press('Enter') : page.locator('#go').click());
+
+async function answerCurrent(page: Page, touch: boolean) {
+  const a = await takeAnswer(page);
+  await fillIn(page, a, touch);
+  await handIn(page, a);
 }
 
 /** Clicks a matching item by id using the same geometry the board paints with. */
@@ -141,12 +154,10 @@ test('a right answer shows and sounds its points even with reduced motion; the w
   await expect(page.locator('.worth:visible').first()).toHaveText(/^\+\d+$/);
   const widthFor = async (t: string) => { await page.evaluate((t) => document.querySelectorAll('.worth').forEach((e) => (e.textContent = t)), t); return (await plate.boundingBox())!.width; };
   expect(await widthFor('+9')).toBeCloseTo(await widthFor('+138'), 0);
-  await page.waitForFunction(() => (window as any).__TEST_ANSWERS__);
-  const a = await page.evaluate(() => (window as any).__TEST_ANSWERS__);
-  if (a.choice) await page.locator('#choices .choice').nth(Number(a.choice.slice(1))).click();
-  else for (const t of a.tiles) await page.locator('#tiles .tile').nth(Number(t.slice(1))).click();
+  const a = await takeAnswer(page);
+  await fillIn(page, a, isMobile);
   const before = await page.evaluate(() => (window as any).__sounds);
-  await page.locator('#go').click();
+  await handIn(page, a);
   await expect(page.locator('.gain')).toHaveText(/^\+\d+$/);
   // the right-answer chime and the points sound
   await expect.poll(() => page.evaluate(() => (window as any).__sounds - 0)).toBeGreaterThanOrEqual(before + 2);
