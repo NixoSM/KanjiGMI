@@ -134,6 +134,33 @@ function query<T>(sql: string): T[] {
   return JSON.parse(out.slice(out.indexOf('[')))[0].results as T[];
 }
 
+
+/** Per-question card for the runs that scored exactly `score` that day. Prints no words, answers, ids or hashes. */
+function spotlight(day: string, score: number, items: Item[], d: StatsData): string {
+  const runs = query<{ id: string; hard: number; idx: number; finished: number; counted: number; history: string; nick: string | null }>(
+    `SELECT r.id AS id, r.hard AS hard, r.idx AS idx, r.finished AS finished, r.counted AS counted, r.history AS history,
+       (SELECT nick FROM leaderboard l WHERE l.run_id = r.id) AS nick FROM runs r WHERE r.day = '${day}' AND r.score = ${score}`);
+  const L = ['', `## Spotlight: runs scoring ${score}`, ''];
+  if (!runs.length) return L.concat(['No run scored exactly that.', '']).join('\n') + '\n';
+  const fin = d.runs.filter((r) => r.counted && r.finished).map((r) => r.score).sort((a, b) => b - a);
+  runs.forEach((r, n) => {
+    const above = fin.filter((s) => s > score).length;
+    L.push(`### Run ${n + 1}: ${r.nick ? 'signed as ' + esc(r.nick) : 'not on the board'} · ${r.hard ? 'HARD' : 'normal'} · ${r.finished ? 'finished' : 'stopped at Q' + (r.idx + 1)} · ${r.counted ? 'counted' : 'repeat play'}`);
+    L.push(`Rank among ${fin.length} finished counted runs: ${above + 1} (players strictly above: ${above}); median ${Math.round(median(fin))}`, '');
+    const ans = query<{ idx: number; correct: number; ms: number; result: string }>(`SELECT idx, correct, ms, result FROM answers WHERE run_id = '${r.id.replace(/'/g, "''")}' ORDER BY idx`);
+    L.push('| Q | Type | Level | Result | Time | Points | Field solved | Field median time |', '|---|---|---|---|---|---|---|---|');
+    for (const a of ans) {
+      const st = JSON.parse(a.result) as { timeout?: boolean; gaveUp?: boolean; gained?: number };
+      const f = d.answers.filter((x) => x.idx === a.idx && x.counted);
+      const it = items[a.idx];
+      const res = a.correct ? 'right' : st.gaveUp ? 'gave up' : st.timeout ? 'timed out' : 'wrong';
+      L.push(`| ${a.idx + 1} | ${it?.type} | ${it?.band} | ${res} | ${(a.ms / 1000).toFixed(1)}s | ${st.gained ?? 0} | ${f.length ? pct(f.filter((x) => x.correct).length, f.length) + '%' : '–'} | ${f.length ? Math.round(median(f.map((x) => x.ms)) / 1000) + 's' : '–'} |`);
+    }
+    L.push('');
+  });
+  return L.join('\n') + '\n';
+}
+
 function addDays(day: string, n: number) {
   return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400_000).toISOString().slice(0, 10);
 }
@@ -163,6 +190,8 @@ function main() {
     week: query(`SELECT day, counted, finished, score FROM runs WHERE day BETWEEN '${addDays(day, -6)}' AND '${day}'`),
   };
   process.stdout.write(buildReport(data, picked));
+  const spot = Number(process.env.SPOTLIGHT ?? '');
+  if (Number.isInteger(spot) && spot > 0 && items) process.stdout.write(spotlight(day, spot, items, data));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

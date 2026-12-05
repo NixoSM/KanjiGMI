@@ -11,6 +11,9 @@ on:
       day:
         description: 'Day to report, YYYY-MM-DD (Japan date; days start at midnight). Leave empty for today.'
         required: false
+      spotlight:
+        description: 'Optional: a score; adds a per-question card (no words) for runs with exactly that score.'
+        required: false
 concurrency:
   group: stats
   cancel-in-progress: false
@@ -23,6 +26,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       DAY: ${{ inputs.day }}
+      SPOTLIGHT: ${{ inputs.spotlight }}
     steps:
       - name: Check the repository secrets are set
         run: |
@@ -42,4 +46,5 @@ jobs:
         run: |
           npm run --silent stats > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$SPOTLIGHT" ] || cat report.md
           echo "Done: open the run's Summary page to read the report."
