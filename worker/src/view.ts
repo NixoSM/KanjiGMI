@@ -163,8 +163,6 @@ export function render(item: Item, index: number, st: QState, remainingMs: numbe
     }
     case 'kaki': {
       const context = { layout: 'line' as const, lines: [lineGlyphs(item.prompt, rnd)], contextLine: [...(item.context ?? '')].map((ch) => (ch === '―' ? null : glyph(ch, rnd))) };
-      // a question in flight when build-the-word shipped still has its whole-word choices
-      if (st.choices) return { ...base, ...context, input: 'choices', choices };
       return { ...base, ...context, input: 'tiles', tiles, answerLen: [...item.answer].length };
     }
     case 'fill':

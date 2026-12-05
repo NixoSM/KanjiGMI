@@ -1,6 +1,6 @@
 import atlas from './atlas.json';
 import { setAtlas } from './glyphs';
-import { start, answer, next, HttpError, type Env } from './run';
+import { start, answer, next, ctxOf, HttpError, type Env } from './run';
 import { stats, postBoard, getBoard, health } from './board';
 
 setAtlas(atlas as Record<string, string>);
@@ -18,13 +18,14 @@ export default {
   async fetch(req: Request, env: Env, _ctx?: ExecutionContext): Promise<Response> {
     const now = env.NOW_OVERRIDE ? Number(env.NOW_OVERRIDE) : Date.now();
     const { pathname } = new URL(req.url);
+    const ctx = ctxOf(env, now);
     try {
       if (req.method === 'POST' && pathname === '/api/run/start') {
-        const { body, setCookie } = await start(req, env, now);
+        const { body, setCookie } = await start(req, ctx, env.SALT);
         return json(body, 200, setCookie ? { 'set-cookie': setCookie } : {});
       }
-      if (req.method === 'POST' && pathname === '/api/run/answer') return json(await answer(req, env, now));
-      if (req.method === 'POST' && pathname === '/api/run/next') return json(await next(req, env, now));
+      if (req.method === 'POST' && pathname === '/api/run/answer') return json(await answer(req, ctx));
+      if (req.method === 'POST' && pathname === '/api/run/next') return json(await next(req, ctx));
       if (req.method === 'GET' && pathname === '/api/day/stats') return json(await stats(req, env, now));
       if (req.method === 'POST' && pathname === '/api/leaderboard') return json(await postBoard(req, env));
       if (req.method === 'GET' && pathname === '/api/leaderboard') return json(await getBoard(req, env, now));

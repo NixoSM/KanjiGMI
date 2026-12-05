@@ -49,14 +49,6 @@ describe('the input ramp', () => {
     expect(view(hub8, 13).v.choices).toHaveLength(8);
     expect(view(hub8, 9).v.layout).toBe('hub8');
   });
-  it('still renders and checks a question in flight from before the change', () => {
-    const old = { seed: 7, choices: [3, 0, 1, 2] };
-    const v = render(kaki, 2, old, 1000);
-    expect(v.input).toBe('choices');
-    expect(v.choices).toHaveLength(4);
-    expect(isCorrect(kaki, old, { choice: 'c1' })).toBe(true);
-    expect(isCorrect(kaki, old, { choice: 'c0' })).toBe(false);
-  });
 });
 
 describe('typed answers', () => {

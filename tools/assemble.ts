@@ -2,25 +2,15 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { loadPins, type Pins } from './pins';
 import { randomBytes } from 'node:crypto';
 import type { Item, QType } from '../shared/types';
-import { dayKey, dayOk } from '../shared/rules';
+import { dayKey, dayOk, FORMATS, READING } from '../shared/rules';
+import { seededBy } from '../shared/rng';
 import { solveRate, TARGET, type Meta } from '../shared/difficulty';
 export { dayOk };
 import { loadBank } from './check-bank';
 
 export interface Day { day: string; items: string[] }
 
-function rng(seed: string) {
-  let h = 2166136261;
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  let a = h >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = seededBy;
 
 function addDays(day: string, n: number): string {
   return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400_000).toISOString().slice(0, 10);
@@ -32,8 +22,7 @@ function shuffled<T>(xs: T[], rnd: () => number): T[] {
   return a;
 }
 
-const ALL: QType[] = ['yomi', 'bunyomi', 'slice', 'match', 'kaki', 'fill', 'hub', 'radical', 'explode', 'yoji'];
-const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
+const ALL = FORMATS;
 /** Formats every day opens with (Q1–Q9): the picks and the match sit here, since they are the easier ones. */
 const EARLY: QType[] = ['match', 'kaki', 'fill', 'hub', 'radical'];
 /** Reading formats that fill the rest of the day, in turn. */

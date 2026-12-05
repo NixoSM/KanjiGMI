@@ -8,7 +8,8 @@
 <script>try{var l=localStorage.getItem('kanji-lang');document.documentElement.lang=l==='ja'||l==='en'?l:/^ja\b/i.test(navigator.language)?'ja':'en'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<!-- the font's stylesheet does not hold up the first paint: text shows in a fallback face for a moment -->
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/client/src/style.css">
 </head>
 <body class="desktop">

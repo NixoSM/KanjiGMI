@@ -1,4 +1,5 @@
 import { formOf } from '../../shared/rules';
+import { hash32 } from '../../shared/rng';
 import type { Form } from '../../shared/types';
 
 export interface Line { ja: string; en: string }
@@ -184,11 +185,7 @@ export const CLOSING: Record<Form, Line[]> = {
 };
 
 /** A steady number for a day, so everyone hears the same variant on the same day. */
-export function daySeed(day: string): number {
-  let h = 2166136261;
-  for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
+export const daySeed = (day: string): number => hash32(day);
 
 export function line(step: number, correct: boolean, seed = 0): Line {
   const v = seed % 3;

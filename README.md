@@ -43,7 +43,7 @@ npm run atlas                   # rebuild the glyph atlas after adding character
 
 The checker fails on errors and on a band with fewer items than its target. Warnings (words missing from IPADIC, jukujikun on easy kanji) are listed in `content/review.md` for a human look. **A native-speaker skim of bands 7–8 before launch is strongly recommended.**
 
-Bands follow the daily curve `[1,1,2,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8]`; 60 items each in bands 1–4 and 90 each in 5–8 make 30 days.
+Every format appears on every day (see `FORMATS` in `shared/rules.ts` and `CLAUDE.md`). `tools/assemble.ts` builds the days: each slot takes an item whose predicted solve rate (`shared/difficulty.ts`, a model fitted on real solve rates) is close to the day's target curve, from about 88% at Q1 to about 10% at Q20. A band (`bandN.txt`) is the word's kanji level, used for decoys and checks; from 2026-12-06 a question's points follow its slot, not its band. Days placed by hand go in `content/pins.json`; words in `content/retired.txt` are never scheduled again.
 
 ### Refill
 
@@ -58,7 +58,7 @@ npm run deploy                                                          # the ne
 
 With `--exclude`, `seed/days.sql` contains only inserts. Without it, it starts with `DELETE FROM days; DELETE FROM items;` and is only for the first load.
 
-After rewriting the bank, `npm run assemble -- --replace-from 2026-12-03` writes a seed that deletes that day and every later one (with their runs, answers, stats and leaderboard rows) before loading a fresh schedule from that day; earlier days are kept. In Actions, fill **replace_from** on **Load questions**. It cannot be undone. The date must be today or earlier (the loader refuses a future date), and it should run right after deploying a change to the item format, because runs started under the old format can't be continued.
+After rewriting the bank, `npm run assemble -- --replace-from 2026-12-03` writes a seed that deletes that day and every later one (with their runs, answers, stats and leaderboard rows) before loading a fresh schedule from that day; earlier days are kept. In Actions, fill **replace_from** on **Load questions**. It cannot be undone. The date must be today or tomorrow (from tomorrow, items already loaded are only added to, never rewritten), and it should run right after deploying a change to the item format, because runs started under the old format can't be continued.
 
 > `seed/days.sql` decides which questions fall on which day. The repository is public, so the file is git-ignored and the order is keyed by `ASSEMBLE_SECRET`. Keep the secret private, or anyone can work out tomorrow's set. `npm run e2e:seed` overwrites `seed/days.sql` with an order keyed by a public test secret: never upload that one.
 

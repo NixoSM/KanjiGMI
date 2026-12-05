@@ -14,17 +14,24 @@ function dayParam(url: URL, now: number): string {
 export async function stats(req: Request, env: Env, now: number) {
   const day = dayParam(new URL(req.url), now);
   const { pid } = playerId(req);
-  const me = await env.DB.prepare('SELECT id, day, ip_hash, score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day)
-    .first<{ id: string; day: string; ip_hash: string; score: number; counted: number }>();
-  if (me && !me.counted) await claimCount(env.DB, me);
-  const rows = await env.DB.prepare('SELECT score FROM runs WHERE day = ? AND counted = 1 AND finished = 1').bind(day).all<{ score: number }>();
+  const read = () => env.DB.batch([
+    env.DB.prepare('SELECT id, day, ip_hash, score, counted FROM runs WHERE pid = ? AND day = ? AND finished = 1').bind(pid, day),
+    env.DB.prepare('SELECT score FROM runs WHERE day = ? AND counted = 1 AND finished = 1').bind(day),
+    env.DB.prepare('SELECT COUNT(*) AS c FROM runs WHERE day = ? AND counted = 1 AND hard = 1').bind(day),
+  ]);
+  let [mine, scores, hardRuns] = await read();
+  const me = (mine.results as { id: string; day: string; ip_hash: string; score: number; counted: number }[])[0];
+  // a finished run left uncounted only because an idle run started first takes its place now
+  if (me && !me.counted && await claimCount(env.DB, me)) [, scores, hardRuns] = await read();
+  const rows = scores.results as { score: number }[];
   const histogram = Array(BINS).fill(0);
-  for (const { score } of rows.results) histogram[Math.min(BINS - 1, Math.floor(score / BIN))]++;
-  const n = rows.results.length;
-  const h = await env.DB.prepare('SELECT COUNT(*) AS c FROM runs WHERE day = ? AND counted = 1 AND hard = 1').bind(day).first<{ c: number }>();
-  const out: { day: string; n: number; hard: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = { day, n, hard: h?.c ?? 0, histogram };
+  for (const { score } of rows) histogram[Math.min(BINS - 1, Math.floor(score / BIN))]++;
+  const n = rows.length;
+  const out: { day: string; n: number; hard: number; histogram: number[]; mine?: { score: number; topPct: number; rank: number; n: number; counted: boolean } } = {
+    day, n, hard: (hardRuns.results[0] as { c: number } | undefined)?.c ?? 0, histogram,
+  };
   if (me) {
-    const better = rows.results.filter((r) => r.score > me.score).length;
+    const better = rows.filter((r) => r.score > me.score).length;
     const total = n + (me.counted ? 0 : 1);
     out.mine = { score: me.score, topPct: Math.max(1, Math.ceil((100 * (better + 1)) / total)), rank: better + 1, n: total, counted: !!me.counted };
   }
@@ -60,15 +67,17 @@ export async function postBoard(req: Request, env: Env) {
 
 export async function getBoard(req: Request, env: Env, now: number) {
   const day = dayParam(new URL(req.url), now);
-  const top = await env.DB.prepare('SELECT l.nick, l.score, r.hard FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE l.day = ? ORDER BY l.score DESC, l.rowid ASC LIMIT 100')
-    .bind(day).all<{ nick: string; score: number; hard: number | null }>();
-  const out: { top: { nick: string; score: number; hard: boolean }[]; me?: { rank: number; score: number } } = { top: top.results.map((r) => ({ nick: r.nick, score: r.score, hard: !!r.hard })) };
   const { pid } = playerId(req);
-  const mine = await env.DB.prepare('SELECT l.score FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE r.pid = ? AND l.day = ?').bind(pid, day).first<{ score: number }>();
-  if (mine) {
-    const above = await env.DB.prepare('SELECT COUNT(*) AS c FROM leaderboard WHERE day = ? AND score > ?').bind(day, mine.score).first<{ c: number }>();
-    out.me = { rank: (above?.c ?? 0) + 1, score: mine.score };
-  }
+  const [top, mine] = await env.DB.batch([
+    env.DB.prepare('SELECT l.nick, l.score, r.hard FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE l.day = ? ORDER BY l.score DESC, l.rowid ASC LIMIT 100').bind(day),
+    env.DB.prepare(`SELECT l.score, (SELECT COUNT(*) FROM leaderboard o WHERE o.day = l.day AND o.score > l.score) AS above
+      FROM leaderboard l JOIN runs r ON r.id = l.run_id WHERE r.pid = ? AND l.day = ?`).bind(pid, day),
+  ]);
+  const out: { top: { nick: string; score: number; hard: boolean }[]; me?: { rank: number; score: number } } = {
+    top: (top.results as { nick: string; score: number; hard: number | null }[]).map((r) => ({ nick: r.nick, score: r.score, hard: !!r.hard })),
+  };
+  const me = (mine.results as { score: number; above: number }[])[0];
+  if (me) out.me = { rank: me.above + 1, score: me.score };
   return out;
 }
 

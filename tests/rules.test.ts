@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, formOf, isTyped, kanaExtra, choiceCount, nextRollover } from '../shared/rules';
+import { BANDS, dayKey, limitSec, worth, worthTable, kakiTiles, nextStep, stepsBefore, formOf, isTyped, kanaExtra, choiceCount, nextRollover } from '../shared/rules';
 
 describe('rules', () => {
+  it('replays the step Sensei was on at each answer; a miss leaves her where she is', () => {
+    expect(stepsBefore([1, 1, 0, 1, 0, 0, 1])).toEqual([0, 1, 2, 2, 3, 3, 3]);
+    expect(stepsBefore(Array(20).fill(1)).at(-1)).toBe(19);
+  });
   it('rolls the day over at midnight JST', () => {
     expect(dayKey(Date.parse('2026-12-03T14:59:00Z'))).toBe('2026-12-03');
     expect(dayKey(Date.parse('2026-12-03T15:00:00Z'))).toBe('2026-12-04');

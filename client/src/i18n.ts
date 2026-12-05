@@ -31,7 +31,6 @@ export const ASK: Record<QType, { ja: string; en: string }> = {
 
 const COUNT = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 const EN_COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-export const kanaHint = (n: number) => `${COUNT[n] ?? n}文字 · ${EN_COUNT[n] ?? n} kana`;
 
 export const FORM_NAME: Record<Form, { ja: string; en: string }> = {
   kind: { ja: 'やさしい', en: 'kind' },
@@ -95,7 +94,6 @@ export const T = {
   title: { ja: '放課後の漢字テスト', en: 'After-school Kanji Test' },
   score: { ja: '得点', en: 'SCORE' },
   left: { ja: 'のこり', en: 'TIME' },
-  duty: { ja: '日直　あなた', en: 'on duty: you' },
   erase: { ja: 'けす', en: 'erase' },
   answer: { ja: 'こたえる', en: 'answer' },
   next: { ja: 'つぎへ', en: 'next' },
@@ -119,7 +117,6 @@ export const T = {
   startHard: { ja: '{}ではじめる', en: 'Start on {}' },
   doorHelp: { ja: '十問目から読みを入力、ヒントあり', en: 'Readings typed from question 10, with hints' },
   hardDoorHelp: { ja: '一問目から全部入力、ヒントなし、点数1.15倍', en: 'Every reading typed, no hints, ×1.15 points' },
-  hardLocked: { ja: '今日の挑戦はもう始まっています', en: "Today's run has already started" },
   clubPre: { ja: '日本語でビジュアルノベルを読むのが好きなら、', en: 'If you love reading visual novels in Japanese, join ' },
   clubPost: { ja: 'へどうぞ', en: '' },
   about: { ja: 'あそびかた・クレジット', en: 'How to play and credits' },
@@ -160,7 +157,7 @@ export const SEAL = '難';
 
 export interface Place { rank: number; n: number; topPct: number }
 /** below this many players a percentage is noise ("top 100%" when alone), so show the rank */
-export const SMALL_CLASS = 20;
+const SMALL_CLASS = 20;
 export const placeLabel = (p: Place, lang: Lang = current) =>
   p.n < SMALL_CLASS
     ? (lang === 'ja' ? `${p.n}人中${p.rank}位` : `#${p.rank} of ${p.n}`)

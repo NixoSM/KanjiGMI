@@ -11,7 +11,8 @@ export function dayKey(t: number): string {
   return new Date(t + DAY_SHIFT).toISOString().slice(0, 10);
 }
 
-const READING = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
+/** Formats whose answer is a reading (kana), as opposed to a kanji pick. */
+export const READING: ReadonlySet<QType> = new Set<QType>(['yomi', 'bunyomi', 'slice', 'explode']);
 
 /** Reading answers (word, sentence, half-erased word, exploded word) are typed from Q10 (index 9) on; from Q1 in hard mode. */
 export function isTyped(index: number, type: QType, hard = false): boolean {
@@ -67,6 +68,12 @@ export function worthTable(band: number, hard: boolean): { full: number; base: n
 export function nextStep(step: number, correct: boolean): number {
   // a miss never undoes her transformation (Nicola, 2026-12-05): she only advances
   return correct ? Math.min(19, step + 1) : step;
+}
+
+/** The step Sensei was on when each answer of a run was given, replayed from its history. */
+export function stepsBefore(history: readonly (0 | 1)[]): number[] {
+  let s = 0;
+  return history.map((h) => { const before = s; s = nextStep(s, h === 1); return before; });
 }
 
 export function formOf(step: number): Form {

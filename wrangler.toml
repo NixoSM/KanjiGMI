@@ -3,6 +3,12 @@ main = "worker/src/index.ts"
 compatibility_date = "2026-06-01"
 compatibility_flags = ["nodejs_compat"]
 
+# The API runs next to the D1 database rather than next to each player: an answer makes a few database
+# calls in a row, and from Japan to a European database each one is a long round trip. Static files are
+# still served from the edge nearest the player. Cloudflare undoes the placement if it ever makes things slower.
+[placement]
+mode = "smart"
+
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
